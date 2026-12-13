@@ -1,0 +1,340 @@
+{
+  "backupVersion": 4,
+  "state": {
+    "v": 3,
+    "stage": "lab",
+    "line": 0,
+    "serial": 3,
+    "pets": [
+      {
+        "uid": 1,
+        "id": "por",
+        "name": "ポルル",
+        "bond": 10,
+        "xp": 76,
+        "bonus": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "fatigue": 0,
+        "trips": 5,
+        "legacyTrips": 0,
+        "uses": 5,
+        "history": []
+      },
+      {
+        "uid": 2,
+        "id": "pap",
+        "name": "パピュロン",
+        "bond": 10,
+        "xp": 76,
+        "bonus": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "fatigue": 0,
+        "trips": 5,
+        "legacyTrips": 0,
+        "uses": 5,
+        "history": []
+      },
+      {
+        "uid": 3,
+        "id": "cot",
+        "name": "コットンラビ",
+        "bond": 10,
+        "xp": 76,
+        "bonus": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "fatigue": 0,
+        "trips": 5,
+        "legacyTrips": 0,
+        "uses": 5,
+        "history": []
+      }
+    ],
+    "party": [
+      1,
+      2,
+      3
+    ],
+    "toys": [],
+    "inv": {
+      "cotton": 3,
+      "thread": 3,
+      "dust": 2,
+      "silver": 2,
+      "sugar": 2,
+      "gear": 2
+    },
+    "important": [],
+    "rp": 180,
+    "tick": 120,
+    "catalog": {
+      "species": [
+        "por",
+        "pap",
+        "cot"
+      ],
+      "toys": [],
+      "materials": [
+        "cotton",
+        "thread",
+        "dust",
+        "silver",
+        "sugar",
+        "gear"
+      ],
+      "recipes": [],
+      "evolution": [],
+      "fusion": [],
+      "wild": [],
+      "areas": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "claimed": [],
+    "done": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fieldToys": [],
+    "counts": {
+      "uses": 0,
+      "evolutions": 0
+    },
+    "trip": null,
+    "starter": "por",
+    "storageOpen": false,
+    "visits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "wins": [],
+    "advancedWins": [],
+    "bestScores": {},
+    "acquired": {
+      "toys": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "postToy": 0,
+      "royal": false,
+      "harvest": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "observations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "legacyWildAreas": [],
+    "migrationNotice": null,
+    "regions": [
+      {
+        "records": [
+          "forest-material",
+          "forest-ecology"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      },
+      {
+        "records": [
+          "cloud-wind",
+          "cloud-rainbow"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      },
+      {
+        "records": [
+          "crystal-structure",
+          "crystal-flow"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      },
+      {
+        "records": [
+          "lake-depth",
+          "lake-song"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      },
+      {
+        "records": [
+          "garden-clock",
+          "garden-dream"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      },
+      {
+        "records": [
+          "park-large",
+          "park-memory",
+          "park-flow"
+        ],
+        "toys": [],
+        "wild": [],
+        "materials": []
+      }
+    ],
+    "target": null,
+    "clear": true,
+    "ending": true,
+    "open": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "day": 40,
+    "area": 5,
+    "research": 500,
+    "clearMeta": {
+      "day": 35,
+      "rank": 7,
+      "discovered": 16,
+      "clearCount": 1
+    },
+    "story": {
+      "version": 1,
+      "completed": [
+        "ch0_01_atelier_morning",
+        "ch1_01_forest_departure",
+        "ch6_04_dream_circulation_restored",
+        "ch7_05_new_dream_era",
+        "pg_01_01_new_morning_lab",
+        "pg_01_02_celestia_final_margin",
+        "pg_01_03_small_question"
+      ],
+      "readEvents": {},
+      "choices": {},
+      "flags": {
+        "legacyMigratedLab": true,
+        "legacyClearedAreas": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "consumedSimEvents": {},
+      "unlockedReplays": [
+        "ch0_01_atelier_morning",
+        "ch1_01_forest_departure",
+        "ch6_04_dream_circulation_restored",
+        "ch7_05_new_dream_era",
+        "pg_01_01_new_morning_lab",
+        "pg_01_02_celestia_final_margin",
+        "pg_01_03_small_question"
+      ],
+      "endingSnapshot": null,
+      "areaHistory": {},
+      "eventHistory": {},
+      "pendingQueue": [],
+      "activeSession": null,
+      "petStories": {},
+      "pairStories": {},
+      "dailyCooldowns": {
+        "lastGlobalDay": -1,
+        "lastGlobalTick": -1,
+        "byEvent": {},
+        "byPet": {},
+        "byCategory": {}
+      },
+      "emergentSeen": {},
+      "album": [],
+      "albumSeq": 0,
+      "v33": {
+        "version": 1,
+        "unlocked": true,
+        "unlockedAtDay": 36,
+        "selectedTaskId": null,
+        "tasks": {},
+        "observations": [],
+        "obsSeq": 0,
+        "aggregates": {
+          "postClearObsCount": 0,
+          "postClearVisitedAreas": [],
+          "postClearAreaPhases": {},
+          "postClearAreaObsCount": {},
+          "postClearPhasesObserved": [],
+          "observedPetUids": [],
+          "observedSpeciesIds": [],
+          "skillsObserved": [],
+          "multiSkillObsCount": 0,
+          "tripleSkillObsCount": 0,
+          "coplayObsCount": 0,
+          "careObsCount": 0,
+          "returnWithPartyCount": 0,
+          "lineageObsCount": 0,
+          "comparisonCount": 0,
+          "freeObsCount": 0,
+          "petActionCountByUid": {}
+        },
+        "phenomena": {},
+        "achievements": {},
+        "equippedTitleId": null,
+        "selectedGoalId": null,
+        "milestones": {},
+        "seenObservationKeys": []
+      },
+      "migratedFrom": "v2.1"
+    }
+  },
+  "settings": {
+    "bgm": true,
+    "se": true,
+    "simEnabled": false
+  }
+}

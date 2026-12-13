@@ -60,6 +60,7 @@ const DELIVERABLE_FILES = new Set([
   'yumeiro-v3.1-3.2-image-prompts-and-inventory.md',
   'yumeiro-v3.1-3.2-additional-assets-package.zip',
   'yumeiro-v3.3-review-package.zip',
+  'yumeiro-v3.3.1-review-package.zip',
 ]);
 
 app.get('/download/:file', (req, res) => {

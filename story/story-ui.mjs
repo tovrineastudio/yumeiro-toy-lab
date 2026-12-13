@@ -491,8 +491,7 @@ export function renderStoryJournalScreen(g, storyEngine, {
     const completed = isStoryCompleted(g, ev.id);
     const unlocked = isStoryReplayUnlocked(g, ev.id);
     const canStartPostGame = isPostGameChapter && !completed && postGameOpen
-      && (!Array.isArray(ev.requires) || ev.requires.every(r => isStoryCompleted(g, r)))
-      && readyLifeList.some(c => c.event?.id === ev.id);
+      && Boolean(storyEngine?.canStartEvent?.(ev.id));
 
     let actHtml = '<span class="sj-lock-label">未解放</span>';
     if (unlocked) {

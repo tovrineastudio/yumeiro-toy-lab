@@ -223,9 +223,9 @@ export const ADVANCED_RESEARCH_TASKS = Object.freeze([
     prerequisites: [],
     title: '能力と環境の関係',
     purpose: 'トイメルの探索能力が、修復後の地域や自然環境とどのように響き合うかを確かめる。',
-    observationMethod: 'クリア後の探索で、仲間の能力を活かした調査または地域での観察を1回以上行う。',
-    simOnHint: '探索先で能力を使う調査や、探索画面の「周囲を観察」から記録できます。',
-    simOffHint: '探索先で地点調査（能力を使う行動や観察）を1回以上行うと達成できます。',
+    observationMethod: 'クリア後の正式探索で、異なる2種類以上の能力を使った障害解決・環境調査・観察などを実施して記録する。',
+    simOnHint: '異なる2種以上の探索能力を持つ仲間と探索へ出て、各地点で能力を使う調査・観察を行うと達成できます（工房観察のみでは進みません）。',
+    simOffHint: '異なる2種以上の能力を使い、正式探索で障害解決・専門調査・能力採取などを実行すると達成できます。',
     relatedEventIds: ['pg_04_02_light_beyond_one'],
     essayTemplate: {
       focus: 'トイメルの探索能力と地域の環境要素の対応',

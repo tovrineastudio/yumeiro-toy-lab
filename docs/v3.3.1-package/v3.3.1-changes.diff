@@ -1,0 +1,584 @@
+--- /app/applet/backups/v3.3-pre-v3.3.1/story/story-engine.mjs	2026-12-12 00:07:52.254718774 +0000
++++ /app/applet/story/story-engine.mjs	2026-12-12 00:32:08.895780948 +0000
+@@ -16,7 +16,7 @@
+   recordEmergentSeen,
+   appendAlbumEntry
+ } from './story-save.mjs';
+-import {syncPostGameUnlock, evaluateAndGrantAchievements} from './v33-research-engine.mjs';
++import {syncPostGameUnlock, evaluateAndGrantAchievements, isMajorResearchReadyForArc6} from './v33-research-engine.mjs';
+ import {V33_POSTGAME_FINAL_EVENT_ID} from './v33-research-data.mjs';
+ import {evaluateCondition} from './story-conditions.mjs';
+ import {
+@@ -355,7 +355,8 @@
+       this.status = 'idle';
+       const started = this.startEvent(cand.id, {
+         mode: 'live',
+-        triggerPayload: payload
++        triggerPayload: payload,
++        bypassConditionGate: true
+       });
+       if (started) {
+         startedId = cand.id;
+@@ -442,13 +443,69 @@
+      START / RESUME / REPLAY
+      ------------------------------------------------------------------------ */
+ 
+-  startEvent(eventId, {mode = 'live', triggerPayload = null, resumeStepId = null, resumeStepIndex = null, savedCast = null} = {}) {
++  canStartEvent(eventId, {triggerPayload = null, areaId = undefined, screen = undefined} = {}) {
++    const ev = this.events.get(eventId);
++    if (!ev || !this.g) return false;
++    if (ev.developerSampleOnly) return true;
++
++    const isScopedRepeatable = ev.repeatable === true
++      || ev.scope === 'pet'
++      || ev.scope === 'pair'
++      || ev.scope === 'daily'
++      || ev.scope === 'emergent';
++    if (!isScopedRepeatable && isStoryCompleted(this.g, ev.id)) {
++      return false;
++    }
++
++    if (Array.isArray(ev.requires) && ev.requires.some(reqId => !isStoryCompleted(this.g, reqId))) {
++      return false;
++    }
++
++    if (ev.conditions) {
++      const storyState = ensureStoryState(this.g);
++      const ctx = {
++        g: this.g,
++        simStory: this.simStory,
++        screen: screen ?? this._currentScreen ?? 'lab',
++        trigger: 'manual',
++        triggerPayload,
++        storyState,
++        simEnabled: this.simEnabled,
++        areaId: Number.isInteger(areaId) ? areaId : (Number.isInteger(ev.areaId) ? ev.areaId : (this.g.trip?.index ?? null))
++      };
++      if (!evaluateCondition(ev.conditions, ctx)) {
++        return false;
++      }
++    }
++
++    return true;
++  }
++
++  startEvent(eventId, {mode = 'live', triggerPayload = null, resumeStepId = null, resumeStepIndex = null, savedCast = null, bypassConditionGate = false} = {}) {
+     const ev = this.events.get(eventId);
+     if (!ev || !this.g) return false;
+     if (this.isActive() && this.activeEvent?.id === eventId && this.mode === mode) return false;
+ 
++    const nextMode = mode === 'replay' ? 'replay' : 'live';
++    const isResume = Boolean(resumeStepId || Number.isInteger(resumeStepIndex));
++
++    if (nextMode === 'replay') {
++      const replayAllowed = Boolean(ev.developerSampleOnly)
++        || Boolean(savedCast)
++        || isStoryReplayUnlocked(this.g, ev.id)
++        || isStoryCompleted(this.g, ev.id);
++      if (!replayAllowed) return false;
++    } else if (!ev.developerSampleOnly && !bypassConditionGate) {
++      // Enforce formal unlock prerequisites & conditions on live starts (and on post-game resumes against tampered saves)
++      if (!isResume || ev.chapterId?.startsWith('pg_arc')) {
++        if (!this.canStartEvent(eventId, {triggerPayload})) {
++          return false;
++        }
++      }
++    }
++
+     this.clearTimers();
+-    this.mode = mode === 'replay' ? 'replay' : 'live';
++    this.mode = nextMode;
+     this.activeEvent = ev;
+     this.backlog = [];
+     this.fastForward = false;
+@@ -595,12 +652,17 @@
+     }
+ 
+     this.queue = restoredQueue;
+-    return this.startEvent(ev.id, {
++    const started = this.startEvent(ev.id, {
+       mode: 'live',
+       resumeStepId: sess.stepId,
+       resumeStepIndex: sess.stepIndex,
+       savedCast: sess.castSnapshot
+     });
++    if (!started) {
++      st.activeSession = null;
++      this._syncPendingQueueToSave({persist: true});
++    }
++    return started;
+   }
+ 
+   /* ------------------------------------------------------------------------
+@@ -1031,7 +1093,7 @@
+         syncPostGameUnlock(this.g);
+       }
+       if (finishedEv.chapterId?.startsWith('pg_arc')) {
+-        if (finishedEv.id === V33_POSTGAME_FINAL_EVENT_ID && this.g.story?.v33) {
++        if (finishedEv.id === V33_POSTGAME_FINAL_EVENT_ID && this.g.story?.v33 && isMajorResearchReadyForArc6(this.g)) {
+           if (!this.g.story.v33.milestones.postGameCulmination) {
+             this.g.story.v33.milestones.postGameCulmination = {
+               day: this.cast?.day ?? 1,
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/story/story-ui.mjs	2026-12-12 00:07:52.255696119 +0000
++++ /app/applet/story/story-ui.mjs	2026-12-12 00:14:14.862671864 +0000
+@@ -491,8 +491,7 @@
+     const completed = isStoryCompleted(g, ev.id);
+     const unlocked = isStoryReplayUnlocked(g, ev.id);
+     const canStartPostGame = isPostGameChapter && !completed && postGameOpen
+-      && (!Array.isArray(ev.requires) || ev.requires.every(r => isStoryCompleted(g, r)))
+-      && readyLifeList.some(c => c.event?.id === ev.id);
++      && Boolean(storyEngine?.canStartEvent?.(ev.id));
+ 
+     let actHtml = '<span class="sj-lock-label">未解放</span>';
+     if (unlocked) {
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/story/v33-journal-ui.mjs	2026-12-12 00:07:52.254388790 +0000
++++ /app/applet/story/v33-journal-ui.mjs	2026-12-12 00:14:13.301300795 +0000
+@@ -133,11 +133,15 @@
+       .slice(0, 3)
+       .map(ev => {
+         const done = isStoryCompleted(g, ev.id);
+-        const canOpen = done || (isStoryReplayUnlocked(g, ev.id));
+-        if (done) {
++        const replayable = done || isStoryReplayUnlocked(g, ev.id);
++        const canStart = !done && Boolean(storyEngine?.canStartEvent?.(ev.id));
++        if (replayable) {
+           return `<button type="button" class="btn brass-btn v33-rel-btn" data-act="storyReplay" data-arg="${esc(ev.id)}">回想：${esc(ev.title)}</button>`;
+         }
+-        return `<button type="button" class="btn plain v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">${canOpen ? '物語：' : '関連物語：'}${esc(ev.title)}</button>`;
++        if (canStart) {
++          return `<button type="button" class="btn primary v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">物語を開く：${esc(ev.title)}</button>`;
++        }
++        return `<span class="v33-rel-locked" aria-disabled="true">未解放：${esc(ev.title)}</span>`;
+       }).join('');
+ 
+     detailHtml = `<section class="v33-task-detail ornate-panel">
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/story/v33-research-data.mjs	2026-12-12 00:07:52.254533873 +0000
++++ /app/applet/story/v33-research-data.mjs	2026-12-12 00:15:32.144638273 +0000
+@@ -223,9 +223,9 @@
+     prerequisites: [],
+     title: '能力と環境の関係',
+     purpose: 'トイメルの探索能力が、修復後の地域や自然環境とどのように響き合うかを確かめる。',
+-    observationMethod: 'クリア後の探索で、仲間の能力を活かした調査または地域での観察を1回以上行う。',
+-    simOnHint: '探索先で能力を使う調査や、探索画面の「周囲を観察」から記録できます。',
+-    simOffHint: '探索先で地点調査（能力を使う行動や観察）を1回以上行うと達成できます。',
++    observationMethod: 'クリア後の正式探索で、異なる2種類以上の能力を使った障害解決・環境調査・観察などを実施して記録する。',
++    simOnHint: '異なる2種以上の探索能力を持つ仲間と探索へ出て、各地点で能力を使う調査・観察を行うと達成できます（工房観察のみでは進みません）。',
++    simOffHint: '異なる2種以上の能力を使い、正式探索で障害解決・専門調査・能力採取などを実行すると達成できます。',
+     relatedEventIds: ['pg_04_02_light_beyond_one'],
+     essayTemplate: {
+       focus: 'トイメルの探索能力と地域の環境要素の対応',
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/story/v33-research-engine.mjs	2026-12-12 00:07:52.252317288 +0000
++++ /app/applet/story/v33-research-engine.mjs	2026-12-12 00:15:32.686552919 +0000
+@@ -445,9 +445,9 @@
+     case 'A01': {
+       const skillCount = agg.skillsObserved.length;
+       checks = [
+-        {label: `クリア後に探索能力の働きを観察（${Math.min(1, skillCount)}/1種）`, done: skillCount >= 1}
++        {label: `クリア後の正式探索で異なる2種類以上の能力を使用（${Math.min(2, skillCount)}/2種）`, done: skillCount >= 2}
+       ];
+-      dynamicFact = `クリア後の探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」が再生後の環境にどう応えるかを実地で確認した。`;
++      dynamicFact = `クリア後の正式探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」を実際に使い、再生後の環境にどう応えるかを確かめた。`;
+       dynamicComparison = `修復前には障害を開くための力として見えていた能力が、修復後は自然や野生トイメルと響き合う力として働いている。`;
+       break;
+     }
+@@ -455,10 +455,10 @@
+       const skills2 = agg.skillsObserved.length >= 2;
+       const multi2 = agg.multiSkillObsCount >= 2;
+       checks = [
+-        {label: `異なる2種類以上の能力を記録（${Math.min(2, agg.skillsObserved.length)}/2種）`, done: skills2},
+-        {label: `異なる能力編成での観察・探索（${Math.min(2, agg.multiSkillObsCount)}/2回）`, done: multi2}
++        {label: `正式探索で異なる2種類以上の能力を使用（${Math.min(2, agg.skillsObserved.length)}/2種）`, done: skills2},
++        {label: `複数能力を活かした正式探索・複合調査（${Math.min(2, agg.multiSkillObsCount)}/2回）`, done: multi2}
+       ];
+-      dynamicFact = `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を組み合わせた編成で探索と観察を行い、それぞれの役割分担を記録した。`;
++      dynamicFact = `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を正式探索の中で組み合わせ、それぞれの役割分担を記録した。`;
+       dynamicComparison = `単独の能力では気づきにくい地形や気配も、異なる力を持つ仲間が並ぶことで互いに補い合えることが見えてきた。`;
+       break;
+     }
+@@ -466,10 +466,10 @@
+       const skills3 = agg.skillsObserved.length >= 3;
+       const resonanceEvidence = agg.tripleSkillObsCount + agg.multiSkillObsCount + phenomDiscoveredCount;
+       checks = [
+-        {label: `3種類以上の能力を記録（${Math.min(3, agg.skillsObserved.length)}/3種）`, done: skills3},
++        {label: `正式探索で3種類以上の能力を使用（${Math.min(3, agg.skillsObserved.length)}/3種）`, done: skills3},
+         {label: `複数能力の連携・共鳴観察（${Math.min(3, resonanceEvidence)}/3件）`, done: resonanceEvidence >= 3}
+       ];
+-      dynamicFact = `${agg.skillsObserved.length}種の能力と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
++      dynamicFact = `${agg.skillsObserved.length}種の能力の探索実績と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
+       dynamicComparison = `異なる能力が同じ場で重なるとき、単なる足し算ではなく環境そのものが応える柔らかな「共鳴」が生まれる。`;
+       break;
+     }
+@@ -713,10 +713,12 @@
+     ...(obs.speciesIds || []),
+     ...resolvedPets.map(p => p.id)
+   ], 6);
+-  const skillList = uniqueStrings([
+-    ...(obs.skills || []),
+-    ...resolvedPets.map(p => species[p.id]?.skill).filter(Boolean)
+-  ], 6);
++  // Ver.3.3.1: Only record formal expedition skill usages (NEVER infer skills from passive ownership, party membership, or lab observations!)
++  const isFormalExpeditionSkillContext = obs.kind === 'explore' || obs.kind === 'expedition_skill' || obs.kind === 'returnLab';
++  const rawExplicitSkills = Array.isArray(obs.usedSkills)
++    ? obs.usedSkills
++    : (isFormalExpeditionSkillContext && Array.isArray(obs.skills) ? obs.skills : []);
++  const skillList = isFormalExpeditionSkillContext ? uniqueStrings(rawExplicitSkills, 6) : [];
+ 
+   const agg = v33.aggregates;
+   let isComparison = Boolean(obs.isComparison);
+@@ -759,18 +761,26 @@
+   for (const spId of speciesIds) {
+     if (!agg.observedSpeciesIds.includes(spId)) agg.observedSpeciesIds.push(spId);
+   }
++  const prevSkillCount = agg.skillsObserved.length;
+   for (const sk of skillList) {
+     if (!agg.skillsObserved.includes(sk)) agg.skillsObserved.push(sk);
+   }
+-  if (skillList.length >= 2) agg.multiSkillObsCount += 1;
+-  if (skillList.length >= 3) agg.tripleSkillObsCount += 1;
++  // Multi-skill / triple-skill cooperation counts strictly from actual formal expedition skill uses
++  if (skillList.length >= 2) {
++    agg.multiSkillObsCount += 1;
++  } else if (skillList.length === 1 && (obs.kind === 'explore' || obs.kind === 'expedition_skill') && agg.skillsObserved.length >= 2 && (prevSkillCount >= 1 || resolvedPets.length >= 2)) {
++    agg.multiSkillObsCount += 1;
++  }
++  if (skillList.length >= 3 || (skillList.length >= 1 && (obs.kind === 'explore' || obs.kind === 'expedition_skill') && agg.skillsObserved.length >= 3)) {
++    agg.tripleSkillObsCount += 1;
++  }
+   if (petUids.length >= 2 || obs.kind === 'coplay' || obs.kind === 'lab_greet') agg.coplayObsCount += 1;
+   if (obs.kind === 'care' || obs.kind === 'train' || obs.kind === 'lab_greet') agg.careObsCount += 1;
+   if (obs.kind === 'returnLab' && petUids.length >= 2) agg.returnWithPartyCount += 1;
+   if (obs.kind === 'awaken' || obs.kind === 'evolve' || obs.kind === 'fuse' || obs.kind === 'repair') {
+     agg.lineageObsCount += 1;
+   }
+-  if (isComparison) agg.comparisonCount += 1;
++  if (isComparison && !obs.skipComparisonIncrement) agg.comparisonCount += 1;
+   if (obs.isFreeObservation) agg.freeObsCount += 1;
+ 
+   v33.obsSeq += 1;
+@@ -1010,14 +1020,19 @@
+     ? payload.eventId
+     : `obs_phenom:${defId}:${day}:${phase}:${areaId ?? 'lab'}`;
+ 
+-  const partyPets = (g.party || []).map(uid => g.pets.find(p => p.uid === uid)).filter(Boolean);
+-  const participants = Array.isArray(payload.participants) && payload.participants.length
++  // Ver.3.3.1: Avoid contaminating historical/archived phenomena with current g.party pets/skills.
++  const isLiveActive = payload.isLiveActive === true;
++  const partyPets = isLiveActive
++    ? (g.party || []).map(uid => g.pets.find(p => p.uid === uid)).filter(Boolean)
++    : [];
++  const hasExplicitParticipants = Array.isArray(payload.participants) && payload.participants.length > 0;
++  const participants = hasExplicitParticipants
+     ? payload.participants.map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean).slice(0, 4)
+-    : partyPets.map(p => p.name).slice(0, 3);
+-  const skillList = uniqueStrings([
+-    ...(payload.skills || []),
+-    ...partyPets.map(p => species[p.id]?.skill).filter(Boolean)
+-  ], 6);
++    : (isLiveActive ? partyPets.map(p => p.name).slice(0, 3) : []);
++  const hasExplicitSkills = Array.isArray(payload.skills) && payload.skills.length > 0;
++  const skillList = hasExplicitSkills
++    ? uniqueStrings(payload.skills, 6)
++    : (isLiveActive ? uniqueStrings(partyPets.map(p => species[p.id]?.skill).filter(Boolean), 6) : []);
+ 
+   const skillSig = [...skillList].sort().join('+');
+   const partSig = [...participants].sort().join('+');
+@@ -1063,6 +1078,16 @@
+       };
+     }
+ 
++    const albumParticipants = hasExplicitParticipants
++      ? participants.slice(0, 3).map(name => ({uid: null, id: null, name, speciesName: 'トイメル', assetId: null}))
++      : partyPets.slice(0, 3).map(p => ({
++          uid: p.uid,
++          id: p.id,
++          name: p.name,
++          speciesName: species[p.id]?.name || p.name,
++          assetId: species[p.id]?.assetId || null
++        }));
++
+     appendAlbumEntry(g, {
+       dedupeKey: `v33_phenom_${defId}`,
+       category: 'research',
+@@ -1072,13 +1097,7 @@
+       day,
+       areaId,
+       bgAsset: meta.visualBg,
+-      participants: partyPets.slice(0, 3).map(p => ({
+-        uid: p.uid,
+-        id: p.id,
+-        name: p.name,
+-        speciesName: species[p.id]?.name || p.name,
+-        assetId: species[p.id]?.assetId || null
+-      }))
++      participants: albumParticipants
+     });
+   } else {
+     rec.totalObserved += 1;
+@@ -1119,16 +1138,16 @@
+     }
+   }
+ 
+-  // Also register as a real observation if post-game is unlocked
++  // Register observation cleanly without double-counting comparisonCount or polluting expedition skillsObserved
+   recordObservation(g, {
+     dedupeKey: `phenom_obs:${eventId}`,
+     kind: 'phenomenon',
+     areaId,
+     phase,
+-    petUids: partyPets.map(p => p.uid),
+-    skills: skillList,
++    petUids: isLiveActive ? partyPets.map(p => p.uid) : [],
+     phenomenonId: defId,
+     isComparison: comparisonLogged,
++    skipComparisonIncrement: true,
+     summary: `魔法現象「${meta.name}」を観察し、${isFirstDiscovery ? '図鑑へ初記録した' : (comparisonLogged ? `比較観察（${diffLabel}）を追記した` : '再観察した')}。`,
+     allowBeforeClear: false
+   }, ctx);
+@@ -1202,7 +1221,7 @@
+     ach_12_memory_researcher: completedTasks.has('M02'),
+     ach_13_dream_naturalist: speciesCount >= Object.keys(species).length,
+     ach_14_symbiosis_researcher: ADVANCED_RESEARCH_TASKS.every(t => completedTasks.has(t.id)),
+-    ach_15_future_research: completedStories.has(V33_POSTGAME_FINAL_EVENT_ID)
++    ach_15_future_research: completedStories.has(V33_POSTGAME_FINAL_EVENT_ID) && isMajorResearchReadyForArc6(g)
+   };
+ 
+   const newlyEarned = [];
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/ui.mjs	2026-12-12 00:07:52.256033717 +0000
++++ /app/applet/ui.mjs	2026-12-12 00:19:40.148356128 +0000
+@@ -1755,8 +1755,15 @@
+  const preReturnContext=g?.trip?{
+   areaId:g.trip.index,
+   repairUserUid:g.trip.repairUser??null,
+-  tripPartyUids:Array.isArray(g.party)?[...g.party]:[]
++  tripPartyUids:Array.isArray(g.party)?[...g.party]:[],
++  tripUsedSkillUids:[...new Set([
++   ...Object.values(g.trip.usedAt||{}).flat(),
++   ...(Number.isInteger(g.trip.repairUser)?[g.trip.repairUser]:[])
++  ])]
+  }:null;
++ const tripUsedSkills=preReturnContext
++  ?[...new Set(preReturnContext.tripUsedSkillUids.map(u=>species[g.pets.find(p=>p.uid===u)?.id]?.skill).filter(Boolean))]
++  :[];
+  const result=game.returnLab(g,forced);
+  if(!result)return;
+  if(result.newGoal&&preReturnContext){
+@@ -1766,11 +1773,12 @@
+  syncPostGameUnlock(g);
+  if(!forced&&preReturnContext&&Number.isInteger(preReturnContext.areaId)){
+   recordV33GameplayObs({
+-   dedupeKey:'return:'+g.step+':'+preReturnContext.areaId,
++   dedupeKey:'return:'+g.tick+':'+preReturnContext.areaId+':'+result.count,
+    kind:'returnLab',
+    areaId:preReturnContext.areaId,
+    phase:game.phase(g),
+    petUids:preReturnContext.tripPartyUids,
++   usedSkills:tripUsedSkills,
+    summary:result.a.name+'の探索から帰還し、再生後の地域の様子と仲間たちの歩みを記録した。'
+   });
+  }
+@@ -1848,7 +1856,7 @@
+  },
+  v33ObserveNow(){
+   const res=recordObservation(g,{
+-   dedupeKey:'manual_lab:'+g.step+':'+game.phase(g)+':'+(g.party||[]).join(','),
++   dedupeKey:'manual_lab:'+g.tick+':'+game.phase(g)+':'+(g.party||[]).join(','),
+    kind:'coplay',
+    areaId:null,
+    phase:game.phase(g),
+@@ -1865,11 +1873,12 @@
+   if(!Number.isInteger(aId)||!areas[aId])return;
+   const phase=g.trip?.phase??game.phase(g);
+   const res=recordObservation(g,{
+-   dedupeKey:'manual_area:'+g.step+':'+aId+':'+phase+':'+(g.party||[]).join(','),
++   dedupeKey:'manual_area:'+g.tick+':'+aId+':'+phase+':'+(g.party||[]).join(','),
+    kind:'explore',
+    areaId:aId,
+    phase,
+    petUids:g.party||[],
++   usedSkills:[],
+    isFreeObservation:true,
+    summary:areas[aId].name+'（'+phases[phase]+'）の再生後の様子を現地で観察・記録した。'
+   },{simStory:sim.story,simEnabled:settings.simEnabled});
+@@ -1895,6 +1904,8 @@
+    eventId:evKey,
+    areaId:Number.isInteger(act.areaId)?act.areaId:(g.trip?.index??null),
+    phase:g.trip?.phase??game.phase(g),
++   participants:Array.isArray(act.participants)?act.participants:[],
++   isLiveActive:true,
+    summary:act.desc
+   },{simStory:sim.story,simEnabled:settings.simEnabled});
+   if(!res.ok){toast(res.duplicate?'この現象はすでに記録済みです。':'記録できませんでした。');return;}
+@@ -1909,8 +1920,13 @@
+   if(!evId||storyEngine.isActive())return;
+   const ev=storyEngine.getEvent(evId);
+   if(!ev){toast('物語が見つかりませんでした。');return;}
+-  if(storyEngine.startEvent(evId,{mode:'live',triggerPayload:Number.isInteger(ev.areaId)?{areaId:ev.areaId}:{}}))return;
+-  toast('まだ発生条件を満たしていません。関連する研究や地域観察を進めましょう。');
++  const payload=Number.isInteger(ev.areaId)?{areaId:ev.areaId}:{};
++  if(!storyEngine.canStartEvent(evId,{triggerPayload:payload})){
++   toast('まだ解放条件を満たしていません。前提の物語や主要研究を進めましょう。');
++   return;
++  }
++  if(storyEngine.startEvent(evId,{mode:'live',triggerPayload:payload}))return;
++  toast('まだ解放条件を満たしていません。前提の物語や主要研究を進めましょう。');
+  },
+  storyAlbumCat(id){storyAlbumCategory=id||'all';render();},
+  storyAlbumPet(uid){storyAlbumPetUid=uid===''?null:Number(uid);render();},
+@@ -1923,7 +1939,7 @@
+  repair(id){
+   const t=g.toys.find(t=>t.uid===Number(id));
+   if(!game.repair(g,Number(id)))return;
+-  recordV33GameplayObs({dedupeKey:'repair:'+g.step+':'+t.uid,kind:'repair',petUids:g.party||[],summary:toys[t.id].name+'を丁寧に修復し、夢の核の響きを確かめた。'});
++  recordV33GameplayObs({dedupeKey:'repair:'+g.tick+':'+t.uid,kind:'repair',petUids:g.party||[],summary:toys[t.id].name+'を丁寧に修復し、夢の核の響きを確かめた。'});
+   selection=id;changed();
+   announce('修復完了',toys[t.id].name+'が覚醒できる状態になりました。','repair','toy-'+t.id);
+  },
+@@ -1933,7 +1949,7 @@
+   const res=sim.greetLabPet(Number(id));
+   if(!res){petId=id;route('pets');return;}
+   labInteraction={uid:res.pet.uid,petName:res.pet.name,line:res.line,actionLabel:res.actionLabel};
+-  recordV33GameplayObs({dedupeKey:'lab_greet:'+g.step+':'+res.pet.uid,kind:'lab_greet',petUids:[res.pet.uid],summary:'星屑工房で'+res.pet.name+'に声をかけ、暮らしの仕草を観察した。'});
++  recordV33GameplayObs({dedupeKey:'lab_greet:'+g.tick+':'+res.pet.uid,kind:'lab_greet',petUids:[res.pet.uid],summary:'星屑工房で'+res.pet.name+'に声をかけ、暮らしの仕草を観察した。'});
+   save();
+   const card=app.querySelector('.ws-note-card');
+   if(card){
+@@ -1951,7 +1967,7 @@
+  greetWild(id){
+   const res=sim.greetWildlife(id);
+   if(res){
+-   recordV33GameplayObs({dedupeKey:'wild:'+g.step+':'+(g.trip?.index??0)+':'+id,kind:'explore',areaId:g.trip?.index??null,phase:g.trip?.phase??game.phase(g),petUids:g.party||[],summary:res.text});
++   recordV33GameplayObs({dedupeKey:'wild:'+g.tick+':'+(g.trip?.index??0)+':'+id,kind:'explore',areaId:g.trip?.index??null,phase:g.trip?.phase??game.phase(g),petUids:g.party||[],usedSkills:[],summary:res.text});
+    save();
+    toast(res.text);
+   }
+@@ -2001,7 +2017,23 @@
+  },
+  node(id){exploredSelection=id;render();resetScroll('.trip-detail');},
+  move(id){
++  const areaId=g.trip?.index;
++  const phaseAt=g.trip?.phase??game.phase(g);
++  const moveNum=g.trip?.moves??0;
++  const wasFreeFlight=Boolean(g.trip)&&game.moveCost(g)===0;
++  const flyingPet=wasFreeFlight?(g.party||[]).map(u=>g.pets.find(p=>p.uid===u)).find(p=>p&&species[p.id]?.skill==='飛行'&&p.fatigue<6):null;
+   const result=game.move(g,id);
++  if(result&&wasFreeFlight&&flyingPet&&Number.isInteger(areaId)){
++   recordV33GameplayObs({
++    dedupeKey:'move_fly:'+g.tick+':'+areaId+':'+moveNum+':'+id,
++    kind:'expedition_skill',
++    areaId,
++    phase:phaseAt,
++    petUids:[flyingPet.uid],
++    usedSkills:['飛行'],
++    summary:areas[areaId].name+'で'+flyingPet.name+'の飛行能力を活かして軽やかに移動した。'
++   });
++  }
+   if(result==='forced'){finishExpedition(true);return;}
+   if(result){
+    exploredSelection=null;sound('step',settings);changed();resetScroll('.trip-detail');
+@@ -2018,14 +2050,17 @@
+   if(!result)return;
+   sim.onGameEvent('explore',{areaId,result});
+   if(Number.isInteger(areaId)){
+-   const usedSkills=choiceObj?.skill?[choiceObj.skill]:[];
++   const actingPets=choiceObj?.steps&&Array.isArray(choiceObj.pets)
++    ?choiceObj.pets
++    :(choiceObj?.pet?[choiceObj.pet]:[]);
++   const usedSkills=[...new Set(actingPets.map(p=>species[p?.id]?.skill).filter(Boolean))];
+    recordV33GameplayObs({
+-    dedupeKey:'explore:'+g.step+':'+areaId+':'+nodeAt+':'+id,
++    dedupeKey:'explore:'+g.tick+':'+areaId+':'+nodeAt+':'+id,
+     kind:'explore',
+     areaId,
+     phase:phaseAt,
+-    petUids:g.party||[],
+-    skills:usedSkills,
++    petUids:actingPets.length?actingPets.map(p=>p.uid):(g.party||[]),
++    usedSkills,
+     summary:areas[areaId].name+'の'+areas[areaId].nodes[nodeAt].name+'で「'+(choiceObj?.label||'調査')+'」を実施・観察した。'
+    });
+   }
+@@ -2077,7 +2112,7 @@
+   const p=pickedPet();
+   if(game.train(g,p,id,food)){
+    sim.onGameEvent('train',{pet:p,action:id,label:game.training[id]?.label});
+-   recordV33GameplayObs({dedupeKey:'train:'+g.step+':'+p.uid+':'+id,kind:'train',petUids:[p.uid],summary:p.name+'を'+materials[food].name+'で育成し、成長の変化を観察した。'});
++   recordV33GameplayObs({dedupeKey:'train:'+g.tick+':'+p.uid+':'+id,kind:'train',petUids:[p.uid],summary:p.name+'を'+materials[food].name+'で育成し、成長の変化を観察した。'});
+    sound('care',settings);close();changed();toast(p.name+'を'+materials[food].name+'で育成しました。');
+   }
+   else{sound('notice',settings);toast(game.trainingReason(g,p,id,food));showTraining(id);}
+@@ -2097,7 +2132,7 @@
+   const p=g.pets.find(p=>String(p.uid)===contestPet)??g.pets[0],r=game.enterContest(g,p,index,advanced===1);
+   if(r){
+    sim.onGameEvent('contest',{pet:p,index,result:r});
+-   recordV33GameplayObs({dedupeKey:'contest:'+g.step+':'+p.uid+':'+index+':'+advanced,kind:'care',petUids:[p.uid],summary:p.name+'と'+game.contests[index].name+'へ参加し、成長の成果を記録した。'});
++   recordV33GameplayObs({dedupeKey:'contest:'+g.tick+':'+p.uid+':'+index+':'+advanced,kind:'care',petUids:[p.uid],summary:p.name+'と'+game.contests[index].name+'へ参加し、成長の成果を記録した。'});
+    changed();
+    announce(r.won?'入賞しました':'審査結果',game.contests[index].name+' ／ '+r.score+' 点（最高 '+r.best+' 点）'+(r.prize?'。初回合格報酬を獲得しました。':''),r.won?'goal':'care');
+   }
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/style.css	2026-12-12 00:07:52.256400957 +0000
++++ /app/applet/style.css	2026-12-12 00:17:33.507868259 +0000
+@@ -8643,6 +8643,18 @@
+   font-size: 11px;
+ }
+ 
++.v33-rel-locked {
++  display: inline-flex;
++  align-items: center;
++  padding: 4px 9px;
++  font-size: 11px;
++  border-radius: 999px;
++  border: 1px dashed rgba(130, 104, 84, 0.38);
++  background: rgba(244, 235, 220, 0.65);
++  color: #856f5c;
++  cursor: default;
++}
++
+ .v33-free-obs {
+   padding: 11px 13px;
+   display: flex;
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/server.js	2026-12-12 00:07:52.256203821 +0000
++++ /app/applet/server.js	2026-12-12 00:19:39.343705191 +0000
+@@ -60,6 +60,7 @@
+   'yumeiro-v3.1-3.2-image-prompts-and-inventory.md',
+   'yumeiro-v3.1-3.2-additional-assets-package.zip',
+   'yumeiro-v3.3-review-package.zip',
++  'yumeiro-v3.3.1-review-package.zip',
+ ]);
+ 
+ app.get('/download/:file', (req, res) => {
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/sw.js	2026-12-12 00:07:52.256501590 +0000
++++ /app/applet/sw.js	2026-12-12 00:54:53.170676283 +0000
+@@ -10,8 +10,8 @@
+ const CACHE_PREFIX = 'yumeiro-toy-lab-';
+ 
+ // <PWA-MANIFEST:START>
+-const APP_VERSION = "v3.2-459de189-cac99c";
+-const SHELL_HASH = "459de1890a";
++const APP_VERSION = "v3.2-da0090f4-cac99c";
++const SHELL_HASH = "da0090f40d";
+ const ART_HASH = "cac99c319b";
+ const CORE_ASSETS = [
+   "./",
+
+--- /app/applet/backups/v3.3-pre-v3.3.1/pwa-version.json	2026-12-12 00:07:52.256558935 +0000
++++ /app/applet/pwa-version.json	2026-12-12 00:54:53.170768643 +0000
+@@ -1,8 +1,8 @@
+ {
+   "appId": "yumeiro-toy-lab",
+   "releaseLine": "v3.2",
+-  "version": "v3.2-459de189-cac99c",
+-  "shellHash": "459de1890a",
++  "version": "v3.2-da0090f4-cac99c",
++  "shellHash": "da0090f40d",
+   "artHash": "cac99c319b",
+   "coreCount": 63,
+   "artCount": 146
+

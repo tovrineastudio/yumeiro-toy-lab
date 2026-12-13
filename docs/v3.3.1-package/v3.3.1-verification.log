@@ -1,0 +1,19 @@
+# Ver.3.3.1 Targeted Verification & Build Log
+Generated: 2026-12-12T00:55:58.883Z
+
+## 1. Targeted Verification Suite (node tests/v3.3.1-targeted-verification.test.mjs)
+=== Ver.3.3.1 Targeted Verification Suite ===
+
+[PASS] Test 1: Locked Arc 6 finale blocked across Research UI, Chapters UI, startEvent, startReplay, and tampered resume
+[PASS] Test 2: Legitimate Arc 6 unlock, prerequisite check, completion, achievement, milestone & replay verified
+[PASS] Test 3 & 4 (simEnabled=true): Lab obs/party ignored; A01 unlocked via real expedition skills [嗅覚, 発光] & round-tripped
+[PASS] Test 3 & 4 (simEnabled=false): Lab obs/party ignored; A01 unlocked via real expedition skills [嗅覚, 発光] & round-tripped
+[PASS] Test 5: Archived phenomenon isolated from current party & comparisonCount increments by +1 (no double count)
+
+ALL Ver.3.3.1 TARGETED VERIFICATION TESTS PASSED!
+
+## 2. Production Build & Syntax / PWA Sync (npm run build)
+> yumeiro-toy-lab@1.0.0 build
+> node scripts/sync-pwa.mjs && node --check server.js && node --check sw.js && node --check scripts/sync-pwa.mjs && node --check display.mjs && node --check pwa.mjs && node --check ui.mjs && node --check ui-ornaments.mjs && node --check game.mjs && node --check assets.mjs && node --check asset-files.mjs && node --check audio.mjs && node --check data.mjs && node --check formal-data.mjs && node --check research.mjs && for f in sim/*.mjs story/*.mjs story/data/*.mjs story/samples/*.mjs; do node --check "$f" || exit 1; done
+
+[pwa:sync] v3.2-da0090f4-cac99c | core: 63 files (da0090f40d) | art: 146 files (cac99c319b)

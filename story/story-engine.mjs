@@ -16,7 +16,7 @@ import {
   recordEmergentSeen,
   appendAlbumEntry
 } from './story-save.mjs';
-import {syncPostGameUnlock, evaluateAndGrantAchievements} from './v33-research-engine.mjs';
+import {syncPostGameUnlock, evaluateAndGrantAchievements, isMajorResearchReadyForArc6} from './v33-research-engine.mjs';
 import {V33_POSTGAME_FINAL_EVENT_ID} from './v33-research-data.mjs';
 import {evaluateCondition} from './story-conditions.mjs';
 import {
@@ -355,7 +355,8 @@ export class StoryEngine {
       this.status = 'idle';
       const started = this.startEvent(cand.id, {
         mode: 'live',
-        triggerPayload: payload
+        triggerPayload: payload,
+        bypassConditionGate: true
       });
       if (started) {
         startedId = cand.id;
@@ -442,13 +443,69 @@ export class StoryEngine {
      START / RESUME / REPLAY
      ------------------------------------------------------------------------ */
 
-  startEvent(eventId, {mode = 'live', triggerPayload = null, resumeStepId = null, resumeStepIndex = null, savedCast = null} = {}) {
+  canStartEvent(eventId, {triggerPayload = null, areaId = undefined, screen = undefined} = {}) {
+    const ev = this.events.get(eventId);
+    if (!ev || !this.g) return false;
+    if (ev.developerSampleOnly) return true;
+
+    const isScopedRepeatable = ev.repeatable === true
+      || ev.scope === 'pet'
+      || ev.scope === 'pair'
+      || ev.scope === 'daily'
+      || ev.scope === 'emergent';
+    if (!isScopedRepeatable && isStoryCompleted(this.g, ev.id)) {
+      return false;
+    }
+
+    if (Array.isArray(ev.requires) && ev.requires.some(reqId => !isStoryCompleted(this.g, reqId))) {
+      return false;
+    }
+
+    if (ev.conditions) {
+      const storyState = ensureStoryState(this.g);
+      const ctx = {
+        g: this.g,
+        simStory: this.simStory,
+        screen: screen ?? this._currentScreen ?? 'lab',
+        trigger: 'manual',
+        triggerPayload,
+        storyState,
+        simEnabled: this.simEnabled,
+        areaId: Number.isInteger(areaId) ? areaId : (Number.isInteger(ev.areaId) ? ev.areaId : (this.g.trip?.index ?? null))
+      };
+      if (!evaluateCondition(ev.conditions, ctx)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  startEvent(eventId, {mode = 'live', triggerPayload = null, resumeStepId = null, resumeStepIndex = null, savedCast = null, bypassConditionGate = false} = {}) {
     const ev = this.events.get(eventId);
     if (!ev || !this.g) return false;
     if (this.isActive() && this.activeEvent?.id === eventId && this.mode === mode) return false;
 
+    const nextMode = mode === 'replay' ? 'replay' : 'live';
+    const isResume = Boolean(resumeStepId || Number.isInteger(resumeStepIndex));
+
+    if (nextMode === 'replay') {
+      const replayAllowed = Boolean(ev.developerSampleOnly)
+        || Boolean(savedCast)
+        || isStoryReplayUnlocked(this.g, ev.id)
+        || isStoryCompleted(this.g, ev.id);
+      if (!replayAllowed) return false;
+    } else if (!ev.developerSampleOnly && !bypassConditionGate) {
+      // Enforce formal unlock prerequisites & conditions on live starts (and on post-game resumes against tampered saves)
+      if (!isResume || ev.chapterId?.startsWith('pg_arc')) {
+        if (!this.canStartEvent(eventId, {triggerPayload})) {
+          return false;
+        }
+      }
+    }
+
     this.clearTimers();
-    this.mode = mode === 'replay' ? 'replay' : 'live';
+    this.mode = nextMode;
     this.activeEvent = ev;
     this.backlog = [];
     this.fastForward = false;
@@ -595,12 +652,17 @@ export class StoryEngine {
     }
 
     this.queue = restoredQueue;
-    return this.startEvent(ev.id, {
+    const started = this.startEvent(ev.id, {
       mode: 'live',
       resumeStepId: sess.stepId,
       resumeStepIndex: sess.stepIndex,
       savedCast: sess.castSnapshot
     });
+    if (!started) {
+      st.activeSession = null;
+      this._syncPendingQueueToSave({persist: true});
+    }
+    return started;
   }
 
   /* ------------------------------------------------------------------------
@@ -1031,7 +1093,7 @@ export class StoryEngine {
         syncPostGameUnlock(this.g);
       }
       if (finishedEv.chapterId?.startsWith('pg_arc')) {
-        if (finishedEv.id === V33_POSTGAME_FINAL_EVENT_ID && this.g.story?.v33) {
+        if (finishedEv.id === V33_POSTGAME_FINAL_EVENT_ID && this.g.story?.v33 && isMajorResearchReadyForArc6(this.g)) {
           if (!this.g.story.v33.milestones.postGameCulmination) {
             this.g.story.v33.milestones.postGameCulmination = {
               day: this.cast?.day ?? 1,

@@ -1755,8 +1755,15 @@ function finishExpedition(forced=false){
  const preReturnContext=g?.trip?{
   areaId:g.trip.index,
   repairUserUid:g.trip.repairUser??null,
-  tripPartyUids:Array.isArray(g.party)?[...g.party]:[]
+  tripPartyUids:Array.isArray(g.party)?[...g.party]:[],
+  tripUsedSkillUids:[...new Set([
+   ...Object.values(g.trip.usedAt||{}).flat(),
+   ...(Number.isInteger(g.trip.repairUser)?[g.trip.repairUser]:[])
+  ])]
  }:null;
+ const tripUsedSkills=preReturnContext
+  ?[...new Set(preReturnContext.tripUsedSkillUids.map(u=>species[g.pets.find(p=>p.uid===u)?.id]?.skill).filter(Boolean))]
+  :[];
  const result=game.returnLab(g,forced);
  if(!result)return;
  if(result.newGoal&&preReturnContext){
@@ -1766,11 +1773,12 @@ function finishExpedition(forced=false){
  syncPostGameUnlock(g);
  if(!forced&&preReturnContext&&Number.isInteger(preReturnContext.areaId)){
   recordV33GameplayObs({
-   dedupeKey:'return:'+g.step+':'+preReturnContext.areaId,
+   dedupeKey:'return:'+g.tick+':'+preReturnContext.areaId+':'+result.count,
    kind:'returnLab',
    areaId:preReturnContext.areaId,
    phase:game.phase(g),
    petUids:preReturnContext.tripPartyUids,
+   usedSkills:tripUsedSkills,
    summary:result.a.name+'の探索から帰還し、再生後の地域の様子と仲間たちの歩みを記録した。'
   });
  }
@@ -1848,7 +1856,7 @@ const actions={
  },
  v33ObserveNow(){
   const res=recordObservation(g,{
-   dedupeKey:'manual_lab:'+g.step+':'+game.phase(g)+':'+(g.party||[]).join(','),
+   dedupeKey:'manual_lab:'+g.tick+':'+game.phase(g)+':'+(g.party||[]).join(','),
    kind:'coplay',
    areaId:null,
    phase:game.phase(g),
@@ -1865,11 +1873,12 @@ const actions={
   if(!Number.isInteger(aId)||!areas[aId])return;
   const phase=g.trip?.phase??game.phase(g);
   const res=recordObservation(g,{
-   dedupeKey:'manual_area:'+g.step+':'+aId+':'+phase+':'+(g.party||[]).join(','),
+   dedupeKey:'manual_area:'+g.tick+':'+aId+':'+phase+':'+(g.party||[]).join(','),
    kind:'explore',
    areaId:aId,
    phase,
    petUids:g.party||[],
+   usedSkills:[],
    isFreeObservation:true,
    summary:areas[aId].name+'（'+phases[phase]+'）の再生後の様子を現地で観察・記録した。'
   },{simStory:sim.story,simEnabled:settings.simEnabled});
@@ -1895,6 +1904,8 @@ const actions={
    eventId:evKey,
    areaId:Number.isInteger(act.areaId)?act.areaId:(g.trip?.index??null),
    phase:g.trip?.phase??game.phase(g),
+   participants:Array.isArray(act.participants)?act.participants:[],
+   isLiveActive:true,
    summary:act.desc
   },{simStory:sim.story,simEnabled:settings.simEnabled});
   if(!res.ok){toast(res.duplicate?'この現象はすでに記録済みです。':'記録できませんでした。');return;}
@@ -1909,8 +1920,13 @@ const actions={
   if(!evId||storyEngine.isActive())return;
   const ev=storyEngine.getEvent(evId);
   if(!ev){toast('物語が見つかりませんでした。');return;}
-  if(storyEngine.startEvent(evId,{mode:'live',triggerPayload:Number.isInteger(ev.areaId)?{areaId:ev.areaId}:{}}))return;
-  toast('まだ発生条件を満たしていません。関連する研究や地域観察を進めましょう。');
+  const payload=Number.isInteger(ev.areaId)?{areaId:ev.areaId}:{};
+  if(!storyEngine.canStartEvent(evId,{triggerPayload:payload})){
+   toast('まだ解放条件を満たしていません。前提の物語や主要研究を進めましょう。');
+   return;
+  }
+  if(storyEngine.startEvent(evId,{mode:'live',triggerPayload:payload}))return;
+  toast('まだ解放条件を満たしていません。前提の物語や主要研究を進めましょう。');
  },
  storyAlbumCat(id){storyAlbumCategory=id||'all';render();},
  storyAlbumPet(uid){storyAlbumPetUid=uid===''?null:Number(uid);render();},
@@ -1923,7 +1939,7 @@ const actions={
  repair(id){
   const t=g.toys.find(t=>t.uid===Number(id));
   if(!game.repair(g,Number(id)))return;
-  recordV33GameplayObs({dedupeKey:'repair:'+g.step+':'+t.uid,kind:'repair',petUids:g.party||[],summary:toys[t.id].name+'を丁寧に修復し、夢の核の響きを確かめた。'});
+  recordV33GameplayObs({dedupeKey:'repair:'+g.tick+':'+t.uid,kind:'repair',petUids:g.party||[],summary:toys[t.id].name+'を丁寧に修復し、夢の核の響きを確かめた。'});
   selection=id;changed();
   announce('修復完了',toys[t.id].name+'が覚醒できる状態になりました。','repair','toy-'+t.id);
  },
@@ -1933,7 +1949,7 @@ const actions={
   const res=sim.greetLabPet(Number(id));
   if(!res){petId=id;route('pets');return;}
   labInteraction={uid:res.pet.uid,petName:res.pet.name,line:res.line,actionLabel:res.actionLabel};
-  recordV33GameplayObs({dedupeKey:'lab_greet:'+g.step+':'+res.pet.uid,kind:'lab_greet',petUids:[res.pet.uid],summary:'星屑工房で'+res.pet.name+'に声をかけ、暮らしの仕草を観察した。'});
+  recordV33GameplayObs({dedupeKey:'lab_greet:'+g.tick+':'+res.pet.uid,kind:'lab_greet',petUids:[res.pet.uid],summary:'星屑工房で'+res.pet.name+'に声をかけ、暮らしの仕草を観察した。'});
   save();
   const card=app.querySelector('.ws-note-card');
   if(card){
@@ -1951,7 +1967,7 @@ const actions={
  greetWild(id){
   const res=sim.greetWildlife(id);
   if(res){
-   recordV33GameplayObs({dedupeKey:'wild:'+g.step+':'+(g.trip?.index??0)+':'+id,kind:'explore',areaId:g.trip?.index??null,phase:g.trip?.phase??game.phase(g),petUids:g.party||[],summary:res.text});
+   recordV33GameplayObs({dedupeKey:'wild:'+g.tick+':'+(g.trip?.index??0)+':'+id,kind:'explore',areaId:g.trip?.index??null,phase:g.trip?.phase??game.phase(g),petUids:g.party||[],usedSkills:[],summary:res.text});
    save();
    toast(res.text);
   }
@@ -2001,7 +2017,23 @@ const actions={
  },
  node(id){exploredSelection=id;render();resetScroll('.trip-detail');},
  move(id){
+  const areaId=g.trip?.index;
+  const phaseAt=g.trip?.phase??game.phase(g);
+  const moveNum=g.trip?.moves??0;
+  const wasFreeFlight=Boolean(g.trip)&&game.moveCost(g)===0;
+  const flyingPet=wasFreeFlight?(g.party||[]).map(u=>g.pets.find(p=>p.uid===u)).find(p=>p&&species[p.id]?.skill==='飛行'&&p.fatigue<6):null;
   const result=game.move(g,id);
+  if(result&&wasFreeFlight&&flyingPet&&Number.isInteger(areaId)){
+   recordV33GameplayObs({
+    dedupeKey:'move_fly:'+g.tick+':'+areaId+':'+moveNum+':'+id,
+    kind:'expedition_skill',
+    areaId,
+    phase:phaseAt,
+    petUids:[flyingPet.uid],
+    usedSkills:['飛行'],
+    summary:areas[areaId].name+'で'+flyingPet.name+'の飛行能力を活かして軽やかに移動した。'
+   });
+  }
   if(result==='forced'){finishExpedition(true);return;}
   if(result){
    exploredSelection=null;sound('step',settings);changed();resetScroll('.trip-detail');
@@ -2018,14 +2050,17 @@ const actions={
   if(!result)return;
   sim.onGameEvent('explore',{areaId,result});
   if(Number.isInteger(areaId)){
-   const usedSkills=choiceObj?.skill?[choiceObj.skill]:[];
+   const actingPets=choiceObj?.steps&&Array.isArray(choiceObj.pets)
+    ?choiceObj.pets
+    :(choiceObj?.pet?[choiceObj.pet]:[]);
+   const usedSkills=[...new Set(actingPets.map(p=>species[p?.id]?.skill).filter(Boolean))];
    recordV33GameplayObs({
-    dedupeKey:'explore:'+g.step+':'+areaId+':'+nodeAt+':'+id,
+    dedupeKey:'explore:'+g.tick+':'+areaId+':'+nodeAt+':'+id,
     kind:'explore',
     areaId,
     phase:phaseAt,
-    petUids:g.party||[],
-    skills:usedSkills,
+    petUids:actingPets.length?actingPets.map(p=>p.uid):(g.party||[]),
+    usedSkills,
     summary:areas[areaId].name+'の'+areas[areaId].nodes[nodeAt].name+'で「'+(choiceObj?.label||'調査')+'」を実施・観察した。'
    });
   }
@@ -2077,7 +2112,7 @@ const actions={
   const p=pickedPet();
   if(game.train(g,p,id,food)){
    sim.onGameEvent('train',{pet:p,action:id,label:game.training[id]?.label});
-   recordV33GameplayObs({dedupeKey:'train:'+g.step+':'+p.uid+':'+id,kind:'train',petUids:[p.uid],summary:p.name+'を'+materials[food].name+'で育成し、成長の変化を観察した。'});
+   recordV33GameplayObs({dedupeKey:'train:'+g.tick+':'+p.uid+':'+id,kind:'train',petUids:[p.uid],summary:p.name+'を'+materials[food].name+'で育成し、成長の変化を観察した。'});
    sound('care',settings);close();changed();toast(p.name+'を'+materials[food].name+'で育成しました。');
   }
   else{sound('notice',settings);toast(game.trainingReason(g,p,id,food));showTraining(id);}
@@ -2097,7 +2132,7 @@ const actions={
   const p=g.pets.find(p=>String(p.uid)===contestPet)??g.pets[0],r=game.enterContest(g,p,index,advanced===1);
   if(r){
    sim.onGameEvent('contest',{pet:p,index,result:r});
-   recordV33GameplayObs({dedupeKey:'contest:'+g.step+':'+p.uid+':'+index+':'+advanced,kind:'care',petUids:[p.uid],summary:p.name+'と'+game.contests[index].name+'へ参加し、成長の成果を記録した。'});
+   recordV33GameplayObs({dedupeKey:'contest:'+g.tick+':'+p.uid+':'+index+':'+advanced,kind:'care',petUids:[p.uid],summary:p.name+'と'+game.contests[index].name+'へ参加し、成長の成果を記録した。'});
    changed();
    announce(r.won?'入賞しました':'審査結果',game.contests[index].name+' ／ '+r.score+' 点（最高 '+r.best+' 点）'+(r.prize?'。初回合格報酬を獲得しました。':''),r.won?'goal':'care');
   }

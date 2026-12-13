@@ -133,11 +133,15 @@ export function renderV33ResearchTab(g, storyEngine, {
       .slice(0, 3)
       .map(ev => {
         const done = isStoryCompleted(g, ev.id);
-        const canOpen = done || (isStoryReplayUnlocked(g, ev.id));
-        if (done) {
+        const replayable = done || isStoryReplayUnlocked(g, ev.id);
+        const canStart = !done && Boolean(storyEngine?.canStartEvent?.(ev.id));
+        if (replayable) {
           return `<button type="button" class="btn brass-btn v33-rel-btn" data-act="storyReplay" data-arg="${esc(ev.id)}">回想：${esc(ev.title)}</button>`;
         }
-        return `<button type="button" class="btn plain v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">${canOpen ? '物語：' : '関連物語：'}${esc(ev.title)}</button>`;
+        if (canStart) {
+          return `<button type="button" class="btn primary v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">物語を開く：${esc(ev.title)}</button>`;
+        }
+        return `<span class="v33-rel-locked" aria-disabled="true">未解放：${esc(ev.title)}</span>`;
       }).join('');
 
     detailHtml = `<section class="v33-task-detail ornate-panel">

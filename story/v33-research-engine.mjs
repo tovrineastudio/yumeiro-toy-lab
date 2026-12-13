@@ -445,9 +445,9 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
     case 'A01': {
       const skillCount = agg.skillsObserved.length;
       checks = [
-        {label: `クリア後に探索能力の働きを観察（${Math.min(1, skillCount)}/1種）`, done: skillCount >= 1}
+        {label: `クリア後の正式探索で異なる2種類以上の能力を使用（${Math.min(2, skillCount)}/2種）`, done: skillCount >= 2}
       ];
-      dynamicFact = `クリア後の探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」が再生後の環境にどう応えるかを実地で確認した。`;
+      dynamicFact = `クリア後の正式探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」を実際に使い、再生後の環境にどう応えるかを確かめた。`;
       dynamicComparison = `修復前には障害を開くための力として見えていた能力が、修復後は自然や野生トイメルと響き合う力として働いている。`;
       break;
     }
@@ -455,10 +455,10 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
       const skills2 = agg.skillsObserved.length >= 2;
       const multi2 = agg.multiSkillObsCount >= 2;
       checks = [
-        {label: `異なる2種類以上の能力を記録（${Math.min(2, agg.skillsObserved.length)}/2種）`, done: skills2},
-        {label: `異なる能力編成での観察・探索（${Math.min(2, agg.multiSkillObsCount)}/2回）`, done: multi2}
+        {label: `正式探索で異なる2種類以上の能力を使用（${Math.min(2, agg.skillsObserved.length)}/2種）`, done: skills2},
+        {label: `複数能力を活かした正式探索・複合調査（${Math.min(2, agg.multiSkillObsCount)}/2回）`, done: multi2}
       ];
-      dynamicFact = `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を組み合わせた編成で探索と観察を行い、それぞれの役割分担を記録した。`;
+      dynamicFact = `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を正式探索の中で組み合わせ、それぞれの役割分担を記録した。`;
       dynamicComparison = `単独の能力では気づきにくい地形や気配も、異なる力を持つ仲間が並ぶことで互いに補い合えることが見えてきた。`;
       break;
     }
@@ -466,10 +466,10 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
       const skills3 = agg.skillsObserved.length >= 3;
       const resonanceEvidence = agg.tripleSkillObsCount + agg.multiSkillObsCount + phenomDiscoveredCount;
       checks = [
-        {label: `3種類以上の能力を記録（${Math.min(3, agg.skillsObserved.length)}/3種）`, done: skills3},
+        {label: `正式探索で3種類以上の能力を使用（${Math.min(3, agg.skillsObserved.length)}/3種）`, done: skills3},
         {label: `複数能力の連携・共鳴観察（${Math.min(3, resonanceEvidence)}/3件）`, done: resonanceEvidence >= 3}
       ];
-      dynamicFact = `${agg.skillsObserved.length}種の能力と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
+      dynamicFact = `${agg.skillsObserved.length}種の能力の探索実績と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
       dynamicComparison = `異なる能力が同じ場で重なるとき、単なる足し算ではなく環境そのものが応える柔らかな「共鳴」が生まれる。`;
       break;
     }
@@ -713,10 +713,12 @@ export function recordObservation(g, obs = {}, ctx = {}) {
     ...(obs.speciesIds || []),
     ...resolvedPets.map(p => p.id)
   ], 6);
-  const skillList = uniqueStrings([
-    ...(obs.skills || []),
-    ...resolvedPets.map(p => species[p.id]?.skill).filter(Boolean)
-  ], 6);
+  // Ver.3.3.1: Only record formal expedition skill usages (NEVER infer skills from passive ownership, party membership, or lab observations!)
+  const isFormalExpeditionSkillContext = obs.kind === 'explore' || obs.kind === 'expedition_skill' || obs.kind === 'returnLab';
+  const rawExplicitSkills = Array.isArray(obs.usedSkills)
+    ? obs.usedSkills
+    : (isFormalExpeditionSkillContext && Array.isArray(obs.skills) ? obs.skills : []);
+  const skillList = isFormalExpeditionSkillContext ? uniqueStrings(rawExplicitSkills, 6) : [];
 
   const agg = v33.aggregates;
   let isComparison = Boolean(obs.isComparison);
@@ -759,18 +761,26 @@ export function recordObservation(g, obs = {}, ctx = {}) {
   for (const spId of speciesIds) {
     if (!agg.observedSpeciesIds.includes(spId)) agg.observedSpeciesIds.push(spId);
   }
+  const prevSkillCount = agg.skillsObserved.length;
   for (const sk of skillList) {
     if (!agg.skillsObserved.includes(sk)) agg.skillsObserved.push(sk);
   }
-  if (skillList.length >= 2) agg.multiSkillObsCount += 1;
-  if (skillList.length >= 3) agg.tripleSkillObsCount += 1;
+  // Multi-skill / triple-skill cooperation counts strictly from actual formal expedition skill uses
+  if (skillList.length >= 2) {
+    agg.multiSkillObsCount += 1;
+  } else if (skillList.length === 1 && (obs.kind === 'explore' || obs.kind === 'expedition_skill') && agg.skillsObserved.length >= 2 && (prevSkillCount >= 1 || resolvedPets.length >= 2)) {
+    agg.multiSkillObsCount += 1;
+  }
+  if (skillList.length >= 3 || (skillList.length >= 1 && (obs.kind === 'explore' || obs.kind === 'expedition_skill') && agg.skillsObserved.length >= 3)) {
+    agg.tripleSkillObsCount += 1;
+  }
   if (petUids.length >= 2 || obs.kind === 'coplay' || obs.kind === 'lab_greet') agg.coplayObsCount += 1;
   if (obs.kind === 'care' || obs.kind === 'train' || obs.kind === 'lab_greet') agg.careObsCount += 1;
   if (obs.kind === 'returnLab' && petUids.length >= 2) agg.returnWithPartyCount += 1;
   if (obs.kind === 'awaken' || obs.kind === 'evolve' || obs.kind === 'fuse' || obs.kind === 'repair') {
     agg.lineageObsCount += 1;
   }
-  if (isComparison) agg.comparisonCount += 1;
+  if (isComparison && !obs.skipComparisonIncrement) agg.comparisonCount += 1;
   if (obs.isFreeObservation) agg.freeObsCount += 1;
 
   v33.obsSeq += 1;
@@ -1010,14 +1020,19 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
     ? payload.eventId
     : `obs_phenom:${defId}:${day}:${phase}:${areaId ?? 'lab'}`;
 
-  const partyPets = (g.party || []).map(uid => g.pets.find(p => p.uid === uid)).filter(Boolean);
-  const participants = Array.isArray(payload.participants) && payload.participants.length
+  // Ver.3.3.1: Avoid contaminating historical/archived phenomena with current g.party pets/skills.
+  const isLiveActive = payload.isLiveActive === true;
+  const partyPets = isLiveActive
+    ? (g.party || []).map(uid => g.pets.find(p => p.uid === uid)).filter(Boolean)
+    : [];
+  const hasExplicitParticipants = Array.isArray(payload.participants) && payload.participants.length > 0;
+  const participants = hasExplicitParticipants
     ? payload.participants.map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean).slice(0, 4)
-    : partyPets.map(p => p.name).slice(0, 3);
-  const skillList = uniqueStrings([
-    ...(payload.skills || []),
-    ...partyPets.map(p => species[p.id]?.skill).filter(Boolean)
-  ], 6);
+    : (isLiveActive ? partyPets.map(p => p.name).slice(0, 3) : []);
+  const hasExplicitSkills = Array.isArray(payload.skills) && payload.skills.length > 0;
+  const skillList = hasExplicitSkills
+    ? uniqueStrings(payload.skills, 6)
+    : (isLiveActive ? uniqueStrings(partyPets.map(p => species[p.id]?.skill).filter(Boolean), 6) : []);
 
   const skillSig = [...skillList].sort().join('+');
   const partSig = [...participants].sort().join('+');
@@ -1063,6 +1078,16 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
       };
     }
 
+    const albumParticipants = hasExplicitParticipants
+      ? participants.slice(0, 3).map(name => ({uid: null, id: null, name, speciesName: 'トイメル', assetId: null}))
+      : partyPets.slice(0, 3).map(p => ({
+          uid: p.uid,
+          id: p.id,
+          name: p.name,
+          speciesName: species[p.id]?.name || p.name,
+          assetId: species[p.id]?.assetId || null
+        }));
+
     appendAlbumEntry(g, {
       dedupeKey: `v33_phenom_${defId}`,
       category: 'research',
@@ -1072,13 +1097,7 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
       day,
       areaId,
       bgAsset: meta.visualBg,
-      participants: partyPets.slice(0, 3).map(p => ({
-        uid: p.uid,
-        id: p.id,
-        name: p.name,
-        speciesName: species[p.id]?.name || p.name,
-        assetId: species[p.id]?.assetId || null
-      }))
+      participants: albumParticipants
     });
   } else {
     rec.totalObserved += 1;
@@ -1119,16 +1138,16 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
     }
   }
 
-  // Also register as a real observation if post-game is unlocked
+  // Register observation cleanly without double-counting comparisonCount or polluting expedition skillsObserved
   recordObservation(g, {
     dedupeKey: `phenom_obs:${eventId}`,
     kind: 'phenomenon',
     areaId,
     phase,
-    petUids: partyPets.map(p => p.uid),
-    skills: skillList,
+    petUids: isLiveActive ? partyPets.map(p => p.uid) : [],
     phenomenonId: defId,
     isComparison: comparisonLogged,
+    skipComparisonIncrement: true,
     summary: `魔法現象「${meta.name}」を観察し、${isFirstDiscovery ? '図鑑へ初記録した' : (comparisonLogged ? `比較観察（${diffLabel}）を追記した` : '再観察した')}。`,
     allowBeforeClear: false
   }, ctx);
@@ -1202,7 +1221,7 @@ export function evaluateAndGrantAchievements(g, ctx = {}) {
     ach_12_memory_researcher: completedTasks.has('M02'),
     ach_13_dream_naturalist: speciesCount >= Object.keys(species).length,
     ach_14_symbiosis_researcher: ADVANCED_RESEARCH_TASKS.every(t => completedTasks.has(t.id)),
-    ach_15_future_research: completedStories.has(V33_POSTGAME_FINAL_EVENT_ID)
+    ach_15_future_research: completedStories.has(V33_POSTGAME_FINAL_EVENT_ID) && isMajorResearchReadyForArc6(g)
   };
 
   const newlyEarned = [];
