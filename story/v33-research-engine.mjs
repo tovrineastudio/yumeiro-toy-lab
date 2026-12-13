@@ -9,6 +9,7 @@
    ========================================================================== */
 
 import {areas, phases, species, materials, toys} from '../data.mjs';
+import {regionalResearch} from '../research.mjs';
 import * as game from '../game.mjs';
 import {
   ADVANCED_RESEARCH_TASKS,
@@ -24,13 +25,14 @@ import {
 import {appendAlbumEntry, ensureStoryState} from './story-save.mjs';
 import {resolveVerifiedInitialPartner} from './story-cast.mjs';
 
+export const V33_SCHEMA_VERSION = 2;
 export const MAX_V33_OBSERVATIONS = 180;
 export const MAX_V33_PHENOM_COMPARISONS = 24;
 export const MAX_V33_PHENOM_EVENTS = 60;
 
 export function createFreshV33State() {
   return {
-    version: 1,
+    version: V33_SCHEMA_VERSION,
     unlocked: false,
     unlockedAtDay: null,
     selectedTaskId: null,
@@ -91,10 +93,165 @@ function uniqueInts(arr, min = 0, max = 999999) {
   return out;
 }
 
-export function sanitizeV33State(raw) {
+function resolvePetSkillByUid(uid, g) {
+  if (!Number.isInteger(uid) || uid <= 0 || !Array.isArray(g?.pets)) return null;
+  const pet = g.pets.find(p => p.uid === uid);
+  return pet ? (species[pet.id]?.skill || null) : null;
+}
+
+function extractProvenExpeditionSkillsFromLegacyObs(o, g) {
+  if (!o || typeof o !== 'object') return [];
+  const rawSkills = uniqueStrings(o.skills, 6);
+  if (!rawSkills.length) return [];
+
+  if (o.skillEvidenceVerified === true) {
+    return rawSkills;
+  }
+
+  const kind = o.kind;
+  const areaId = o.areaId;
+  const key = typeof o.dedupeKey === 'string' ? o.dedupeKey : '';
+
+  // Ver.3.3.1+ explicit formal expedition skill activation (e.g. free-flight exp_flight:...)
+  if (kind === 'expedition_skill') {
+    return Number.isInteger(areaId) ? rawSkills : [];
+  }
+
+  // Formal returnLab: old Ver.3.3 used `return:undefined:<area>` and copied passive g.party skills;
+  // Ver.3.3.1+ used integer tick `return:<tick>:<area>` with strict g.trip.usedAt / repairUser skills.
+  if (kind === 'returnLab') {
+    if (Number.isInteger(areaId) && /^return:\d+:\d+/.test(key)) {
+      return rawSkills;
+    }
+    return [];
+  }
+
+  if (kind !== 'explore' || !Number.isInteger(areaId)) {
+    return [];
+  }
+
+  // Exclude non-skill explore records (map free observation, wildlife greeting)
+  if (key.startsWith('manual_area:') || key.startsWith('map_free:') || key.startsWith('wild:')) {
+    return [];
+  }
+
+  const m = key.match(/^(?:explore|exp):([^:]*):(\d+):([^:]+):(.+)$/);
+  if (!m) {
+    return [];
+  }
+  const parsedAreaId = Number(m[2]);
+  const nodeAt = m[3];
+  const choiceKind = m[4];
+
+  if (parsedAreaId !== areaId) return [];
+  if (choiceKind === 'plain' || choiceKind === 'permit' || choiceKind === 'rest' || choiceKind === 'survey') {
+    return [];
+  }
+
+  const areaDef = areas[areaId];
+  const regionRes = regionalResearch[areaId];
+
+  // Specialist study: `single:<studyId>:<petUid>(:<material>)`
+  if (choiceKind.startsWith('single:')) {
+    const parts = choiceKind.split(':');
+    const studyId = parts[1];
+    const petUid = Number(parts[2]);
+    const study = regionRes?.studies?.find(s => s.id === studyId);
+    const petSkill = resolvePetSkillByUid(petUid, g);
+    if (petSkill && (!study || study.skills.includes(petSkill))) {
+      return [petSkill];
+    }
+    if (study && Array.isArray(study.skills)) {
+      const matched = rawSkills.filter(sk => study.skills.includes(sk));
+      if (matched.length === 1) return matched;
+      if (study.skills.length === 1) return [study.skills[0]];
+    }
+    return [];
+  }
+
+  // Compound study: `pair:<studyId1>:<studyId2>:<petUid1>:<petUid2>`
+  if (choiceKind.startsWith('pair:')) {
+    const parts = choiceKind.split(':');
+    const s1 = regionRes?.studies?.find(s => s.id === parts[1]);
+    const s2 = regionRes?.studies?.find(s => s.id === parts[2]);
+    const sk1 = resolvePetSkillByUid(Number(parts[3]), g);
+    const sk2 = resolvePetSkillByUid(Number(parts[4]), g);
+    const resolved = [];
+    if (sk1 && (!s1 || s1.skills.includes(sk1))) resolved.push(sk1);
+    else if (s1?.skills?.length === 1) resolved.push(s1.skills[0]);
+    if (sk2 && (!s2 || s2.skills.includes(sk2))) resolved.push(sk2);
+    else if (s2?.skills?.length === 1) resolved.push(s2.skills[0]);
+    if (resolved.length) return uniqueStrings(resolved, 6);
+    const allowed = uniqueStrings([...(s1?.skills || []), ...(s2?.skills || [])], 6);
+    return rawSkills.filter(sk => allowed.includes(sk));
+  }
+
+  // Direct pet skill action on obstacle/gather/observe/repair/maintenance: `<petUid>` or `<petUid>:<material>`
+  const petMatch = choiceKind.match(/^(\d+)(?::[^:]+)?$/);
+  if (petMatch) {
+    const petUid = Number(petMatch[1]);
+    const nodeDef = areaDef?.nodes?.[nodeAt];
+    const nodeAllowed = uniqueStrings([
+      ...(Array.isArray(nodeDef?.use) ? nodeDef.use : []),
+      ...(typeof nodeDef?.bonus === 'string' ? [nodeDef.bonus] : [])
+    ], 6);
+    const petSkill = resolvePetSkillByUid(petUid, g);
+    if (petSkill && (!nodeAllowed.length || nodeAllowed.includes(petSkill))) {
+      return [petSkill];
+    }
+    if (nodeAllowed.length) {
+      const matched = rawSkills.filter(sk => nodeAllowed.includes(sk));
+      if (matched.length === 1) return matched;
+      if (nodeAllowed.length === 1) return [nodeAllowed[0]];
+    }
+    return [];
+  }
+
+  return [];
+}
+
+function reconcileLegacyExpeditionSkillEvidence(out, g) {
+  const provenSkills = [];
+  let multiSkillObsCount = 0;
+  let tripleSkillObsCount = 0;
+
+  for (const o of out.observations) {
+    const verifiedSkills = extractProvenExpeditionSkillsFromLegacyObs(o, g);
+    o.skills = verifiedSkills;
+    o.skillEvidenceVerified = verifiedSkills.length > 0;
+
+    const prevSkillCount = provenSkills.length;
+    for (const sk of verifiedSkills) {
+      if (!provenSkills.includes(sk)) provenSkills.push(sk);
+    }
+    if (verifiedSkills.length >= 2) {
+      multiSkillObsCount += 1;
+    } else if (
+      verifiedSkills.length === 1
+      && (o.kind === 'explore' || o.kind === 'expedition_skill')
+      && provenSkills.length >= 2
+      && (prevSkillCount >= 1 || (o.petUids || []).length >= 2)
+    ) {
+      multiSkillObsCount += 1;
+    }
+    if (
+      verifiedSkills.length >= 3
+      || (verifiedSkills.length >= 1 && (o.kind === 'explore' || o.kind === 'expedition_skill') && provenSkills.length >= 3)
+    ) {
+      tripleSkillObsCount += 1;
+    }
+  }
+
+  out.aggregates.skillsObserved = provenSkills;
+  out.aggregates.multiSkillObsCount = multiSkillObsCount;
+  out.aggregates.tripleSkillObsCount = tripleSkillObsCount;
+}
+
+export function sanitizeV33State(raw, g = null) {
   const fresh = createFreshV33State();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fresh;
 
+  const rawVersion = Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1;
   const out = createFreshV33State();
   out.unlocked = Boolean(raw.unlocked);
   out.unlockedAtDay = Number.isInteger(raw.unlockedAtDay) && raw.unlockedAtDay > 0 ? raw.unlockedAtDay : null;
@@ -140,6 +297,7 @@ export function sanitizeV33State(raw) {
         petUids: uniqueInts(o.petUids, 1),
         speciesIds: uniqueStrings(o.speciesIds, 6),
         skills: uniqueStrings(o.skills, 6),
+        skillEvidenceVerified: Boolean(o.skillEvidenceVerified),
         phenomenonId: typeof o.phenomenonId === 'string' ? o.phenomenonId : null,
         summary: o.summary.slice(0, 220),
         day: Number.isInteger(o.day) && o.day > 0 ? o.day : 1,
@@ -264,6 +422,15 @@ export function sanitizeV33State(raw) {
   }
 
   out.seenObservationKeys = uniqueStrings(raw.seenObservationKeys, 400);
+
+  // Ver.3.3.2 idempotent legacy migration (version 1 -> 2):
+  // For old saves where A01 is NOT yet confirmed, retain only skill usages provably earned
+  // in formal expeditions and re-evaluate unsubstantiated skill aggregates without wiping
+  // legitimate observations, confirmed research, or story progress.
+  if (rawVersion < V33_SCHEMA_VERSION && !out.tasks.A01?.completed) {
+    reconcileLegacyExpeditionSkillEvidence(out, g);
+  }
+  out.version = V33_SCHEMA_VERSION;
   return out;
 }
 
@@ -273,7 +440,7 @@ export function ensureV33State(g) {
   if (!st.v33 || typeof st.v33 !== 'object') {
     st.v33 = createFreshV33State();
   } else {
-    st.v33 = sanitizeV33State(st.v33);
+    st.v33 = sanitizeV33State(st.v33, g);
   }
   return st.v33;
 }
@@ -630,7 +797,10 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
 }
 
 export function evaluateAllResearchTasks(g, ctx = {}) {
-  const v33 = g?.story?.v33 || createFreshV33State();
+  const rawV33 = g?.story?.v33;
+  const v33 = rawV33
+    ? (rawV33.version >= V33_SCHEMA_VERSION ? rawV33 : sanitizeV33State(rawV33, g))
+    : createFreshV33State();
   const postGameOpen = isPostGameUnlocked(g);
   const completedIds = new Set(getCompletedTaskIds(v33));
 
@@ -793,6 +963,7 @@ export function recordObservation(g, obs = {}, ctx = {}) {
     petUids,
     speciesIds,
     skills: skillList,
+    skillEvidenceVerified: skillList.length > 0,
     phenomenonId: obs.phenomenonId || null,
     summary: String(obs.summary || '星屑工房とユメリアの様子を観察し、研究記録へ書き留めた。').slice(0, 220),
     day,

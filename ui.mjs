@@ -2164,7 +2164,7 @@ function reloadIfChanged(){
  if(raw===lastSave)return false;
  lastSave=raw;pendingImport=null;invalidSave=false;labInteraction=null;sim.setObservedLabPet?.(null);
  storyEngine.resetTransient();renderStoryLayer({active:false});
- try{g=raw?game.decode(raw):null;if(g){ensureSimState(g);ensureStoryState(g);sim.bindGameState(g);storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});}}catch{g=null;invalidSave=true;}
+ try{g=raw?game.decode(raw):null;if(g){ensureSimState(g);ensureStoryState(g);ensureV33State(g);syncPostGameUnlock(g);sim.bindGameState(g);storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});}}catch{g=null;invalidSave=true;}
  close();
  if(g&&screen!=='title')resume();else route('title');
  toast('別のタブのセーブに切り替えました。');
