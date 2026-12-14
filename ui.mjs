@@ -114,6 +114,7 @@ function recordV33GameplayObs(obs){
  }
  return res;
 }
+let prevStoryVis=null, storyCloseTimer=null;
 function clearStoryUiTimers(){
  if(storyTypeTimer){clearInterval(storyTypeTimer);storyTypeTimer=null;}
  if(storyAutoTimer){clearTimeout(storyAutoTimer);storyAutoTimer=null;}
@@ -124,8 +125,22 @@ function renderStoryLayer(vs){
  if(!active){
   clearStoryUiTimers();
   storyBacklogOpen=false;
-  storyLayer.hidden=true;
-  storyLayer.innerHTML='';
+  const wasVisible=Boolean(prevStoryVis)&&!storyLayer.hidden&&storyLayer.innerHTML.length>0;
+  prevStoryVis=null;
+  if(storyCloseTimer){clearTimeout(storyCloseTimer);storyCloseTimer=null;}
+  if(wasVisible&&!settings.reduce){
+   storyLayer.classList.add('is-closing');
+   storyCloseTimer=setTimeout(()=>{
+    storyCloseTimer=null;
+    storyLayer.classList.remove('is-closing');
+    storyLayer.hidden=true;
+    storyLayer.innerHTML='';
+   },180);
+  }else{
+   storyLayer.classList.remove('is-closing');
+   storyLayer.hidden=true;
+   storyLayer.innerHTML='';
+  }
   if(storyPausedSimByOverlay){
    storyPausedSimByOverlay=false;
    if(!settings.debugPanel)sim.clock?.setPaused?.(false);
@@ -136,6 +151,8 @@ function renderStoryLayer(vs){
   }
   return;
  }
+ if(storyCloseTimer){clearTimeout(storyCloseTimer);storyCloseTimer=null;}
+ storyLayer.classList.remove('is-closing');
  if(!storyPausedSimByOverlay&&sim.clock&&!sim.clock.paused){
   storyPausedSimByOverlay=true;
   sim.clock.setPaused(true);
@@ -148,11 +165,31 @@ function renderStoryLayer(vs){
  clearStoryUiTimers();
  storyFullText=text;
  storyShownLen=instant?text.length:Math.min(text.length,2);
+ const nextVis={
+  bg:vs.visual?.bg||'',
+  left:vs.visual?.portraitLeft?.asset||'',
+  right:vs.visual?.portraitRight?.asset||'',
+  petLeft:vs.visual?.petLeft?.asset||'',
+  petRight:vs.visual?.petRight?.asset||'',
+  prop:vs.visual?.prop||''
+ };
+ const allowAnim=!settings.reduce&&!vs.fastForward&&!storyBacklogOpen;
+ const anim=allowAnim?{
+  overlayEnter:!prevStoryVis,
+  bgChanged:Boolean(prevStoryVis)&&prevStoryVis.bg!==nextVis.bg,
+  leftChanged:Boolean(nextVis.left)&&(!prevStoryVis||prevStoryVis.left!==nextVis.left),
+  rightChanged:Boolean(nextVis.right)&&(!prevStoryVis||prevStoryVis.right!==nextVis.right),
+  petLeftChanged:Boolean(nextVis.petLeft)&&(!prevStoryVis||prevStoryVis.petLeft!==nextVis.petLeft),
+  petRightChanged:Boolean(nextVis.petRight)&&(!prevStoryVis||prevStoryVis.petRight!==nextVis.petRight),
+  propChanged:Boolean(nextVis.prop)&&(!prevStoryVis||prevStoryVis.prop!==nextVis.prop)
+ }:null;
+ prevStoryVis=nextVis;
  const draw=()=>{
   storyLayer.innerHTML=renderStoryOverlay(vs,{
    failedArt,
    showBacklog:storyBacklogOpen,
-   displayedText:storyShownLen>=storyFullText.length?storyFullText:storyFullText.slice(0,storyShownLen)
+   displayedText:storyShownLen>=storyFullText.length?storyFullText:storyFullText.slice(0,storyShownLen),
+   anim
   });
  };
  draw();
@@ -346,17 +383,18 @@ const heading=(title,sub='',right='')=>'<div class="heading"><div><h2>'+title+'<
 const none=txt=>'<div class="notice">'+txt+'</div>';
 const panel=(html,cls='')=>'<section class="surface '+cls+'">'+html+'</section>';
 const failedArt=new Set();
+if(typeof window!=='undefined')window.__yumeiroFailedArt=failedArt;
 function art(id,cls='',label=false,{lazy=false,hidden=false,decorative=false,fallbackHtml=''}={}){
  const resolved=resolveAssetId(id);
  const a=assets[resolved]??assets[id];
  const name=hidden?'未発見のトイメル':a.alt;
- const final=isFinal(resolved)&&!failedArt.has(resolved);
+ const failed=failedArt.has(resolved);
+ const final=isFinal(resolved)&&!failed;
  const image=final?'<img src="'+a.path+'" alt="" decoding="async"'+(lazy?' loading="lazy"':'')+'>':'';
- const access=decorative?' aria-hidden="true"':' role="img" aria-label="'+escape(name)+(final?'':' 仮素材')+'"';
+ const access=decorative?' aria-hidden="true"':' role="img" aria-label="'+escape(name)+'"';
  const fallback=fallbackHtml?fallbackHtml:'<span class="symbol" aria-hidden="true">'+(hidden?'?':a.fallback)+'</span>';
- return '<span class="art '+cls+(hidden?' silhouette':'')+(fallbackHtml?' has-scene-fallback':'')+'" data-asset="'+resolved+'" data-art-name="'+escape(name)+'"'+access+'>'+
-  fallback+image+
-  (label&&!fallbackHtml?'<span class="asset-label" aria-hidden="true">仮素材</span>':'')+'</span>';
+ return '<span class="art '+cls+(hidden?' silhouette':'')+(fallbackHtml?' has-scene-fallback':'')+'" data-asset="'+resolved+'" data-art-name="'+escape(name)+'"'+(failed?' data-art-failed="true"':'')+access+'>'+
+  fallback+image+'</span>';
 }
 const optionalArt=(id,cls='')=>isFinal(id)&&!failedArt.has(id)?art(id,'optional-art '+cls,false,{decorative:true}):'';
 const facilityIcon=(id,cls='ico',fallbackSvgId=id)=>{
@@ -375,10 +413,25 @@ function applyUiComponentSkins(){
 applyUiComponentSkins();
 function artResult(event){
  const image=event.target;
+ if(image?.tagName!=='IMG')return;
+ const storyAsset=image.dataset?.storyAsset;
+ if(storyAsset){
+  if(event.type==='error'&&!failedArt.has(storyAsset)){
+   failedArt.add(storyAsset);
+   console.warn('[story-art] Failed to load asset:',storyAsset,image.getAttribute('src'));
+   if(image.parentElement)image.parentElement.dataset.artFailed='true';
+   image.remove();
+   if(storyEngine?.isActive())renderStoryLayer(storyEngine.getViewState());
+  }
+  return;
+ }
  const frame=image.parentElement;
- if(image.tagName!=='IMG'||!frame?.dataset.asset)return;
+ if(!frame?.dataset.asset)return;
  if(event.type==='error'){
-  failedArt.add(frame.dataset.asset);
+  const assetId=frame.dataset.asset;
+  failedArt.add(assetId);
+  frame.dataset.artFailed='true';
+  console.warn('[art] Failed to load asset:',assetId,image.getAttribute('src'));
   image.remove();
  }else{
   frame.classList.add('has-art');
@@ -733,9 +786,10 @@ function lab(){
    '<header class="ws-topbar">'+
     '<div class="ws-profile"'+(equippedTitle?' title="称号：'+escape(equippedTitle)+'"':'')+'>'+
      '<div class="ws-portrait">'+art('titi-icon','ws-portrait-art',false,{decorative:true,fallbackHtml:'<span class="ws-portrait-crest">'+svgIcon('sparkles','ico')+'</span>'})+'</div>'+
-     '<div class="ws-rank-box">'+
+     '<div class="ws-rank-box'+(equippedTitle?' has-title':'')+'">'+
       '<div class="ws-rank-row"><strong>研究ランク '+currentRank+'</strong><span>'+g.rp+' / '+nextRankRp+' pt</span></div>'+
       '<div class="ws-rank-bar" aria-hidden="true"><i style="width:'+rankPct+'%"></i></div>'+
+      (equippedTitle?'<div class="ws-title-emblem" aria-label="装備中の称号"><span class="ws-title-star" aria-hidden="true">✦</span><span>'+escape(equippedTitle)+'</span></div>':'')+
      '</div>'+
     '</div>'+
     '<div class="ws-capsules">'+
@@ -1673,6 +1727,7 @@ function storyScreen(){
 const sections={lab,map,pets,repair:repairScreen,awaken:awakenScreen,craft:craftScreen,evolve:evolveScreen,fusion:fusionScreen,book,story:storyScreen,quest,contest,bag};
 const shellScenes={map:'scene-expedition-atlas',pets:'scene-care',repair:'scene-workbench',craft:'scene-workbench',contest:'scene-contest'};
 
+let lastRenderedScreenKey='';
 function render(preserveScroll=true){
  syncAudioContext(false);
  document.documentElement.dataset.reduce=String(settings.reduce);
@@ -1695,6 +1750,9 @@ function render(preserveScroll=true){
   const n=nav.find(n=>n[0]===screen);
   html=shell(n?.[3]>game.rank(g)?heading(n[2],'研究ランク '+n[3]+' で解放')+none('探索先の環境修復、新種の発見、研究課題の報酬で研究ポイントを集めます。'):sections[screen]?.()??lab(),shellScenes[screen]??'');
  }
+ const screenKey=awakenAnim?'awakenAnim':(screen==='map'&&g?.trip?'trip:'+g.trip.index:screen);
+ const screenChanged=Boolean(lastRenderedScreenKey)&&screenKey!==lastRenderedScreenKey;
+ lastRenderedScreenKey=screenKey;
  const focused=document.activeElement;
  const focusAction=app.contains(focused)&&focused?.dataset.act;
  const focusArg=focused?.dataset?.arg;
@@ -1703,6 +1761,9 @@ function render(preserveScroll=true){
  const openLoot=preserveScroll&&app.querySelector('.trip-loot')?.open;
  const positions=selectors.map(sel=>app.querySelector(sel)?.scrollTop??0);
  app.innerHTML=html;
+ if(screenChanged&&!settings.reduce&&app.firstElementChild){
+  app.firstElementChild.classList.add('stage-enter');
+ }
  if(openLoot){const loot=app.querySelector('.trip-loot');if(loot)loot.open=true;}
  if(preserveScroll)selectors.forEach((sel,i)=>{const el=app.querySelector(sel);if(el)el.scrollTop=positions[i];});
  if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
@@ -2179,7 +2240,7 @@ const actions={
    announce(r.won?'入賞しました':'審査結果',game.contests[index].name+' ／ '+r.score+' 点（最高 '+r.best+' 点）'+(r.prize?'。初回合格報酬を獲得しました。':''),r.won?'goal':'care');
   }
  },
- export(){if(g){sim.flushSave();downloadSave(JSON.stringify({backupVersion:4,state:g,settings},null,2),'yumeiro-toy-lab-save-v3.3.json');}},
+ export(){if(g){sim.flushSave();downloadSave(JSON.stringify({backupVersion:4,state:g,settings},null,2),'yumeiro-toy-lab-save-v3.4.json');}},
  exportLegacy(version){const old=storageGet(version==='2'?game.VERSION2_BACKUP:game.LEGACY_BACKUP);if(old)downloadSave(old,'yumeiro-toy-lab-legacy-'+version+'.json');},
  import(){imports.value='';imports.click();},
  importConfirm(){

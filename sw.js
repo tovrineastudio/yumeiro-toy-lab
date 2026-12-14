@@ -10,8 +10,8 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v3.2-ee8d8253-a830d0";
-const SHELL_HASH = "ee8d82531a";
+const APP_VERSION = "v3.4-6b9f69f9-a830d0";
+const SHELL_HASH = "6b9f69f964";
 const ART_HASH = "a830d0a595";
 const CORE_ASSETS = [
   "./",

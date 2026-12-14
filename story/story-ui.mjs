@@ -28,61 +28,63 @@ import {
    - Zero broken images: uses `resolveStoryVisual` + crisp SVG/CSS fallbacks.
    ========================================================================== */
 
-function renderVisualBg(assetId, failedArt) {
+function renderVisualBg(assetId, failedArt, entering = false) {
   const vis = resolveStoryVisual(assetId, failedArt);
+  const enterCls = entering ? ' is-entering' : '';
+  const dataAttr = assetId ? ` data-story-asset="${escapeStoryHtml(assetId)}"` : '';
   if (vis.mode === 'image') {
-    return `<img class="story-bg-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async">`;
+    return `<img class="story-bg-img${enterCls}" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async"${dataAttr}>`;
   }
   if (vis.mode === 'image-with-overlay') {
-    return `<img class="story-bg-img is-tinted" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async"><div class="story-bg-overlay-svg">${storyFallbackSvg(vis.fallbackKind)}</div>`;
+    return `<img class="story-bg-img is-tinted${enterCls}" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async"${dataAttr}><div class="story-bg-overlay-svg">${storyFallbackSvg(vis.fallbackKind)}</div>`;
   }
   if (assetId?.startsWith('area-')) {
     const idx = Number(assetId.replace('area-', ''));
-    return `<div class="story-bg-fallback">${areaBackdropSvg(Number.isFinite(idx) ? idx : 0)}</div>`;
+    return `<div class="story-bg-fallback${enterCls}">${areaBackdropSvg(Number.isFinite(idx) ? idx : 0)}</div>`;
   }
   if (assetId === 'event-opening') {
-    return `<div class="story-bg-fallback">${openingBackdropSvg(0)}</div>`;
+    return `<div class="story-bg-fallback${enterCls}">${openingBackdropSvg(0)}</div>`;
   }
   if (assetId === 'scene-lab') {
-    return `<div class="story-bg-fallback">${labBackdropSvg(0)}</div>`;
+    return `<div class="story-bg-fallback${enterCls}">${labBackdropSvg(0)}</div>`;
   }
-  return `<div class="story-bg-fallback">${storyFallbackSvg(vis.fallbackKind)}</div>`;
+  return `<div class="story-bg-fallback${enterCls}">${storyFallbackSvg(vis.fallbackKind)}</div>`;
 }
 
-function renderVisualActor(actorObj, side, failedArt) {
+function renderVisualActor(actorObj, side, failedArt, entering = false) {
   if (!actorObj || !actorObj.asset) return '';
   const vis = resolveStoryVisual(actorObj.asset, failedArt);
   const echoCls = actorObj.echo ? ' is-echo' : '';
   const finalCls = vis.mode === 'image' ? ' has-final-art' : '';
   const exprCls = vis.expressionTone ? ` expr-${vis.expressionTone}` : '';
+  const enterCls = entering ? ' is-entering' : '';
   let inner = '';
   if (vis.mode === 'image' || vis.mode === 'image-fallback') {
-    inner = `<img class="story-actor-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async">`;
+    inner = `<img class="story-actor-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async" data-story-asset="${escapeStoryHtml(actorObj.asset)}">`;
   } else {
     inner = storyFallbackSvg(vis.fallbackKind);
   }
-  const placeholderTag = vis.isPlaceholder && vis.mode === 'fallback-svg'
-    ? '<span class="story-placeholder-tag" aria-hidden="true">仮素材</span>'
-    : '';
-  return `<div class="story-actor-slot is-${side}${echoCls}${finalCls}${exprCls}">${inner}${placeholderTag}</div>`;
+  return `<div class="story-actor-slot is-${side}${echoCls}${finalCls}${exprCls}${enterCls}">${inner}</div>`;
 }
 
-function renderVisualPet(petObj, side, failedArt) {
+function renderVisualPet(petObj, side, failedArt, entering = false) {
   if (!petObj || !petObj.asset) return '';
   const vis = resolveStoryVisual(petObj.asset, failedArt);
+  const enterCls = entering ? ' is-entering' : '';
   const img = vis.imgPath
-    ? `<img class="story-pet-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async">`
+    ? `<img class="story-pet-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async" data-story-asset="${escapeStoryHtml(petObj.asset)}">`
     : storyFallbackSvg(vis.fallbackKind);
-  return `<div class="story-pet-slot is-${side}">${img}${petObj.label ? `<span class="story-pet-chip">${escapeStoryHtml(petObj.label)}</span>` : ''}</div>`;
+  return `<div class="story-pet-slot is-${side}${enterCls}">${img}${petObj.label ? `<span class="story-pet-chip">${escapeStoryHtml(petObj.label)}</span>` : ''}</div>`;
 }
 
-function renderVisualProp(propAsset, failedArt) {
+function renderVisualProp(propAsset, failedArt, entering = false) {
   if (!propAsset) return '';
   const vis = resolveStoryVisual(propAsset, failedArt);
+  const enterCls = entering ? ' is-entering' : '';
   const inner = vis.imgPath
-    ? `<img class="story-prop-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async">`
+    ? `<img class="story-prop-img" src="${vis.imgPath}" alt="${escapeStoryHtml(vis.alt)}" decoding="async" data-story-asset="${escapeStoryHtml(propAsset)}">`
     : storyFallbackSvg(vis.fallbackKind);
-  return `<div class="story-prop-card">${inner}${vis.isPlaceholder ? '<span class="story-placeholder-tag" aria-hidden="true">仮素材</span>' : ''}</div>`;
+  return `<div class="story-prop-card${enterCls}">${inner}</div>`;
 }
 
 function renderMemoryMontage(montage, failedArt) {
@@ -119,7 +121,7 @@ function renderMemoryMontage(montage, failedArt) {
   </section>`;
 }
 
-export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = false, displayedText = null} = {}) {
+export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = false, displayedText = null, anim = null} = {}) {
   if (!viewState || !viewState.active) return '';
 
   const {visual, stepType, speaker, title, text, options, pageNumber, totalPages, mode, chapterCode, chapterTitle, eventTitle, fastForward, autoMode, montage, backlog} = viewState;
@@ -130,6 +132,22 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
   const isReplay = mode === 'replay';
   const isChoice = stepType === 'choice';
   const isMontage = stepType === 'memoryMontage';
+
+  const hasLeft = Boolean(visual.portraitLeft?.asset);
+  const hasRight = Boolean(visual.portraitRight?.asset);
+  const hasPetLeft = Boolean(visual.petLeft?.asset);
+  const hasPetRight = Boolean(visual.petRight?.asset);
+  const hasProp = Boolean(visual.prop);
+  const stageLayoutClasses = [
+    hasLeft ? 'has-left' : '',
+    hasRight ? 'has-right' : '',
+    hasLeft && hasRight ? 'has-both-actors' : '',
+    hasPetLeft ? 'has-pet-left' : '',
+    hasPetRight ? 'has-pet-right' : '',
+    hasProp ? 'has-prop' : ''
+  ].filter(Boolean).join(' ');
+
+  const overlayEnterCls = anim?.overlayEnter ? ' is-entering' : '';
 
   const boxKindClass = `is-${stepType}`;
   const kickerLabel = stepType === 'letter'
@@ -187,20 +205,20 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
       </div>`
     : '';
 
-  return `<div class="story-overlay stage-root${fxClass}${isReplay ? ' is-replay-mode' : ''}" data-story-event="${escapeStoryHtml(viewState.eventId)}" data-story-step="${escapeStoryHtml(viewState.stepId)}">
+  return `<div class="story-overlay stage-root${fxClass}${isReplay ? ' is-replay-mode' : ''}${overlayEnterCls}" data-story-event="${escapeStoryHtml(viewState.eventId)}" data-story-step="${escapeStoryHtml(viewState.stepId)}">
     <div class="stage-layer layer-bg story-bg-layer">
-      ${renderVisualBg(visual.bg, failedArt)}
+      ${renderVisualBg(visual.bg, failedArt, Boolean(anim?.bgChanged))}
       <div class="story-bg-vignette" aria-hidden="true"></div>
     </div>
     <div class="stage-layer layer-env story-env-layer" aria-hidden="true">
       <span class="sparkle s1"></span><span class="sparkle s2"></span><span class="sparkle s3"></span><span class="sparkle s4"></span>
     </div>
-    <div class="stage-layer layer-actor story-actor-layer">
-      ${renderVisualActor(visual.portraitLeft, 'left', failedArt)}
-      ${renderVisualActor(visual.portraitRight, 'right', failedArt)}
-      ${renderVisualPet(visual.petLeft, 'left', failedArt)}
-      ${renderVisualPet(visual.petRight, 'right', failedArt)}
-      ${renderVisualProp(visual.prop, failedArt)}
+    <div class="stage-layer layer-actor story-actor-layer${stageLayoutClasses ? ' ' + stageLayoutClasses : ''}">
+      ${renderVisualActor(visual.portraitLeft, 'left', failedArt, Boolean(anim?.leftChanged))}
+      ${renderVisualActor(visual.portraitRight, 'right', failedArt, Boolean(anim?.rightChanged))}
+      ${renderVisualPet(visual.petLeft, 'left', failedArt, Boolean(anim?.petLeftChanged))}
+      ${renderVisualPet(visual.petRight, 'right', failedArt, Boolean(anim?.petRightChanged))}
+      ${renderVisualProp(visual.prop, failedArt, Boolean(anim?.propChanged))}
     </div>
     <div class="stage-layer layer-hud story-hud-layer">
       <header class="story-topbar">

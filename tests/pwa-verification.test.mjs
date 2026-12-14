@@ -195,6 +195,8 @@ await test('1. sync-pwa.mjs generates deterministic version and scans all 157 of
 
   const versionFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'pwa-version.json'), 'utf8'));
   assert.equal(versionFile.appId, 'yumeiro-toy-lab');
+  assert.equal(versionFile.releaseLine, 'v3.4');
+  assert.ok(versionFile.version.startsWith('v3.4-'), `Expected v3.4 version prefix, got ${versionFile.version}`);
   assert.equal(versionFile.version, first.version);
 });
 
@@ -373,7 +375,7 @@ await test('5. Simulated v1 -> v2 SW update on GitHub Pages subpath, offline pla
   // Come back online and simulate v2 release (new shell hash + 1 changed image hash)
   isOnline = true;
   const v2SwSource = realSw
-    .replace(/const APP_VERSION = "[^"]+";/, 'const APP_VERSION = "v3.2-new22222-art222";')
+    .replace(/const APP_VERSION = "[^"]+";/, 'const APP_VERSION = "v3.4-new22222-art222";')
     .replace(/const SHELL_HASH = "[^"]+";/, 'const SHELL_HASH = "new2222222";')
     .replace(/"\.\/art\/final\/titi-icon\.webp": "[^"]+"/, '"./art/final/titi-icon.webp": "changed9"');
 
