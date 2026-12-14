@@ -61,6 +61,10 @@ export const assets = Object.fromEntries([
   placeholder('ui-wax-seal','研究課題達成済み赤蝋封スタンプ','✓',{optional:true,uiComponent:true}),
   placeholder('ui-fx-burst','魔法光バーストエフェクト','✦',{optional:true,uiComponent:true}),
   placeholder('ui-fx-sparkle','星屑光粒スプライト','✧',{optional:true,uiComponent:true}),
+  placeholder('ui-fx-petal','魔法演出：光の花びらスプライト','✿',{optional:true,uiComponent:true}),
+  placeholder('ui-fx-note','魔法演出：黄金の音符スプライト','♫',{optional:true,uiComponent:true}),
+  placeholder('ui-fx-heart','魔法演出：光のハートスプライト','♥',{optional:true,uiComponent:true}),
+  placeholder('ui-fx-crystal','魔法演出：虹色結晶片スプライト','◈',{optional:true,uiComponent:true}),
   placeholder('ui-icon-map','施設アイコン：探索','✦',{optional:true,uiComponent:true}),
   placeholder('ui-icon-pets','施設アイコン：トイメル','♥',{optional:true,uiComponent:true}),
   placeholder('ui-icon-repair','施設アイコン：玩具修復','⚙',{optional:true,uiComponent:true}),
@@ -70,6 +74,10 @@ export const assets = Object.fromEntries([
   placeholder('ui-icon-fusion','施設アイコン：夢融合','◈',{optional:true,uiComponent:true}),
   placeholder('ui-icon-book','施設アイコン：研究図鑑','▤',{optional:true,uiComponent:true}),
   placeholder('ui-icon-story','施設アイコン：物語・日誌','▤',{optional:true,uiComponent:true}),
+  placeholder('ui-icon-quest','施設アイコン：研究課題','▤',{optional:true,uiComponent:true}),
+  placeholder('ui-icon-contest','施設アイコン：コンテスト','♕',{optional:true,uiComponent:true}),
+  placeholder('ui-icon-bag','施設アイコン：持ち物','◈',{optional:true,uiComponent:true}),
+  placeholder('ui-icon-rest','施設アイコン：休息する','☾',{optional:true,uiComponent:true}),
   // Ver.3.1–3.2 Story & Living-World official assets
   placeholder('celestia-portrait','セレスティア・メルレット（研究時代の肖像）','✧',{optional:true}),
   placeholder('celestia-echo','セレスティアの夢の残響（月光に浮かぶ過去の光影）','☾',{optional:true}),
@@ -84,6 +92,10 @@ export const assets = Object.fromEntries([
   placeholder('titi-thoughtful','ティティ・メルレット（思案・葛藤）','✧',{optional:true,fallbackId:'titi'}),
   placeholder('titi-determined','ティティ・メルレット（決意・希望）','✧',{optional:true,fallbackId:'titi-smile'}),
   placeholder('titi-gentle','ティティ・メルレット（穏やか・優しい）','✧',{optional:true,fallbackId:'titi-smile'}),
+  // Ver.3.4 Post-Game & Living-Workshop official assets
+  placeholder('item-titi-monograph','ティティの著作『小さな生命共生研究書』','▤',{optional:true}),
+  placeholder('event-postgame-future','これから生まれる夢（二冊の研究書と朝の星屑工房）','✦',{optional:true,fallbackId:'event-workshop-gathering'}),
+  placeholder('scene-lab-evening','夕暮れの星屑工房（茜色の窓と灯り始めるランタン）','✧',{optional:true,fallbackId:'scene-lab'}),
 ].map(a=>[a.id,a]));
 
 const available=new Set(installed);

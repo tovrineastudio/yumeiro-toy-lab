@@ -2,7 +2,7 @@ import {attributes,skills,stats,phases,materials,toys,species,starters,evolution
 import {regionalResearch,skillStats,researchBalance} from './research.mjs';
 import {assets,isFinal,resolveAssetId,uiComponentIds} from './assets.mjs';
 import * as game from './game.mjs';
-import {defaults,wake,music,sound} from './audio.mjs';
+import {defaults,wake,music,ambient,sound} from './audio.mjs';
 import {svgIcon,nodeIcon,trainingIcon,phaseIcon,filigreeCorners,titleBackdropSvg,labBackdropSvg,awakenBackdropSvg,bookBackdropSvg,openingBackdropSvg,areaBackdropSvg,magicCircleSvg} from './ui-ornaments.mjs';
 import {SimulationManager} from './sim/simulation-manager.mjs';
 import {simSettingsDefaults} from './sim/simulation-config.mjs';
@@ -54,7 +54,7 @@ const safeSettings=value=>{
  const volume=key=>typeof value?.[key]==='number'&&Number.isFinite(value[key])?Math.min(100,Math.max(0,value[key])):defaults[key];
  const pickEnum=(key,allowed)=>allowed.includes(value?.[key])?value[key]:simSettingsDefaults[key];
  return {
-  music:volume('music'),sfx:volume('sfx'),reduce:value?.reduce===true,mute:value?.mute===true,
+  music:volume('music'),ambient:volume('ambient'),sfx:volume('sfx'),reduce:value?.reduce===true,mute:value?.mute===true,
   simEnabled:typeof value?.simEnabled==='boolean'?value.simEnabled:simSettingsDefaults.simEnabled,
   envIntensity:pickEnum('envIntensity',['low','normal','high']),
   particleDensity:pickEnum('particleDensity',['low','normal','high']),
@@ -89,7 +89,7 @@ function persistSettings(){
 }
 const sim=new SimulationManager({
  onPersist:()=>{if(g)save();},
- onPlaySound:(cue)=>{if(!settings.mute&&settings.sfx)sound(cue,settings);}
+ onPlaySound:(cue)=>{if(!settings.mute&&settings.sfx)sound(cue,settings,{source:'sim'});}
 });
 sim.configure(settings);
 if(g)sim.bindGameState(g);
@@ -129,6 +129,10 @@ function renderStoryLayer(vs){
   if(storyPausedSimByOverlay){
    storyPausedSimByOverlay=false;
    if(!settings.debugPanel)sim.clock?.setPaused?.(false);
+  }
+  if(storyBgmOverride){
+   storyBgmOverride=null;
+   syncAudioContext(false);
   }
   return;
  }
@@ -180,10 +184,11 @@ function renderStoryLayer(vs){
 storyEngine=createMainStoryEngine({
  onStateChange:(vs)=>{renderStoryLayer(vs);},
  onPersist:()=>{if(g&&!storyEngine.isReplay())save();},
- onBgm:(track)=>{if(track&&track!==audioScreen){audioScreen=track;music(track,settings);}},
+ onBgm:(track)=>{storyBgmOverride=track||null;syncAudioContext(false);},
  onSe:(cue)=>{if(cue&&!settings.mute&&settings.sfx)sound(cue,settings);},
  onComplete:({event,mode,chainedTo})=>{
   if(chainedTo)return;
+  storyBgmOverride=null;
   if(mode==='live'&&event?.id==='ch0_03_three_sleeping_toys'&&g?.stage==='opening'){
    while(g.stage==='opening')game.advanceOpening(g);
    save();
@@ -196,6 +201,7 @@ storyEngine=createMainStoryEngine({
    toast(msg);
   }
   if(g)render();
+  else syncAudioContext(false);
  }
 });
 if(g)storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});
@@ -286,7 +292,49 @@ if(typeof window!=='undefined'){
  window.addEventListener('pagehide',handlePageBackground,{passive:true});
  window.addEventListener('pageshow',handlePageForeground,{passive:true});
 }
-let audioScreen='', timer, chosenToy='', selectedFood='', awakenAnim=null, awakenAnimTimer=null, labInteraction=null;
+let audioScreen='', storyBgmOverride=null, currentAmbientKey='', timer, chosenToy='', selectedFood='', awakenAnim=null, awakenAnimTimer=null, labInteraction=null;
+const MYSTIC_AREA_IDS=new Set([2,4,5]);
+const NATURE_BREEZE_AREAS=new Set([0,1,4]);
+const WATER_CAVERN_AREAS=new Set([2,3,5]);
+function resolveScreenBgm(){
+ if(screen==='title'||screen==='opening')return 'title';
+ if(screen==='map'&&g?.trip)return MYSTIC_AREA_IDS.has(g.trip.index)?'area-mystic':'map';
+ if(awakenAnim||screen==='awaken'||screen==='evolve'||screen==='fusion'||(screen==='tutorial'&&g?.toys?.some(t=>t.fixed)))return 'ritual';
+ if(screen==='pets'||screen==='book')return 'salon';
+ if(screen==='contest')return 'contest';
+ return (g&&game.phase(g)===2)?'lab-night':'lab';
+}
+function resolveActiveAmbient(){
+ if(screen==='title'||screen==='opening'||screen==='choose'||screen==='contest')return null;
+ const phase=g?(g.trip?.phase??game.phase(g)):0;
+ if(storyEngine?.isActive()){
+  const areaId=storyEngine._contextAreaId;
+  if(Number.isInteger(areaId)){
+   if(NATURE_BREEZE_AREAS.has(areaId))return {id:'amb-nature-breeze',areaId,phase};
+   if(WATER_CAVERN_AREAS.has(areaId))return {id:'amb-water-cavern',areaId,phase};
+  }
+  return {id:'amb-lab',areaId:null,phase};
+ }
+ if(screen==='map'&&g?.trip){
+  const areaId=g.trip.index;
+  if(NATURE_BREEZE_AREAS.has(areaId))return {id:'amb-nature-breeze',areaId,phase};
+  if(WATER_CAVERN_AREAS.has(areaId))return {id:'amb-water-cavern',areaId,phase};
+ }
+ return {id:'amb-lab',areaId:null,phase};
+}
+function syncAudioContext(force=false){
+ const targetBgm=(storyEngine?.isActive()&&storyBgmOverride)?storyBgmOverride:resolveScreenBgm();
+ if(force||targetBgm!==audioScreen){
+  audioScreen=targetBgm;
+  music(targetBgm,settings);
+ }
+ const targetAmb=resolveActiveAmbient();
+ const ambKey=targetAmb?(targetAmb.id+':'+(targetAmb.areaId??'')+':'+(targetAmb.phase??0)):'';
+ if(force||ambKey!==currentAmbientKey){
+  currentAmbientKey=ambKey;
+  ambient(targetAmb,settings);
+ }
+}
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function button(label,action,arg='',cls='',disabled=false,tip=''){
  return '<button type="button" class="btn '+cls+'" data-act="'+action+'" data-arg="'+escape(arg)+'" '+(disabled?'disabled ':'')+(tip?'title="'+escape(tip)+'"':'')+'>'+label+'</button>';
@@ -668,8 +716,9 @@ function lab(){
  const labLifeHtml=renderLabLifeNotice(cachedLifeCandidates,ambientNote);
  const equippedTitle=getEquippedTitleLabel(g);
  const useNightLabArt=currentPhase===2&&isFinal('scene-lab-night')&&!failedArt.has('scene-lab-night');
- const labBgId=useNightLabArt?'scene-lab-night':'scene-lab';
- return '<main class="workshop-stage stage-root'+(useNightLabArt?' is-night-art':'')+'" data-phase="'+currentPhase+'">'+
+ const useEveningLabArt=currentPhase===1&&isFinal('scene-lab-evening')&&!failedArt.has('scene-lab-evening');
+ const labBgId=useNightLabArt?'scene-lab-night':useEveningLabArt?'scene-lab-evening':'scene-lab';
+ return '<main class="workshop-stage stage-root'+(useNightLabArt?' is-night-art':'')+(useEveningLabArt?' is-evening-art':'')+'" data-phase="'+currentPhase+'">'+
   '<div class="stage-layer layer-bg">'+art(labBgId,'workshop-bg',false,{decorative:true,fallbackHtml:labBackdropSvg(currentPhase)})+'</div>'+
   '<div class="stage-layer layer-env workshop-env" aria-hidden="true">'+(settings.simEnabled?'<canvas class="sim-fx-canvas" width="960" height="540"></canvas>':'')+'<span class="sparkle s1"></span><span class="sparkle s2"></span><span class="sparkle s3"></span><span class="sparkle s4"></span></div>'+
   '<div class="stage-layer layer-actor workshop-actors" data-walkable-area="workbench">'+
@@ -704,7 +753,7 @@ function lab(){
     railItems.map(item=>{
      const locked=item.lock&&item.lock>currentRank;
      return '<button type="button" class="rail-btn'+(item.highlight?' is-highlight':'')+(locked?' is-locked':'')+'" data-act="'+item.act+'" data-arg="'+item.arg+'" title="'+item.label+'">'+
-      '<span class="rail-ico">'+(item.ico==='story'?facilityIcon('story','ico',item.fallbackIco||'book'):svgIcon(item.ico,'ico'))+'</span>'+
+      '<span class="rail-ico">'+facilityIcon(item.ico,'ico',item.fallbackIco||item.ico)+'</span>'+
       '<span class="rail-label">'+item.label+'</span>'+
       (item.badge?'<span class="rail-badge">'+item.badge+'</span>':'')+
       (locked?'<span class="rail-lock">R'+item.lock+'</span>':'')+
@@ -1625,14 +1674,7 @@ const sections={lab,map,pets,repair:repairScreen,awaken:awakenScreen,craft:craft
 const shellScenes={map:'scene-expedition-atlas',pets:'scene-care',repair:'scene-workbench',craft:'scene-workbench',contest:'scene-contest'};
 
 function render(preserveScroll=true){
- const musicContext=
-  screen==='title'||screen==='opening'?'title'
-  :screen==='map'&&g?.trip?'map'
-  :awakenAnim||screen==='awaken'||screen==='evolve'||screen==='fusion'||(screen==='tutorial'&&g?.toys?.some(t=>t.fixed))?'ritual'
-  :screen==='pets'||screen==='book'?'salon'
-  :screen==='contest'?'contest'
-  :'lab';
- if(musicContext!==audioScreen){audioScreen=musicContext;music(musicContext,settings);}
+ syncAudioContext(false);
  document.documentElement.dataset.reduce=String(settings.reduce);
  let html;
  if(awakenAnim)html=awakenCinematicScreen();
@@ -1728,7 +1770,7 @@ function settingsDialog(){
  const body='<div class="fs-setting-row"><div><strong>画面表示</strong><small class="muted">'+fsHint+'</small></div>'+fsBtnHtml+'</div>'+
  '<div class="pwa-setting-box"><div class="pwa-setting-head"><strong>アプリ・アップデート</strong><span class="pwa-version-chip">'+(pwaState.installed?'PWAアプリ':'ブラウザー版')+pwaVersionText+'</span></div><small class="muted">'+offlineSummary+'</small><div class="row pwa-setting-actions">'+pwaActions+'</div></div>'+
  '<div class="divider"></div>'+
- '<label>BGM <output>'+settings.music+'%</output><input type="range" id="music" min="0" max="100" value="'+settings.music+'"></label><label>効果音 <output>'+settings.sfx+'%</output><input type="range" id="sfx" min="0" max="100" value="'+settings.sfx+'"></label>'+
+ '<label>BGM <output>'+settings.music+'%</output><input type="range" id="music" min="0" max="100" value="'+settings.music+'"></label><label>環境音 <output>'+settings.ambient+'%</output><input type="range" id="ambient" min="0" max="100" value="'+settings.ambient+'"></label><label>効果音 <output>'+settings.sfx+'%</output><input type="range" id="sfx" min="0" max="100" value="'+settings.sfx+'"></label>'+
  '<label class="row"><input type="checkbox" id="mute" '+(settings.mute?'checked':'')+'>音をミュートする</label><label class="row"><input type="checkbox" id="reduce" '+(settings.reduce?'checked':'')+'>演出を軽減する</label>'+
  '<div class="divider"></div>'+
  '<label class="row"><input type="checkbox" id="simEnabled" '+(settings.simEnabled?'checked':'')+'>トイメルの自律生活を有効にする</label>'+
@@ -1739,7 +1781,7 @@ function settingsDialog(){
  popup('設定',body);
 }
 function newGame(){
- close();storyEngine.resetTransient();renderStoryLayer({active:false});
+ close();storyBgmOverride=null;storyEngine.resetTransient();renderStoryLayer({active:false});
  g=game.fresh();ensureSimState(g);ensureStoryState(g);ensureV33State(g);sim.bindGameState(g);storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});
  sim.setObservedLabPet?.(null);labInteraction=null;petId=null;ownFilter='';donors=['',''];fusionToy='';contestPet='';bookSelected='';storyChapterId='';storyJournalTab='chapters';storyAlbumCategory='all';storyAlbumPetUid=null;cachedLifeCandidates=[];cachedMapEcoCandidates=[];cachedExpEcoCandidates=[];storyLifeCategory='all';storyLifePage=1;v33FieldId='L';v33TaskId=null;v33PhenomId=null;v33ArchiveSub='records';v33CachedObservable=[];pendingReturnToast='';
  save();resume();
@@ -1850,7 +1892,7 @@ const actions={
  v33ConfirmTask(id){
   const res=confirmResearchTask(g,id,{simStory:sim.story,simEnabled:settings.simEnabled});
   if(!res.ok){sound('notice',settings);toast('まだ成果確認の条件を満たしていません。');return;}
-  sound('goal',settings);changed();
+  sound('se-story-key',settings);changed();
   const achNote=res.newAchievements?.length?('（功績「'+res.newAchievements[0].title+'」獲得）'):'';
   toast('高度研究「'+res.task.title+'」の成果をまとめました！'+achNote);
  },
@@ -2142,7 +2184,7 @@ const actions={
  import(){imports.value='';imports.click();},
  importConfirm(){
   if(!pendingImport)return;
-  storyEngine.resetTransient();renderStoryLayer({active:false});
+  storyBgmOverride=null;storyEngine.resetTransient();renderStoryLayer({active:false});
   g=pendingImport.state;
   ensureSimState(g);
   ensureStoryState(g);
@@ -2150,7 +2192,7 @@ const actions={
   syncPostGameUnlock(g);
   sim.bindGameState(g);
   storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});
-  if(pendingImport.settings){settings=pendingImport.settings;sim.configure(settings);persistSettings();music(audioScreen,settings);}
+  if(pendingImport.settings){settings=pendingImport.settings;sim.configure(settings);persistSettings();syncAudioContext(true);}
   pendingImport=null;labInteraction=null;storyAlbumCategory='all';storyAlbumPetUid=null;cachedLifeCandidates=[];cachedMapEcoCandidates=[];cachedExpEcoCandidates=[];storyLifeCategory='all';storyLifePage=1;v33FieldId='L';v33TaskId=null;v33PhenomId=null;v33ArchiveSub='records';v33CachedObservable=[];sim.setObservedLabPet?.(null);close();save();resume();toast('セーブを読み込みました。');
  }
 };
@@ -2163,7 +2205,7 @@ function reloadIfChanged(){
  const raw=storageGet(game.SAVE);
  if(raw===lastSave)return false;
  lastSave=raw;pendingImport=null;invalidSave=false;labInteraction=null;sim.setObservedLabPet?.(null);
- storyEngine.resetTransient();renderStoryLayer({active:false});
+ storyBgmOverride=null;storyEngine.resetTransient();renderStoryLayer({active:false});
  try{g=raw?game.decode(raw):null;if(g){ensureSimState(g);ensureStoryState(g);ensureV33State(g);syncPostGameUnlock(g);sim.bindGameState(g);storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});}}catch{g=null;invalidSave=true;}
  close();
  if(g&&screen!=='title')resume();else route('title');
@@ -2181,7 +2223,7 @@ const actionClickSound={
 };
 const wakeAudioOnce=()=>{
  wake();
- if(!settingsParent){settingsParent=true;music(audioScreen,settings);}
+ if(!settingsParent){settingsParent=true;syncAudioContext(true);}
 };
 document.addEventListener('pointerdown',wakeAudioOnce,{once:true,passive:true});
 document.addEventListener('touchstart',wakeAudioOnce,{once:true,passive:true});
@@ -2267,7 +2309,7 @@ document.addEventListener('click',evt=>{
   }else if(pwaAct==='titleAndUpdate'){
    close();
    if(g){try{sim.flushSave();}catch{} save();}
-   storyEngine.resetTransient();
+   storyBgmOverride=null;storyEngine.resetTransient();
    renderStoryLayer({active:false});
    route('title');
    setTimeout(()=>{pwaCtrl.applyUpdate({force:true});},80);
@@ -2323,7 +2365,7 @@ document.addEventListener('change',evt=>{
  else if(id==='contest-pet')contestPet=value;
  else if(id==='reduce'||id==='mute'||id==='simEnabled'||id==='simAudio'||id==='debugPanel'){
   settings[id]=evt.target.checked;
-  if(id==='mute')music(audioScreen,settings);
+  if(id==='mute')syncAudioContext(true);
   document.documentElement.dataset.reduce=String(settings.reduce);
   sim.configure(settings);
   if(g)storyEngine.bindContext({g,simStory:sim.story,simEnabled:settings.simEnabled});
@@ -2341,11 +2383,12 @@ document.addEventListener('change',evt=>{
 });
 dialog.addEventListener('input',evt=>{
  const {id,value}=evt.target;
- if(id!=='music'&&id!=='sfx')return;
+ if(id!=='music'&&id!=='ambient'&&id!=='sfx')return;
  wakeAudioOnce();
  settings[id]=Number(value);
  evt.target.parentElement.querySelector('output').textContent=value+'%';
  if(id==='music')music(audioScreen,settings);
+ else if(id==='ambient')ambient(resolveActiveAmbient(),settings);
  persistSettings();
 });
 imports.addEventListener('change',async()=>{

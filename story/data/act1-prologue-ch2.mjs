@@ -21,7 +21,7 @@ export const ACT1_EVENTS = [
     areaId: null,
     locationLabel: '星屑工房の前・夕暮れの小道',
     defaultBg: 'event-opening',
-    bgm: 'title',
+    bgm: 'story-emotional',
     allowedScreens: ['opening'],
     triggers: ['opening'],
     conditions: {stage: 'opening'},
@@ -48,7 +48,7 @@ export const ACT1_EVENTS = [
         type: 'letter',
         title: 'セレスティアからの手紙',
         prop: 'item-celestia-letter',
-        se: 'page',
+        se: 'se-story-key',
         text: '「ティティへ。\nもし古い玩具の修理を続けたいと思うなら、この鍵で工房を訪ねてみてください。\nそこには、まだ誰かに見つけてもらうのを待っている小さな夢があります。\n研究を続けるかどうかは、あなた自身が決めて構いません。\nあなたが大切にしたいと思えるものを、あなたの目で選んでね。　――セレスティア」'
       },
       {
@@ -112,7 +112,7 @@ export const ACT1_EVENTS = [
         type: 'say',
         speaker: 'ティティ',
         portrait: 'titi',
-        se: 'magic',
+        se: 'se-story-key',
         fx: 'sparkle',
         text: '「ここが、受け継いだ研究所……。まだ、ランプが灯ってる。」'
       },
@@ -149,7 +149,7 @@ export const ACT1_EVENTS = [
     areaId: null,
     locationLabel: '星屑工房・研究机',
     defaultBg: 'scene-lab',
-    bgm: 'title',
+    bgm: 'story-emotional',
     allowedScreens: ['opening', 'story'],
     triggers: ['chain'],
     requires: ['ch0_02_workshop_door'],

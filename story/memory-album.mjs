@@ -180,8 +180,15 @@ export function buildMemoryAlbumView(g, {
   for (const raw of savedAlbum) {
     if (raw.eventId) existingEventIds.add(raw.eventId);
     if (raw.sourceSimEventId) existingSimIds.add(raw.sourceSimEventId);
+    let displayBg = raw.bgAsset;
+    if (raw.eventId === 'pg_06_02_dreams_yet_to_be_born' && (!displayBg || displayBg === 'event-workshop-gathering')) {
+      displayBg = 'event-postgame-future';
+    } else if (raw.dedupeKey === 'v33_research_C03' && (!displayBg || displayBg === 'event-workshop-gathering' || displayBg === 'item-celestia-journal')) {
+      displayBg = 'item-titi-monograph';
+    }
     combined.push({
       ...raw,
+      bgAsset: displayBg,
       participants: Array.isArray(raw.participants) ? raw.participants.map(p => ({...p})) : [],
       canReplay: Boolean(raw.eventId && (!engine || engine.getEvent?.(raw.eventId))),
       sourceKind: 'frozen_album'

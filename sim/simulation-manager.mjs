@@ -134,7 +134,7 @@ export class SimulationManager {
         () => this.markDirty()
       );
       if (ph) {
-        this._playSimSound(ph.soundCue || 'slot');
+        if (ph.soundCue) this._playSimSound(ph.soundCue);
         this.renderer.burstAt(ph.x, ph.y, ph.particleKind === 'notes' ? 'note' : 'sparkle', 8, this._currentParticleCap());
       }
     };
@@ -162,7 +162,7 @@ export class SimulationManager {
 
   _playSimSound(cue) {
     if (!this.settings.simEnabled || !this.settings.simAudio || !this.onPlaySound) return;
-    if (this.clock.elapsedSec - this._lastSoundAt < 2.8) return;
+    if (this.clock.elapsedSec - this._lastSoundAt < 3.2) return;
     this._lastSoundAt = this.clock.elapsedSec;
     this.onPlaySound(cue);
   }
@@ -789,6 +789,7 @@ export class SimulationManager {
           partyPets
         );
         if (ph) {
+          if (ph.soundCue) this._playSimSound(ph.soundCue);
           this.markDirty();
           this._updateExpeditionPhenomenonBanner(ph);
         }
@@ -1172,6 +1173,7 @@ export class SimulationManager {
         eventBus: this.eventBus,
       });
       if (ph) {
+        if (ph.soundCue) this._playSimSound(ph.soundCue);
         eco.observedPhenomenaCount = (eco.observedPhenomenaCount || 0) + 1;
         this._updateExpeditionPhenomenonBanner(ph);
       }

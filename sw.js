@@ -10,9 +10,9 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v3.2-da0090f4-cac99c";
-const SHELL_HASH = "da0090f40d";
-const ART_HASH = "cac99c319b";
+const APP_VERSION = "v3.2-ee8d8253-a830d0";
+const SHELL_HASH = "ee8d82531a";
+const ART_HASH = "a830d0a595";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,8 @@ const CORE_ASSETS = [
   "./manifest.webmanifest",
   "./asset-files.mjs",
   "./assets.mjs",
+  "./audio-ambient.mjs",
+  "./audio-v34-tracks.mjs",
   "./audio.mjs",
   "./data.mjs",
   "./display.mjs",
@@ -92,6 +94,7 @@ const ART_MANIFEST = {
   "./art/final/event-ending.webp": "75dec7eb",
   "./art/final/event-great-seal.webp": "d729502c",
   "./art/final/event-opening.webp": "c94433bb",
+  "./art/final/event-postgame-future.webp": "c4b7f281",
   "./art/final/event-workshop-gathering.webp": "9a200661",
   "./art/final/fg-book-props.webp": "a6c05a78",
   "./art/final/fg-lab-belljar.webp": "c4e8d91e",
@@ -99,6 +102,7 @@ const ART_MANIFEST = {
   "./art/final/item-celestia-journal.webp": "086241cf",
   "./art/final/item-celestia-letter.webp": "83611fd0",
   "./art/final/item-memory-album.webp": "600b8c42",
+  "./art/final/item-titi-monograph.webp": "1a704ff0",
   "./art/final/material-angel.webp": "aeff19b7",
   "./art/final/material-aqua.webp": "43c72d05",
   "./art/final/material-berry.webp": "8b735e94",
@@ -135,6 +139,7 @@ const ART_MANIFEST = {
   "./art/final/scene-care.webp": "61bb0c0f",
   "./art/final/scene-contest.webp": "2ebc27b0",
   "./art/final/scene-expedition-atlas.webp": "267dab59",
+  "./art/final/scene-lab-evening.webp": "ddbc6f39",
   "./art/final/scene-lab-night.webp": "47c450de",
   "./art/final/scene-lab.webp": "1ea22983",
   "./art/final/scene-title.webp": "da5a8807",
@@ -197,18 +202,26 @@ const ART_MANIFEST = {
   "./art/final/ui-btn-violet.webp": "8e2ad9a4",
   "./art/final/ui-dialog-frame.webp": "dd09f72b",
   "./art/final/ui-fx-burst.webp": "b3dc6e13",
+  "./art/final/ui-fx-crystal.webp": "b45850ac",
+  "./art/final/ui-fx-heart.webp": "18444e30",
+  "./art/final/ui-fx-note.webp": "effa8cf0",
+  "./art/final/ui-fx-petal.webp": "331e48e1",
   "./art/final/ui-fx-sparkle.webp": "da03c4fc",
   "./art/final/ui-gauge-frame.webp": "98c0565f",
   "./art/final/ui-grimoire-book.webp": "16d1f5e6",
   "./art/final/ui-hud-capsule.webp": "b4a9f1d7",
   "./art/final/ui-icon-awaken.webp": "ab67be35",
+  "./art/final/ui-icon-bag.webp": "f7875e4f",
   "./art/final/ui-icon-book.webp": "2131af9d",
+  "./art/final/ui-icon-contest.webp": "8752c05f",
   "./art/final/ui-icon-craft.webp": "24a93f9d",
   "./art/final/ui-icon-evolve.webp": "c6124dd9",
   "./art/final/ui-icon-fusion.webp": "0676fcb0",
   "./art/final/ui-icon-map.webp": "06d97434",
   "./art/final/ui-icon-pets.webp": "604fae3d",
+  "./art/final/ui-icon-quest.webp": "eb5c7bb5",
   "./art/final/ui-icon-repair.webp": "f008379f",
+  "./art/final/ui-icon-rest.webp": "5d40052b",
   "./art/final/ui-icon-story.webp": "b4094d80",
   "./art/final/ui-jewel-slot-active.webp": "16ee8f18",
   "./art/final/ui-jewel-slot.webp": "0b6bf0a5",

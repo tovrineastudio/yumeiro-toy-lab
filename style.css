@@ -1076,6 +1076,10 @@ select {
   background: radial-gradient(circle at 60% 25%, rgba(255, 184, 134, 0.16), transparent 62%);
 }
 
+.workshop-stage.is-evening-art[data-phase="1"] .workshop-env {
+  background: radial-gradient(circle at 60% 25%, rgba(255, 198, 152, 0.05), transparent 62%);
+}
+
 .workshop-stage[data-phase="2"] .workshop-env {
   background: radial-gradient(circle at 55% 20%, rgba(124, 92, 198, 0.2), rgba(18, 10, 32, 0.25) 75%);
 }

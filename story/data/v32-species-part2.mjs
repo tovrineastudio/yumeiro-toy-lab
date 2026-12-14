@@ -194,8 +194,9 @@ export const V32_SPECIES_EVENTS_PART2 = [
     order: 209,
     title: '背中の丸鏡に映る星空',
     summary: 'ミラネージュが銀のレース翼をたたみ、背中の鏡面に工房の優しい光を映す。',
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れの窓'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの窓'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: '音もなく研究机へ降り立った{{focus.name}}の背中で、丸い銀鏡の奥に淡い星空と工房のランプが重なって映っていた。'},

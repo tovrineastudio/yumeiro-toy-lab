@@ -28,7 +28,8 @@ const dailyEp = ({
   title,
   summary,
   albumSummary: summary,
-  defaultBg: phase === 2 ? 'scene-lab-night' : 'scene-lab',
+  defaultBg: phase === 2 ? 'scene-lab-night' : phase === 1 ? 'scene-lab-evening' : 'scene-lab',
+  ...(phase === 2 ? {bgm: 'lab-night'} : {}),
   locationLabel: '星屑工房・日常',
   triggers: ['life_daily', 'manual'],
   allowedScreens: ['lab', 'journal'],
@@ -44,7 +45,7 @@ const dailyAmb = ({
   id, order, labObject, phase = null, subCat = 'daily_ambient',
   title, line, titiLine
 }) => {
-  const ambBg = phase === 2 ? 'scene-lab-night' : 'scene-lab';
+  const ambBg = phase === 2 ? 'scene-lab-night' : phase === 1 ? 'scene-lab-evening' : 'scene-lab';
   const ambPortrait = phase === 2 ? 'titi-gentle' : 'titi';
   return {
     id,
@@ -63,6 +64,7 @@ const dailyAmb = ({
     albumSummary: line,
     ambientLine: line,
     defaultBg: ambBg,
+    ...(phase === 2 ? {bgm: 'lab-night'} : {}),
     locationLabel: '星屑工房・ひとこま',
     triggers: ['life_daily_ambient', 'manual'],
     allowedScreens: ['lab', 'journal'],
@@ -72,7 +74,7 @@ const dailyAmb = ({
       ...(phase !== null ? {phaseIs: phase} : {})
     },
     steps: [
-      {id: 's1', type: 'bg', asset: ambBg, label: phase === 2 ? '星屑工房・夜のひとこま' : '星屑工房・小さな日常'},
+      {id: 's1', type: 'bg', asset: ambBg, label: phase === 2 ? '星屑工房・夜のひとこま' : phase === 1 ? '星屑工房・夕暮れのひとこま' : '星屑工房・小さな日常'},
       {id: 's2', type: 'portrait', slot: 'left', asset: ambPortrait, name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'observe', title, text: line},
@@ -250,7 +252,7 @@ export const V32_DAILY_EVENTS = [
     title: '夕暮れの整理とおやつ',
     summary: '夕方の片づけのあと、ティティと{{focus.name}}がささやかなおやつ時間を楽しむ。',
     steps: [
-      {id: 's1', type: 'bg', asset: 'event-workshop-gathering', label: '星屑工房・夕暮れの机'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの机'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi-gentle', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: '夕陽が机をオレンジ色に染める頃、小さな小皿に砂糖菓子のかけらを置くと、{{focus.name}}は嬉しそうに目を輝かせた。'},
@@ -282,7 +284,7 @@ export const V32_DAILY_EVENTS = [
     title: '夕焼け色のうたた寝',
     summary: '夕方の柔らかな光に包まれ、{{focus.name}}がクッションで目を細める。',
     steps: [
-      {id: 's1', type: 'bg', asset: 'event-workshop-gathering', label: '星屑工房・夕暮れのクッション'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れのクッション'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi-gentle', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: '夕陽のぬくもりが残るクッションへ顎を乗せ、{{focus.name}}はとろりとした瞳でティティの後ろ姿を眺めている。'},

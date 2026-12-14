@@ -1,10 +1,10 @@
 import {assets,isFinal,resolveAssetId} from '../assets.mjs';
 
 /* ==========================================================================
-   STORY ASSET REGISTRY & FALLBACK RESOLVER (Ver.3.2)
-   - Preserves all 132 existing official assets in /art/final/ untouched.
-   - Integrates the 14 Ver.3.1–3.2 official story/scene/portrait/prop assets
-     (total 146 official assets) while retaining safe fallbacks if an image fails.
+   STORY ASSET REGISTRY & FALLBACK RESOLVER (Ver.3.4)
+   - Preserves all 146 existing official assets in /art/final/ untouched.
+   - Integrates the 11 Ver.3.4 official story/scene/icon/fx assets
+     (total 157 official assets) while retaining safe fallbacks if an image fails.
    ========================================================================== */
 
 export const storyAssetCatalog = Object.freeze({
@@ -228,6 +228,57 @@ export const storyAssetCatalog = Object.freeze({
     fallbackExistingId: 'titi-smile',
     status: 'final',
     usedIn: ['ch7_04_workshop_journal', 'v32-daily-events', 'v32-friendship-bond', 'v32-individual-stories']
+  },
+  'item-titi-monograph': {
+    id: 'item-titi-monograph',
+    filename: 'item-titi-monograph.webp',
+    path: './art/final/item-titi-monograph.webp',
+    priority: 'required',
+    kind: 'item',
+    alt: 'ティティの著作『小さな生命共生研究書』',
+    aspect: '4:3',
+    genResolution: '1024x768',
+    deliveryResolution: '800x600',
+    transparent: true,
+    layer: 'prop',
+    fallbackKind: 'svg-journal',
+    fallbackExistingId: null,
+    status: 'final',
+    usedIn: ['pg_06_01_little_symbiosis_monograph', 'v33-research-C03-milestone', 'v33-memory-album']
+  },
+  'event-postgame-future': {
+    id: 'event-postgame-future',
+    filename: 'event-postgame-future.webp',
+    path: './art/final/event-postgame-future.webp',
+    priority: 'required',
+    kind: 'still',
+    alt: 'これから生まれる夢（二冊の研究書と朝の星屑工房）',
+    aspect: '16:9',
+    genResolution: '1920x1080',
+    deliveryResolution: '1280x720',
+    transparent: false,
+    layer: 'bg',
+    fallbackKind: 'svg-generic',
+    fallbackExistingId: 'event-workshop-gathering',
+    status: 'final',
+    usedIn: ['pg_06_02_dreams_yet_to_be_born', 'v33-postgame-culmination-milestone', 'v33-memory-album']
+  },
+  'scene-lab-evening': {
+    id: 'scene-lab-evening',
+    filename: 'scene-lab-evening.webp',
+    path: './art/final/scene-lab-evening.webp',
+    priority: 'recommended',
+    kind: 'still',
+    alt: '夕暮れの星屑工房（茜色の窓と灯り始めるランタン）',
+    aspect: '16:9',
+    genResolution: '1920x1080',
+    deliveryResolution: '1280x720',
+    transparent: false,
+    layer: 'bg',
+    fallbackKind: 'svg-generic',
+    fallbackExistingId: 'scene-lab',
+    status: 'final',
+    usedIn: ['lab-home-evening', 'v32-daily-events', 'v32-friendship-bond', 'v32-individual-stories', 'v32-species-part1', 'v32-species-part2']
   }
 });
 

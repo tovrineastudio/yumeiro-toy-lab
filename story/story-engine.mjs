@@ -539,6 +539,10 @@ export class StoryEngine {
 
     // Reset visual stage defaults
     const defaultBg = ev.defaultBg || (Number.isInteger(ev.areaId) ? `area-${ev.areaId}` : 'scene-lab');
+    const resolvedEventBgm = ev.bgm
+      || ((ev.conditions?.phaseIs === 2 || defaultBg === 'scene-lab-night' || ev.bg === 'scene-lab-night')
+        ? 'lab-night'
+        : null);
     this.stageVisual = {
       bg: defaultBg,
       bgLabel: ev.locationLabel || (CHAPTER_MAP[ev.chapterId]?.stageName ?? ''),
@@ -548,12 +552,12 @@ export class StoryEngine {
       petRight: null,
       prop: null,
       fx: null,
-      bgm: ev.bgm ?? null,
+      bgm: resolvedEventBgm,
       mood: 'normal'
     };
     this.montageData = null;
 
-    if (ev.bgm) this.onBgm(ev.bgm);
+    if (resolvedEventBgm) this.onBgm(resolvedEventBgm);
 
     // Determine start step index (safe resume via stable stepId)
     let startIdx = 0;

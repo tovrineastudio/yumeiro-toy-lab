@@ -1,7 +1,8 @@
 /* ==========================================================================
    YUMEIRO TOY LAB Ver.3.0 — Procedural Animation, Pooled Particle System
    & Dynamic Lighting Canvas Overlay (960x540 Logical Coordinates)
-   Reuses official ui-fx-sparkle.webp & ui-fx-burst.webp without distorting art.
+   Uses official ui-fx-*.webp sprites (sparkle, burst, petal, note, heart, crystal)
+   with lightweight Canvas 2D vector fallbacks and without distorting art.
    ========================================================================== */
 
 import { STAGE_LOGICAL, SIM_LIMITS } from './simulation-config.mjs';
@@ -120,17 +121,35 @@ export class SimulationCanvasRenderer {
     this.activeCount = 0;
     this.sparkleImg = null;
     this.burstImg = null;
+    this.petalImg = null;
+    this.noteImg = null;
+    this.heartImg = null;
+    this.crystalImg = null;
     this._imagesLoaded = false;
     this._spawnAcc = 0;
+  }
+
+  _createFxImage(src) {
+    const img = new Image();
+    img._failed = false;
+    img.onerror = () => { img._failed = true; };
+    img.src = src;
+    return img;
+  }
+
+  _isImgReady(img) {
+    return Boolean(img && !img._failed && img.complete && img.naturalWidth > 0);
   }
 
   _loadOfficialFx() {
     if (this._imagesLoaded || typeof Image === 'undefined') return;
     this._imagesLoaded = true;
-    this.sparkleImg = new Image();
-    this.sparkleImg.src = './art/final/ui-fx-sparkle.webp';
-    this.burstImg = new Image();
-    this.burstImg.src = './art/final/ui-fx-burst.webp';
+    this.sparkleImg = this._createFxImage('./art/final/ui-fx-sparkle.webp');
+    this.burstImg = this._createFxImage('./art/final/ui-fx-burst.webp');
+    this.petalImg = this._createFxImage('./art/final/ui-fx-petal.webp');
+    this.noteImg = this._createFxImage('./art/final/ui-fx-note.webp');
+    this.heartImg = this._createFxImage('./art/final/ui-fx-heart.webp');
+    this.crystalImg = this._createFxImage('./art/final/ui-fx-crystal.webp');
   }
 
   attach(canvasEl) {
@@ -499,7 +518,7 @@ export class SimulationCanvasRenderer {
       c.fill();
 
       // Reuse official ui-fx-burst.webp softly at phenomenon core
-      if (this.burstImg?.complete && this.burstImg.naturalWidth > 0) {
+      if (this._isImgReady(this.burstImg)) {
         c.save();
         c.globalAlpha = 0.24 * intensityScale;
         c.translate(ph.x, ph.y);
@@ -514,7 +533,11 @@ export class SimulationCanvasRenderer {
   }
 
   _drawParticles(c) {
-    const hasSparkle = this.sparkleImg?.complete && this.sparkleImg.naturalWidth > 0;
+    const hasSparkle = this._isImgReady(this.sparkleImg);
+    const hasPetal = this._isImgReady(this.petalImg);
+    const hasNote = this._isImgReady(this.noteImg);
+    const hasHeart = this._isImgReady(this.heartImg);
+    const hasCrystal = this._isImgReady(this.crystalImg);
     for (const p of this.pool) {
       if (!p.alive) continue;
       const t = p.age / p.life;
@@ -541,31 +564,64 @@ export class SimulationCanvasRenderer {
         c.arc(-p.size * 0.14, -p.size * 0.14, p.size * 0.12, 0, Math.PI * 2);
         c.fill();
       } else if (p.kind === 'heart') {
-        c.fillStyle = p.color;
-        c.font = `bold ${Math.round(p.size)}px sans-serif`;
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText('♥', 0, 0);
+        if (hasHeart) {
+          const s = p.size * (1.0 + fade * 0.28);
+          c.drawImage(this.heartImg, -s / 2, -s / 2, s, s);
+        } else {
+          // Pure Canvas 2D vector heart fallback (no OS-dependent text/emoji glyph)
+          const r = p.size * 0.45;
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.moveTo(0, r * 0.85);
+          c.bezierCurveTo(-r * 1.15, r * 0.1, -r * 1.05, -r * 0.95, 0, -r * 0.3);
+          c.bezierCurveTo(r * 1.05, -r * 0.95, r * 1.15, r * 0.1, 0, r * 0.85);
+          c.closePath();
+          c.fill();
+        }
       } else if (p.kind === 'note') {
-        c.fillStyle = p.color;
-        c.font = `bold ${Math.round(p.size)}px serif`;
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText('♪', 0, 0);
+        if (hasNote) {
+          const s = p.size * (1.0 + fade * 0.28);
+          c.drawImage(this.noteImg, -s / 2, -s / 2, s, s);
+        } else {
+          // Pure Canvas 2D vector eighth-note fallback (no OS-dependent text/emoji glyph)
+          const r = p.size * 0.48;
+          c.fillStyle = p.color;
+          c.strokeStyle = p.color;
+          c.lineWidth = Math.max(1.4, p.size * 0.11);
+          c.lineCap = 'round';
+          c.beginPath();
+          c.ellipse(-r * 0.24, r * 0.46, r * 0.36, r * 0.24, -0.35, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.moveTo(r * 0.08, r * 0.4);
+          c.lineTo(r * 0.08, -r * 0.72);
+          c.quadraticCurveTo(r * 0.68, -r * 0.52, r * 0.52, -r * 0.05);
+          c.stroke();
+        }
       } else if (p.kind === 'crystal') {
-        c.fillStyle = p.color;
-        c.beginPath();
-        c.moveTo(0, -p.size * 0.55);
-        c.lineTo(p.size * 0.32, 0);
-        c.lineTo(0, p.size * 0.55);
-        c.lineTo(-p.size * 0.32, 0);
-        c.closePath();
-        c.fill();
+        if (hasCrystal) {
+          const s = p.size * (1.0 + fade * 0.28);
+          c.drawImage(this.crystalImg, -s / 2, -s / 2, s, s);
+        } else {
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.moveTo(0, -p.size * 0.55);
+          c.lineTo(p.size * 0.32, 0);
+          c.lineTo(0, p.size * 0.55);
+          c.lineTo(-p.size * 0.32, 0);
+          c.closePath();
+          c.fill();
+        }
       } else if (p.kind === 'petal') {
-        c.fillStyle = p.color;
-        c.beginPath();
-        c.ellipse(0, 0, p.size * 0.42, p.size * 0.24, 0.3, 0, Math.PI * 2);
-        c.fill();
+        if (hasPetal) {
+          const s = p.size * (1.0 + fade * 0.28);
+          c.drawImage(this.petalImg, -s / 2, -s / 2, s, s);
+        } else {
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.ellipse(0, 0, p.size * 0.42, p.size * 0.24, 0.3, 0, Math.PI * 2);
+          c.fill();
+        }
       } else if (p.kind === 'cloud') {
         c.fillStyle = p.color;
         c.beginPath();

@@ -3,14 +3,26 @@
    Antique Music Box, Celesta, Fairy Harp, Wooden Flute & Warm Atelier Pad
    ========================================================================== */
 
-export const defaults = { music: 36, sfx: 60, reduce: false, mute: false };
+import {
+  createV34Tracks,
+  playV34SoundEffect,
+  V34_BGM_METADATA,
+  V34_SE_METADATA,
+} from './audio-v34-tracks.mjs';
+import { AmbientController, V34_AMBIENT_METADATA } from './audio-ambient.mjs';
+
+export const defaults = { music: 36, sfx: 60, ambient: 28, reduce: false, mute: false };
 
 let ctx = null;
 let masterGain = null;
 let bgmBus = null;
 let sfxBus = null;
+let ambientBus = null;
 let reverbSend = null;
 let noiseBuffer = null;
+
+const ambientCtrl = new AmbientController();
+let currentAmbientSpec = null;
 
 let currentTrack = '';
 let currentSettings = { ...defaults };
@@ -20,6 +32,11 @@ let stepIndex = 0;
 let nextStepTime = 0;
 let isPlaying = false;
 let visibilityBound = false;
+
+// Autonomous phenomenon SE anti-clutter limiter (cooldown + max polyphony = 1)
+const PHENOM_SE_COOLDOWN_S = 3.4;
+let lastPhenomSeAt = -999;
+let activePhenomSeUntil = -999;
 
 const LOOKAHEAD_MS = 40;
 const SCHEDULE_AHEAD_S = 0.16;
@@ -102,6 +119,11 @@ function initGraph() {
   sfxBus = ctx.createGain();
   sfxBus.gain.value = gainCurve(currentSettings.sfx, 0.82);
 
+  ambientBus = ctx.createGain();
+  ambientBus.gain.value = currentSettings.mute || !currentSettings.ambient
+    ? 0.0001
+    : gainCurve(currentSettings.ambient, 0.36);
+
   // Warm conservatory reverb send
   const convolver = ctx.createConvolver();
   convolver.buffer = createReverbImpulse(ctx);
@@ -116,6 +138,7 @@ function initGraph() {
 
   bgmBus.connect(masterFilter);
   sfxBus.connect(masterFilter);
+  ambientBus.connect(masterFilter);
   reverbSend.connect(reverbHp);
   reverbHp.connect(convolver);
   convolver.connect(reverbReturn);
@@ -126,10 +149,12 @@ function initGraph() {
   masterGain.connect(ctx.destination);
 
   noiseBuffer = createNoiseBuffer(ctx);
+  ambientCtrl.attach(ctx, ambientBus, reverbSend);
 
   if (!visibilityBound && typeof document !== 'undefined') {
     visibilityBound = true;
     const handleBackground = () => {
+      ambientCtrl.setHidden(true);
       if (!ctx || !masterGain) return;
       const now = ctx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
@@ -148,7 +173,12 @@ function initGraph() {
         nextStepTime = now + 0.09;
         masterGain.gain.cancelScheduledValues(now);
         masterGain.gain.setTargetAtTime(0.92, now, 0.08);
+        ambientCtrl.setHidden(false);
         if (isPlaying) scheduleTick();
+        const ambOn = !currentSettings.mute && Number(currentSettings.ambient) > 0;
+        if (ambOn && currentAmbientSpec) {
+          ambientCtrl.setTarget(currentAmbientSpec, true);
+        }
       };
       if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
         ctx.resume().then(restore).catch(() => {});
@@ -468,6 +498,150 @@ function playPadChord(dest, midis, time, dur, vel = 0.055, pan = 0, wet = 0.42) 
     o1.start(time); o1.stop(end);
     o2.start(time); o2.stop(end);
   }
+}
+
+// Soft Chamber Strings Ensemble (bowed warmth, low-passed to prevent harshness)
+function playStrings(dest, midis, time, dur, vel = 0.055, pan = 0, wet = 0.46) {
+  const atk = Math.min(0.52, dur * 0.3);
+  const rel = Math.min(0.7, dur * 0.34);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1150, time);
+  filter.frequency.linearRampToValueAtTime(1750, time + dur * 0.48);
+  filter.frequency.linearRampToValueAtTime(980, time + dur);
+  filter.Q.value = 0.65;
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, time);
+  env.gain.linearRampToValueAtTime(vel, time + atk);
+  env.gain.setValueAtTime(vel * 0.9, time + Math.max(atk, dur - rel));
+  env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  filter.connect(env);
+  routeVoice(env, dest, pan, wet);
+
+  const end = time + dur + 0.08;
+  const perNote = 1 / Math.sqrt(midis.length);
+  for (let i = 0; i < midis.length; i++) {
+    const f = midiToFreq(midis[i]);
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    const g2 = ctx.createGain();
+    o1.type = 'sawtooth';
+    o2.type = 'triangle';
+    o1.frequency.setValueAtTime(f * (i % 2 === 0 ? 0.9975 : 1.0025), time);
+    o2.frequency.setValueAtTime(f * (i % 2 === 0 ? 1.0022 : 0.9978), time);
+    g1.gain.value = 0.28 * perNote;
+    g2.gain.value = 0.56 * perNote;
+    o1.connect(g1); g1.connect(filter);
+    o2.connect(g2); g2.connect(filter);
+    o1.start(time); o1.stop(end);
+    o2.start(time); o2.stop(end);
+  }
+}
+
+// Fairy Glockenspiel (silky crystalline bar, gently low-passed against harsh highs)
+function playGlockenspiel(dest, midi, time, dur = 0.9, vel = 0.14, pan = 0.15, wet = 0.5) {
+  const freq = midiToFreq(midi);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(6400, freq * 5.2), time);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, time);
+  env.gain.linearRampToValueAtTime(vel, time + 0.004);
+  env.gain.exponentialRampToValueAtTime(vel * 0.34, time + Math.min(0.22, dur * 0.35));
+  env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  const osc1 = ctx.createOscillator();
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(freq, time);
+
+  const osc2 = ctx.createOscillator();
+  const g2 = ctx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(freq * 2.756, time);
+  g2.gain.setValueAtTime(0.14, time);
+  g2.gain.exponentialRampToValueAtTime(0.0008, time + Math.min(0.26, dur * 0.4));
+
+  osc1.connect(lp);
+  osc2.connect(g2); g2.connect(lp);
+  lp.connect(env);
+  routeVoice(env, dest, pan, wet);
+
+  const end = time + dur + 0.05;
+  osc1.start(time); osc1.stop(end);
+  osc2.start(time); osc2.stop(time + Math.min(0.32, dur));
+}
+
+// Transparent Crystal / Silver Bell (ethereal chime with gentle halo overtones)
+function playCrystalBell(dest, midi, time, dur = 1.4, vel = 0.13, pan = 0, wet = 0.58) {
+  const freq = midiToFreq(midi);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(6800, freq * 5.5), time);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(1200, freq * 2.1), time + dur * 0.85);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, time);
+  env.gain.linearRampToValueAtTime(vel, time + 0.007);
+  env.gain.exponentialRampToValueAtTime(vel * 0.4, time + Math.min(0.32, dur * 0.35));
+  env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  const partials = [
+    [1.0, 0.85, dur],
+    [2.0, 0.24, dur * 0.72],
+    [2.42, 0.1, Math.min(0.45, dur * 0.45)],
+    [3.0, 0.075, Math.min(0.34, dur * 0.35)],
+  ];
+  for (const [ratio, amp, pDur] of partials) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq * ratio, time);
+    g.gain.setValueAtTime(amp, time);
+    g.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(0.06, pDur));
+    o.connect(g); g.connect(lp);
+    o.start(time); o.stop(time + pDur + 0.05);
+  }
+  lp.connect(env);
+  routeVoice(env, dest, pan, wet);
+}
+
+// Warm Antique Brass Key / Clockwork Resonance (for key & research completion)
+function playBrassResonance(dest, midi, time, dur = 1.0, vel = 0.16, pan = 0, wet = 0.42) {
+  const freq = midiToFreq(midi);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'lowpass';
+  bp.frequency.setValueAtTime(Math.min(4200, freq * 5.0), time);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(620, freq * 1.8), time + dur * 0.8);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, time);
+  env.gain.linearRampToValueAtTime(vel, time + 0.012);
+  env.gain.exponentialRampToValueAtTime(vel * 0.45, time + 0.24);
+  env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  const ratios = [
+    [1.0, 'triangle', 0.8],
+    [1.5, 'sine', 0.22],
+    [2.01, 'sine', 0.18],
+    [2.98, 'sine', 0.08],
+  ];
+  for (const [r, wave, amp] of ratios) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(freq * r, time);
+    g.gain.setValueAtTime(amp, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur * (r > 2 ? 0.55 : 0.95));
+    o.connect(g); g.connect(bp);
+    o.start(time); o.stop(time + dur + 0.05);
+  }
+  bp.connect(env);
+  routeVoice(env, dest, pan, wet);
 }
 
 // Subtle Acoustic Percussion & Clockwork Accents
@@ -997,6 +1171,23 @@ const contestTrack = {
   }
 };
 
+const voiceKit = {
+  playCelesta,
+  playMusicBox,
+  playHarp,
+  playFlute,
+  playPizz,
+  playMarimba,
+  playPadChord,
+  playStrings,
+  playGlockenspiel,
+  playCrystalBell,
+  playBrassResonance,
+  playPerc,
+};
+
+const v34Tracks = createV34Tracks(voiceKit);
+
 const tracks = {
   title: titleTrack,
   lab: labTrack,
@@ -1004,7 +1195,27 @@ const tracks = {
   map: mapTrack,
   salon: salonTrack,
   contest: contestTrack,
+  ...v34Tracks,
 };
+
+const TRACK_ALIASES = {
+  'bgm-story-emotional': 'story-emotional',
+  'bgm-story-hope': 'story-hope',
+  'bgm-lab-night': 'lab-night',
+  'bgm-area-mystic': 'area-mystic',
+  'emotional': 'story-emotional',
+  'hope': 'story-hope',
+  'mystic': 'area-mystic',
+};
+
+export function resolveTrackId(screenOrTrack) {
+  if (!screenOrTrack || typeof screenOrTrack !== 'string') return 'lab';
+  if (tracks[screenOrTrack]) return screenOrTrack;
+  if (TRACK_ALIASES[screenOrTrack]) return TRACK_ALIASES[screenOrTrack];
+  const stripped = screenOrTrack.startsWith('bgm-') ? screenOrTrack.slice(4) : screenOrTrack;
+  if (tracks[stripped]) return stripped;
+  return 'lab';
+}
 
 /* ==========================================================================
    4. LOOKAHEAD SCHEDULER & CROSSFADE CONTROLLER
@@ -1052,15 +1263,15 @@ function scheduleTick() {
 }
 
 function startTrack(trackId) {
-  stopActiveTrack(0.38);
+  stopActiveTrack(0.52);
   if (!ctx || !bgmBus) return;
-  currentTrack = tracks[trackId] ? trackId : 'lab';
+  currentTrack = resolveTrackId(trackId);
   stepIndex = 0;
-  nextStepTime = ctx.currentTime + 0.07;
+  nextStepTime = ctx.currentTime + 0.08;
 
   const trackGain = ctx.createGain();
   trackGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  trackGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.28);
+  trackGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.42);
   trackGain.connect(bgmBus);
   activeTrackGain = trackGain;
   isPlaying = true;
@@ -1070,7 +1281,7 @@ function startTrack(trackId) {
 }
 
 /* ==========================================================================
-   5. PUBLIC API: wake / music / sound
+   5. PUBLIC API: wake / music / ambient / sound / getAudioCatalog
    ========================================================================== */
 
 export function wake() {
@@ -1081,13 +1292,17 @@ export function wake() {
         nextStepTime = ctx.currentTime + 0.06;
         scheduleTick();
       }
+      const ambOn = !currentSettings.mute && Number(currentSettings.ambient) > 0;
+      if (ambOn && currentAmbientSpec) {
+        ambientCtrl.setTarget(currentAmbientSpec, true);
+      }
     }).catch(() => {});
   }
 }
 
 export function music(screen, settings = currentSettings) {
   currentSettings = { ...currentSettings, ...settings };
-  const targetTrack = tracks[screen] ? screen : 'lab';
+  const targetTrack = resolveTrackId(screen);
   if (!ctx) {
     currentTrack = targetTrack;
     return;
@@ -1100,7 +1315,7 @@ export function music(screen, settings = currentSettings) {
     bgmBus.gain.cancelScheduledValues(now);
     bgmBus.gain.setTargetAtTime(0.0001, now, 0.06);
     currentTrack = targetTrack;
-    stopActiveTrack(0.24);
+    stopActiveTrack(0.28);
     return;
   }
 
@@ -1114,8 +1329,51 @@ export function music(screen, settings = currentSettings) {
   startTrack(targetTrack);
 }
 
+/**
+ * Set or update the active procedural ambient layer.
+ * Accepts either an ambient ID string ('amb-lab' | 'amb-nature-breeze' | 'amb-water-cavern' | null)
+ * or a spec object { id, areaId, phase }.
+ */
+export function ambient(spec, settings = currentSettings) {
+  currentSettings = { ...currentSettings, ...settings };
+  const normalized = typeof spec === 'string'
+    ? { id: spec, areaId: null, phase: 0 }
+    : (spec && spec.id ? { id: spec.id, areaId: spec.areaId ?? null, phase: spec.phase ?? 0 } : null);
+  currentAmbientSpec = normalized;
+
+  if (!ctx || !ambientBus) return;
+  const now = ctx.currentTime;
+  const ambLevel = currentSettings.ambient ?? defaults.ambient;
+  const enabled = !currentSettings.mute && Number(ambLevel) > 0 && Boolean(normalized);
+
+  if (!enabled) {
+    ambientBus.gain.cancelScheduledValues(now);
+    ambientBus.gain.setTargetAtTime(0.0001, now, 0.08);
+    ambientCtrl.setTarget(null, false);
+    return;
+  }
+
+  ambientBus.gain.cancelScheduledValues(now);
+  ambientBus.gain.setTargetAtTime(gainCurve(ambLevel, 0.36), now, 0.14);
+  ambientCtrl.setTarget(normalized, true);
+}
+
+export function stopAmbient(fadeOut = 0.4) {
+  currentAmbientSpec = null;
+  ambientCtrl.stop(fadeOut);
+}
+
+export function getAudioCatalog() {
+  return {
+    bgm: Object.keys(tracks),
+    v34Bgm: V34_BGM_METADATA,
+    ambient: V34_AMBIENT_METADATA,
+    v34Se: V34_SE_METADATA,
+  };
+}
+
 /* ==========================================================================
-   6. TAILORED STORYBOOK SOUND EFFECTS
+   6. TAILORED STORYBOOK SOUND EFFECTS (17 Existing + 5 Ver.3.4 SEs)
    ========================================================================== */
 
 function playParchmentNoise(dest, time, dur = 0.11, vel = 0.14) {
@@ -1136,7 +1394,7 @@ function playParchmentNoise(dest, time, dur = 0.11, vel = 0.14) {
   src.start(time); src.stop(time + dur + 0.02);
 }
 
-export function sound(type, settings = currentSettings) {
+export function sound(type, settings = currentSettings, opts = {}) {
   currentSettings = { ...currentSettings, ...settings };
   if (!ctx || !sfxBus || currentSettings.mute || !currentSettings.sfx || ctx.state !== 'running') return;
 
@@ -1145,6 +1403,20 @@ export function sound(type, settings = currentSettings) {
   sfxBus.gain.setTargetAtTime(gainCurve(currentSettings.sfx, 0.85), now, 0.02);
 
   const t = now + 0.005;
+
+  // Handle Ver.3.4 tailored SEs (with phenomenon cooldown + polyphony limiter)
+  const v34Meta = V34_SE_METADATA[type];
+  if (v34Meta) {
+    if (v34Meta.phenomenon && !opts.bypassThrottle) {
+      if (now < activePhenomSeUntil || now - lastPhenomSeAt < PHENOM_SE_COOLDOWN_S) {
+        return;
+      }
+      lastPhenomSeAt = now;
+      activePhenomSeUntil = now + v34Meta.durationSec;
+    }
+    const scale = opts.source === 'sim' ? 0.78 : 1.0;
+    if (playV34SoundEffect(type, sfxBus, t, voiceKit, scale)) return;
+  }
 
   switch (type) {
     case 'tap': {

@@ -334,8 +334,9 @@ export const V32_FRIENDSHIP_EVENTS = [
     title: '夕焼け窓のふたりだけの約束',
     summary: '茜色の窓辺で、{{pair.petA.name}}と{{pair.petB.name}}が並んで明日の方角を見つめる。',
     extraCond: {phaseIs: 1},
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れの窓辺'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの窓辺'},
       {id: 's2', type: 'pet', slot: 'left', asset: '$pairA', label: '{{pair.petA.name}}'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$pairB', label: '{{pair.petB.name}}'},
       {id: 's4', type: 'narrate', text: '茜色の光が差し込む窓枠に並び、{{pair.petA.name}}と{{pair.petB.name}}は長い影を重ねながら、静かに一度ずつ鳴き交わした。'},

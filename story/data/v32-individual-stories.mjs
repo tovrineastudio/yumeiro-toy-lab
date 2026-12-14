@@ -268,8 +268,9 @@ export const V32_INDIVIDUAL_EVENTS = [
     title: '言葉のいらない気遣い',
     summary: '感受性豊かな{{focus.name}}が、少し疲れたティティのそばへ静かに座る。',
     conditions: {focusPetTrait: {trait: 'sensitivity', minValue: 0.68}},
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れの机'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの机'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: 'ティティが小さくため息をついたとき、{{focus.name}}は騒ぐこともなく、そっと隣へ来て柔らかな音をひとつだけ響かせた。'},
@@ -350,8 +351,9 @@ export const V32_INDIVIDUAL_EVENTS = [
     title: '茜色の窓辺と長い影',
     summary: '夕方の光の中で、{{focus.name}}が自分の影を面白そうに揺らして遊ぶ。',
     conditions: {phaseIs: 1},
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れの窓'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの窓'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: '夕陽が床へ長く伸びると、{{focus.name}}は大きく広がった自分の影に気づき、体を揺らして影が踊る様子をじっと眺めていた。'},
@@ -590,8 +592,9 @@ export const V32_INDIVIDUAL_EVENTS = [
     title: '言葉を越えた息づかい',
     summary: '長い時間を過ごしたティティと{{focus.name}}のあいだに、自然な呼吸の一致が生まれる。',
     conditions: {focusPetBondMin: 9},
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れ'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れ'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: 'お茶を淹れる音だけで、{{focus.name}}がいつもの席へやって来て目を細める。特別な魔法がなくても、積み重ねた日々がふたりの言葉になっていた。'},

@@ -1073,7 +1073,7 @@ export function confirmResearchTask(g, taskId, ctx = {}) {
     summary: `${fieldName}の観察をまとめた。${taskView.essay.fact}`,
     day,
     areaId: taskView.fieldId === 'E' ? (v33.aggregates.postClearVisitedAreas[0] ?? null) : null,
-    bgAsset: taskId === 'C03' ? 'event-workshop-gathering' : 'item-celestia-journal',
+    bgAsset: taskId === 'C03' ? 'item-titi-monograph' : 'item-celestia-journal',
     participants: partyPets.map(p => ({
       uid: p.uid,
       id: p.id,
@@ -1637,13 +1637,17 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
   }
 
   // 3. Permanent Ver.3.3 milestones
+  const v33MilestoneAssets = {
+    researchSynthesis: 'item-titi-monograph',
+    postGameCulmination: 'event-postgame-future'
+  };
   for (const [k, m] of Object.entries(v33.milestones || {})) {
     list.push({
       id: `ms_v33_${k}`,
       day: m.day ?? null,
       label: m.label,
       detail: m.detail,
-      assetId: null
+      assetId: v33MilestoneAssets[k] || null
     });
   }
 

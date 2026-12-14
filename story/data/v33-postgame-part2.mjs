@@ -392,7 +392,7 @@ export const V33_POSTGAME_EVENTS_PART2 = [
     areaId: null,
     locationLabel: '星屑工房・窓辺',
     defaultBg: 'scene-lab-night',
-    bgm: 'salon',
+    bgm: 'lab-night',
     allowedScreens: ['lab', 'journal'],
     triggers: ['manual'],
     requires: ['pg_05_02_changing_form_continuing_memory'],
@@ -453,7 +453,7 @@ export const V33_POSTGAME_EVENTS_PART2 = [
     areaId: null,
     locationLabel: '星屑工房・研究机',
     defaultBg: 'scene-lab',
-    bgm: 'ritual',
+    bgm: 'story-emotional',
     allowedScreens: ['lab', 'journal'],
     triggers: ['manual'],
     requires: ['pg_01_03_small_question'],
@@ -468,7 +468,8 @@ export const V33_POSTGAME_EVENTS_PART2 = [
         bg: 'scene-lab',
         bgLabel: '星屑工房',
         fx: 'sparkle',
-        prop: 'item-celestia-journal',
+        se: 'se-story-key',
+        prop: 'item-titi-monograph',
         text: '六つの分野にわたる観察記録と、統合研究「新しい夢の循環」のまとめがすべて出揃った朝。ティティは丁寧に束ねた羊皮紙にリボンを通し、一冊の本として綴じ上げた。'
       },
       {
@@ -477,13 +478,13 @@ export const V33_POSTGAME_EVENTS_PART2 = [
         speaker: 'ティティ',
         portrait: 'titi-smile',
         pet: '$leader',
-        prop: 'item-celestia-journal',
+        prop: 'item-titi-monograph',
         text: '「できた……！ 『小さな生命共生研究書』――第一巻。わたしと、{{partyNames}}、それに工房のみんなで一緒に書いた、はじめてのわたしの研究書だよ！」'
       },
       {
         id: 'pg6_1_3',
         type: 'narrate',
-        prop: 'item-celestia-journal',
+        prop: 'item-titi-monograph',
         text: '表紙を開くと、生命の個性、異なる能力の共鳴、仲間と暮らす時間、六つの地域の働き、思い出の連続性、そして新しい夢の循環が、飾らないティティ自身の言葉で結ばれていた。'
       },
       {
@@ -515,8 +516,8 @@ export const V33_POSTGAME_EVENTS_PART2 = [
     priority: 86,
     areaId: null,
     locationLabel: '星屑工房・窓辺の朝',
-    defaultBg: 'event-workshop-gathering',
-    bgm: 'title',
+    defaultBg: 'event-postgame-future',
+    bgm: 'story-hope',
     allowedScreens: ['lab', 'journal'],
     triggers: ['chain', 'manual'],
     requires: ['pg_06_01_little_symbiosis_monograph'],
@@ -527,8 +528,8 @@ export const V33_POSTGAME_EVENTS_PART2 = [
       {
         id: 'pg6_2_1',
         type: 'narrate',
-        bg: 'event-workshop-gathering',
-        bgLabel: '星屑工房・仲間たちと',
+        bg: 'event-postgame-future',
+        bgLabel: '星屑工房・これから生まれる夢',
         fx: 'radiance',
         se: 'rare',
         text: '書棚に並んだ二冊の研究書――祖母セレスティアの保存研究録と、ティティの小さな生命共生研究書に、窓辺から柔らかな朝の光が降り注いだ。'

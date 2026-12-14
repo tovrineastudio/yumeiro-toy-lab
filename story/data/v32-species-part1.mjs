@@ -48,9 +48,9 @@ export const V32_SPECIES_EVENTS_PART1 = [
     order: 101,
     title: '小さな星結晶の呼吸',
     summary: '夕暮れの工房で、ポルルが胸の星結晶をそっと点滅させる習性を観察する。',
-    bg: 'scene-lab',
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・窓辺'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの窓辺'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: 'ランプに火を灯す前の薄暗い工房で、{{focus.name}}の胸の透明な星結晶が、ほのかに淡い金色を帯びた。'},
@@ -526,8 +526,9 @@ export const V32_SPECIES_EVENTS_PART1 = [
     title: '陽だまりの小さな舞踊',
     summary: '陽気なミモレットが、夕暮れには優しいハミングへ調子を変える細やかさを見せる。',
     bondMin: 3,
+    bg: 'scene-lab-evening',
     steps: [
-      {id: 's1', type: 'bg', asset: 'scene-lab', label: '星屑工房・夕暮れの床'},
+      {id: 's1', type: 'bg', asset: 'scene-lab-evening', label: '星屑工房・夕暮れの床'},
       {id: 's2', type: 'portrait', slot: 'left', asset: 'titi', name: 'ティティ'},
       {id: 's3', type: 'pet', slot: 'right', asset: '$focus', label: '{{focus.name}}'},
       {id: 's4', type: 'narrate', text: '昼間は元気いっぱいに歌っていた{{focus.name}}が、光が茜色に変わると、黄緑のリボンを揺らしながら静かなハミングへ切り替えた。'},

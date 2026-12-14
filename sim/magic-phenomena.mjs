@@ -29,7 +29,7 @@ export const PHENOMENON_DEFS = {
     lightColor: 'rgba(255, 224, 150, 0.24)',
     triggerActions: ['skill_glow', 'observe_dome', 'explore_spot'],
     synergySkills: ['発光', '夢占い'],
-    soundCue: 'slot',
+    soundCue: 'se-phenom-shimmer',
     desc: '光に反応した星粒が工房のあちこちへ舞い広がった。',
   },
   lab_harmony: {
@@ -43,7 +43,7 @@ export const PHENOMENON_DEFS = {
     lightColor: 'rgba(232, 180, 245, 0.22)',
     triggerActions: ['skill_sing', 'play_toy'],
     synergySkills: ['歌唱', '夢占い'],
-    soundCue: 'care',
+    soundCue: 'se-phenom-melody',
     desc: 'やさしい歌声とオルゴールが響き合い、音の粒が浮かび上がった。',
   },
   lab_crystal_glow: {
@@ -57,7 +57,7 @@ export const PHENOMENON_DEFS = {
     lightColor: 'rgba(150, 232, 235, 0.24)',
     triggerActions: ['skill_magic', 'skill_divine', 'inspect_object'],
     synergySkills: ['魔法操作', '発光', '夢占い'],
-    soundCue: 'magic',
+    soundCue: 'se-phenom-crystal',
     desc: '魔法装置と宝石皿が共鳴し、淡いプリズムの光輪が生まれた。',
   },
   lab_dream_mist: {
@@ -71,7 +71,7 @@ export const PHENOMENON_DEFS = {
     lightColor: 'rgba(246, 178, 214, 0.22)',
     triggerActions: ['social_play', 'social_greet', 'co_rest', 'skill_fly'],
     synergySkills: ['飛行', '歌唱', '水泳'],
-    soundCue: 'slot',
+    soundCue: 'se-phenom-crystal',
     desc: '仲間たちの穏やかな気配に呼応して、淡い夢色の光が漂った。',
   },
 
@@ -87,6 +87,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 26,
     particleKind: 'pollen',
     lightColor: 'rgba(255, 214, 176, 0.22)',
+    soundCue: 'se-phenom-shimmer',
     desc: '砂糖花から甘い金色の花粉がふわりと舞い上がっている。',
   },
   starfall: {
@@ -100,6 +101,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 30,
     particleKind: 'starlight',
     lightColor: 'rgba(255, 236, 170, 0.22)',
+    soundCue: 'se-phenom-shimmer',
     desc: '淡い星屑がゆっくりと空から降りそそいでいる。',
   },
   cloud_rainbow: {
@@ -113,6 +115,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 28,
     particleKind: 'rainbow',
     lightColor: 'rgba(255, 215, 240, 0.20)',
+    soundCue: 'se-phenom-crystal',
     desc: '雲海の上にやわらかな七色の光の弧が浮かんでいる。',
   },
   crystal_resonance: {
@@ -126,6 +129,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 28,
     particleKind: 'crystal',
     lightColor: 'rgba(130, 224, 255, 0.24)',
+    soundCue: 'se-phenom-crystal',
     desc: '洞窟の結晶同士が光の波紋を響かせ合っている。',
   },
   singing_bubbles: {
@@ -139,6 +143,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 26,
     particleKind: 'bubble',
     lightColor: 'rgba(130, 242, 228, 0.22)',
+    soundCue: 'se-phenom-melody',
     desc: '真珠色の泡が小さな音色を奏でながら水面へ浮かび上がる。',
   },
   moonlight_bloom: {
@@ -152,6 +157,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 28,
     particleKind: 'moon',
     lightColor: 'rgba(196, 186, 255, 0.26)',
+    soundCue: 'se-phenom-shimmer',
     desc: '銀色の月光花が一斉にほころび、記憶の光を放っている。',
   },
   dream_carousel: {
@@ -165,6 +171,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 28,
     particleKind: 'starlight',
     lightColor: 'rgba(255, 198, 232, 0.24)',
+    soundCue: 'se-phenom-melody',
     desc: '回転木馬と古い電飾から温かい夢の星屑が巡り出している。',
   },
   dream_halo: {
@@ -178,6 +185,7 @@ export const PHENOMENON_DEFS = {
     cooldownSec: 32,
     particleKind: 'dream',
     lightColor: 'rgba(235, 196, 255, 0.24)',
+    soundCue: 'se-phenom-shimmer',
     desc: '夢エネルギーが共鳴し、淡い光輪が空気に描かれている。',
   },
 };

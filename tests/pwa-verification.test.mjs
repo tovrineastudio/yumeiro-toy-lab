@@ -184,13 +184,13 @@ function instantiateSw(swSource, { scope, caches, fetchImpl, clientsList = [] })
 
 console.log('=== YUMEIRO TOY LAB PWA Verification Suite ===');
 
-await test('1. sync-pwa.mjs generates deterministic version and scans all 146 official WebP assets', () => {
+await test('1. sync-pwa.mjs generates deterministic version and scans all 157 official WebP assets', () => {
   const first = syncPwaManifest({ quiet: true });
   const second = syncPwaManifest({ quiet: true });
   assert.equal(first.version, second.version);
   assert.equal(first.shellHash, second.shellHash);
   assert.equal(first.artHash, second.artHash);
-  assert.equal(first.artCount, 146, 'Expected 146 official WebP assets in art/final/');
+  assert.equal(first.artCount, 157, 'Expected 157 official WebP assets in art/final/');
   assert.ok(first.coreCount >= 40, `Expected >=40 core shell files, got ${first.coreCount}`);
 
   const versionFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'pwa-version.json'), 'utf8'));
@@ -348,7 +348,7 @@ await test('5. Simulated v1 -> v2 SW update on GitHub Pages subpath, offline pla
   // Warm official art cache
   await swV1.dispatchMessage({ type: 'PRECACHE_ART' });
   const lastProgress = postedMessages.filter((m) => m.type === 'ART_CACHE_PROGRESS').at(-1);
-  assert.ok(lastProgress && lastProgress.ready && lastProgress.cached === 146, 'All 146 art files cached');
+  assert.ok(lastProgress && lastProgress.ready && lastProgress.cached === 157, 'All 157 art files cached');
 
   // Go offline and verify navigation, core JS, and art serve from cache
   isOnline = false;
