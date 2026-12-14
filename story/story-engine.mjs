@@ -229,7 +229,9 @@ export class StoryEngine {
     let screenMatches = true;
     if (Array.isArray(ev.allowedScreens) && ev.allowedScreens.length) {
       if (entry.isChain) {
-        screenMatches = ev.allowedScreens.includes('story') || ev.allowedScreens.includes(liveScreen);
+        screenMatches = ev.allowedScreens.includes('story')
+          || ev.allowedScreens.includes(liveScreen)
+          || (liveScreen === 'story' && ev.allowedScreens.includes('journal'));
       } else {
         screenMatches = ev.allowedScreens.includes(liveScreen);
       }
@@ -557,8 +559,6 @@ export class StoryEngine {
     };
     this.montageData = null;
 
-    if (resolvedEventBgm) this.onBgm(resolvedEventBgm);
-
     // Determine start step index (safe resume via stable stepId)
     let startIdx = 0;
     if (resumeStepId) {
@@ -578,7 +578,11 @@ export class StoryEngine {
     this.stepIndex = startIdx;
     this.status = this.mode === 'replay' ? 'replay' : 'playing';
 
+    this._bgmEmittedInStepAdvance = false;
     this._advanceToPresentableStep();
+    if (this.isActive() && this.activeEvent === ev && !this._bgmEmittedInStepAdvance) {
+      this.onBgm(this.stageVisual.bgm ?? null);
+    }
     this._syncActiveSessionToSave();
     this.onStateChange(this.getViewState());
     return true;
@@ -758,6 +762,11 @@ export class StoryEngine {
       this.stageVisual.fx = step.effect || null;
     } else if (step.type === 'prop') {
       this.stageVisual.prop = step.asset ? this._resolveActorAsset(step.asset) : null;
+    } else if (step.type === 'bgm') {
+      this.stageVisual.bgm = step.track || null;
+    }
+    if (step.bgm !== undefined) {
+      this.stageVisual.bgm = step.bgm || null;
     }
   }
 
@@ -841,7 +850,8 @@ export class StoryEngine {
 
       if (step.type === 'bgm') {
         this.stageVisual.bgm = step.track || null;
-        if (step.track) this.onBgm(step.track);
+        this._bgmEmittedInStepAdvance = true;
+        this.onBgm(this.stageVisual.bgm);
         this.stepIndex++;
         continue;
       }
@@ -877,9 +887,10 @@ export class StoryEngine {
         }
         if (step.fx !== undefined) this.stageVisual.fx = step.fx;
         if (step.se) this.onSe(step.se);
-        if (step.bgm) {
-          this.stageVisual.bgm = step.bgm;
-          this.onBgm(step.bgm);
+        if (step.bgm !== undefined) {
+          this.stageVisual.bgm = step.bgm || null;
+          this._bgmEmittedInStepAdvance = true;
+          this.onBgm(this.stageVisual.bgm);
         }
 
         if (step.type === 'memoryMontage') {
