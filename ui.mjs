@@ -541,6 +541,7 @@ function title(){
      '</div>'+
     '</div>'+
    '</div>'+
+   '<footer class="title-credit" aria-label="制作クレジット">© 2026 Tovrinea Studio</footer>'+
   '</div>'+
  '</main>';
 }
@@ -1838,7 +1839,8 @@ function settingsDialog(){
  '<label class="row"><input type="checkbox" id="simAudio" '+(settings.simAudio?'checked':'')+'>自律行動の小さな効果音を鳴らす</label>'+
  '<div class="row sim-setting-selects"><label>環境演出'+select('envIntensity',[['low','ひかえめ'],['normal','標準'],['high','華やか']],settings.envIntensity,'環境演出の強度')+'</label><label>粒子量'+select('particleDensity',[['low','少なめ'],['normal','標準'],['high','多め']],settings.particleDensity,'パーティクル量')+'</label></div>'+
  '<label class="row"><input type="checkbox" id="debugPanel" '+(settings.debugPanel?'checked':'')+'>開発用シミュレーション監視パネルを表示</label>'+
- '<div class="divider"></div><p class="muted">進行はこの端末に自動保存されます。ブラウザー版とアプリ版の間でセーブを移す際は書き出し・読み込みをご利用ください。</p><div class="row">'+button('セーブを書き出す','export','','plain',!g)+button('セーブを読み込む','import','','plain')+(storageGet(game.LEGACY_BACKUP)?button('旧v1セーブを書き出す','exportLegacy',1):'')+(storageGet(game.VERSION2_BACKUP)?button('移行前のVer.2.0を書き出す','exportLegacy',2):'')+'</div>';
+ '<div class="divider"></div><p class="muted">進行はこの端末に自動保存されます。ブラウザー版とアプリ版の間でセーブを移す際は書き出し・読み込みをご利用ください。</p><div class="row">'+button('セーブを書き出す','export','','plain',!g)+button('セーブを読み込む','import','','plain')+(storageGet(game.LEGACY_BACKUP)?button('旧v1セーブを書き出す','exportLegacy',1):'')+(storageGet(game.VERSION2_BACKUP)?button('移行前のVer.2.0を書き出す','exportLegacy',2):'')+'</div>'+
+ '<div class="divider"></div><p class="settings-credit"><span>制作：Tovrinea Studio</span><span class="settings-credit-copy">© 2026 Tovrinea Studio</span></p>';
  popup('設定',body);
 }
 function newGame(){

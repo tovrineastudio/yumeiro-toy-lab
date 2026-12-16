@@ -9755,6 +9755,41 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 /* ==========================================================================
+   Studio Credit (Title & Settings)
+   ========================================================================== */
+
+.title-credit {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  z-index: 10;
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(246, 232, 206, 0.92);
+  text-shadow: 0 1px 4px rgba(10, 4, 18, 0.95), 0 0 10px rgba(18, 9, 30, 0.85);
+  pointer-events: none;
+  user-select: none;
+}
+
+.settings-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft, #5f456e);
+}
+
+.settings-credit-copy {
+  font-family: Georgia, serif;
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
    Reduced Motion Compliance (Section 42)
    ========================================================================== */
 

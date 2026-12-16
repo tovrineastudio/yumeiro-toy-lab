@@ -67,7 +67,7 @@ export function syncPwaManifest({ quiet = false } = {}) {
     ...collectRootRuntimeModules(),
     ...collectFilesRecursive('sim', (name) => name.endsWith('.mjs')),
     ...collectFilesRecursive('story', (name) => name.endsWith('.mjs')),
-    ...collectFilesRecursive('icons', (name) => name.endsWith('.png')),
+    ...collectFilesRecursive('icons', (name) => name.endsWith('.png') || name.endsWith('.ico')),
   ];
 
   // Deduplicate while preserving deterministic order

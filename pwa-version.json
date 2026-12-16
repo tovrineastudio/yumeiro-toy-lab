@@ -1,9 +1,9 @@
 {
   "appId": "yumeiro-toy-lab",
   "releaseLine": "v3.4",
-  "version": "v3.4-dcf98b06-a830d0",
-  "shellHash": "dcf98b0609",
+  "version": "v3.4-1f1e9910-a830d0",
+  "shellHash": "1f1e9910ae",
   "artHash": "a830d0a595",
-  "coreCount": 65,
+  "coreCount": 68,
   "artCount": 157
 }

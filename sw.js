@@ -10,8 +10,8 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v3.4-dcf98b06-a830d0";
-const SHELL_HASH = "dcf98b0609";
+const APP_VERSION = "v3.4-1f1e9910-a830d0";
+const SHELL_HASH = "1f1e9910ae";
 const ART_HASH = "a830d0a595";
 const CORE_ASSETS = [
   "./",
@@ -75,9 +75,12 @@ const CORE_ASSETS = [
   "./story/v33-research-data.mjs",
   "./story/v33-research-engine.mjs",
   "./icons/apple-touch-icon.png",
+  "./icons/favicon-16x16.png",
   "./icons/favicon-32x32.png",
+  "./icons/favicon.ico",
   "./icons/pwa-192x192.png",
   "./icons/pwa-512x512.png",
+  "./icons/pwa-maskable-192x192.png",
   "./icons/pwa-maskable-512x512.png"
 ];
 const ART_MANIFEST = {
