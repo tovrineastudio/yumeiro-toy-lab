@@ -355,7 +355,7 @@ dialog select {
 }
 
 .grimoire-props-fg {
-  z-index: 6;
+  z-index: 3;
   pointer-events: none;
 }
 
@@ -4303,39 +4303,56 @@ select {
 .grimoire-hud {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 7px;
-  padding: 10px 14px 12px;
+  gap: 2px;
+  padding: 6px 16px 0;
 }
 
-/* Keep grimoire spread & controls strictly inside the open book parchment bounds */
+/* Keep grimoire spread & controls uncompressed inside the 960x540 stage */
 .grimoire-stage.has-fg-book-props .grimoire-hud {
-  padding: 76px 56px 14px;
-  gap: 4px;
+  padding: 6px 16px 0;
+  gap: 2px;
 }
 
 .grimoire-stage.has-fg-book-props .grimoire-desk {
-  padding: 0 2px;
-}
-
-html.has-ui-grimoire-book .grimoire-stage.has-fg-book-props .grimoire-spread {
-  padding: 24px 80px 58px 80px;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  padding: 0;
 }
 
 .grimoire-stage.has-fg-book-props .grimoire-portrait-frame {
-  height: 112px;
+  height: 158px;
 }
 
 .grimoire-stage.has-fg-book-props .grimoire-hero-sprite {
-  width: 104px;
-  height: 104px;
+  width: 142px;
+  height: 142px;
 }
 
 .grimoire-topbar {
+  position: relative;
+  z-index: 4;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+.grimoire-topbar .ritual-back-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.grimoire-topbar .ritual-title-banner {
+  padding: 3px 14px 4px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.grimoire-topbar .ritual-kicker,
+.grimoire-topbar .ritual-title-banner h2 {
+  white-space: nowrap;
+}
+
+.grimoire-topbar .ritual-title-banner h2 {
+  font-size: 16.5px;
 }
 
 .grimoire-top-tools {
@@ -4348,42 +4365,44 @@ html.has-ui-grimoire-book .grimoire-stage.has-fg-book-props .grimoire-spread {
 .grimoire-top-tools .hud-chip {
   padding: 3px 8px;
   font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .grimoire-goal-select select {
-  min-height: 31px;
+  min-height: 30px;
   padding: 2px 7px;
   font-size: 11.5px;
-  max-width: 128px;
+  max-width: 132px;
 }
 
 .grimoire-desk {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  padding: 0 22px;
+  padding: 0 18px;
 }
 
 .grimoire-bookmarks {
   display: flex;
   justify-content: center;
-  gap: 4px;
-  padding: 0 18px;
-  z-index: 2;
+  gap: 3px;
+  padding: 0 8px;
+  z-index: 3;
 }
 
 .bookmark-tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px 6px;
+  gap: 4px;
+  padding: 4px 9px 5px;
   border-radius: 10px 10px 0 0;
   border: 1.5px solid rgba(210, 165, 108, 0.72);
   border-bottom: 0;
   background: linear-gradient(180deg, #5d3a73, #3d2452);
   color: #f3e2d8;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .bookmark-tab .ico {
@@ -5507,14 +5526,31 @@ html.has-ui-title-arch .title-sub-actions .btn .ico {
 }
 
 html.has-ui-grimoire-book .grimoire-desk {
-  padding: 0 8px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  justify-items: center;
+}
+
+html.has-ui-grimoire-book .grimoire-bookmarks {
+  position: relative;
+  margin-bottom: -28px;
+  transform: translateY(3px);
+  z-index: 4;
 }
 
 html.has-ui-grimoire-book .grimoire-spread {
+  position: relative;
+  z-index: 1;
+  width: 874px;
+  height: 546px;
+  max-width: 100%;
+  max-height: none;
+  aspect-ratio: 1586 / 992;
+  margin: -6px auto -42px;
   border: 0;
   border-radius: 0;
-  padding: 26px 84px 58px 84px;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  padding: 56px 104px 108px 94px;
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
   background: var(--img-ui-grimoire-book) center / 100% 100% no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 14px 32px rgba(10, 4, 18, 0.65));
@@ -5532,13 +5568,13 @@ html.has-ui-grimoire-book .grimoire-spine {
 }
 
 html.has-ui-grimoire-book .sticker-art {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
 }
 
 html.has-ui-grimoire-book .grimoire-sticker.is-mat .sticker-art {
-  width: 44px !important;
-  height: 44px !important;
+  width: 46px !important;
+  height: 46px !important;
 }
 
 html.has-ui-portrait-frame .ws-portrait,
@@ -5800,13 +5836,13 @@ html.has-ui-gauge-frame .exp-power-sub {
 
 html.has-ui-bookmark-tab .bookmark-tab {
   border-style: solid;
-  border-width: 8px 14px 0;
+  border-width: 7px 10px 0;
   border-radius: 0;
-  padding: 1px 4px 5px;
+  padding: 1px 4px 4px;
   border-image-source: var(--img-ui-bookmark-tab);
   border-image-slice: 20 36 0 36 fill;
-  border-image-width: 9px 16px 0 16px;
-  border-image-outset: 4px 2px 0 2px;
+  border-image-width: 8px 12px 0 12px;
+  border-image-outset: 3px 1px 0 1px;
   border-image-repeat: stretch;
   background: none;
   color: #3d1d46;

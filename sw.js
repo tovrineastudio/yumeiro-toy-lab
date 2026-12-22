@@ -10,9 +10,9 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v3.4-1f1e9910-a830d0";
-const SHELL_HASH = "1f1e9910ae";
-const ART_HASH = "a830d0a595";
+const APP_VERSION = "v3.4-657820c8-b0aa22";
+const SHELL_HASH = "657820c8f9";
+const ART_HASH = "b0aa22785c";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -211,7 +211,7 @@ const ART_MANIFEST = {
   "./art/final/ui-fx-petal.webp": "331e48e1",
   "./art/final/ui-fx-sparkle.webp": "da03c4fc",
   "./art/final/ui-gauge-frame.webp": "98c0565f",
-  "./art/final/ui-grimoire-book.webp": "16d1f5e6",
+  "./art/final/ui-grimoire-book.webp": "3fa5fbd9",
   "./art/final/ui-hud-capsule.webp": "b4a9f1d7",
   "./art/final/ui-icon-awaken.webp": "ab67be35",
   "./art/final/ui-icon-bag.webp": "f7875e4f",
