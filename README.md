@@ -1,6 +1,7 @@
-# ゆめいろトイラボ（YUMEIRO TOY LAB）Ver.3.2
+# ゆめいろトイラボ（YUMEIRO TOY LAB）Ver.4.0
 
 ティティと魔法玩具の育成・研究・探索RPGです。  
+公式公開URL：https://tovrineastudio.github.io/yumeiro-toy-lab/  
 単一の静的Webコードベースで **通常ブラウザー版** と **PWA（Progressive Web App）版** の両方を提供し、GitHub Pages（サブディレクトリ構成を含む）でそのまま公開・継続更新できます。
 
 ---

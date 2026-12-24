@@ -195,8 +195,8 @@ await test('1. sync-pwa.mjs generates deterministic version and scans all 157 of
 
   const versionFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'pwa-version.json'), 'utf8'));
   assert.equal(versionFile.appId, 'yumeiro-toy-lab');
-  assert.equal(versionFile.releaseLine, 'v3.4');
-  assert.ok(versionFile.version.startsWith('v3.4-'), `Expected v3.4 version prefix, got ${versionFile.version}`);
+  assert.equal(versionFile.releaseLine, 'v4.0');
+  assert.ok(versionFile.version.startsWith('v4.0-'), `Expected v4.0 version prefix, got ${versionFile.version}`);
   assert.equal(versionFile.version, first.version);
 });
 
@@ -309,12 +309,12 @@ await test('4. Install mode & guidance matrix behaves properly across all platfo
 });
 
 await test('5. Simulated v1 -> v2 SW update on GitHub Pages subpath, offline play, and foreign cache isolation', async () => {
-  const scope = 'https://example.github.io/yumeiro-toy-lab/';
+  const scope = 'https://tovrineastudio.github.io/yumeiro-toy-lab/';
   const caches = createMockCacheStorage();
 
   // Foreign game cache on the exact same GitHub Pages domain
   const foreignCache = await caches.open('other-game-shell-v9');
-  await foreignCache.put('https://example.github.io/other-game/index.html', new Response('foreign-game'));
+  await foreignCache.put('https://tovrineastudio.github.io/other-game/index.html', new Response('foreign-game'));
 
   // Mock save data in localStorage (must remain completely untouched across SW updates)
   const freshState = game.fresh();
@@ -369,13 +369,13 @@ await test('5. Simulated v1 -> v2 SW update on GitHub Pages subpath, offline pla
   assert.equal(artRes.response.status, 200);
 
   // Verify sibling game on same domain is NOT intercepted by this game's SW
-  const siblingRes = await swV1.dispatchFetch(new Request('https://example.github.io/other-game/index.html'));
+  const siblingRes = await swV1.dispatchFetch(new Request('https://tovrineastudio.github.io/other-game/index.html'));
   assert.equal(siblingRes.responded, false, 'SW must ignore sibling games outside its scope');
 
   // Come back online and simulate v2 release (new shell hash + 1 changed image hash)
   isOnline = true;
   const v2SwSource = realSw
-    .replace(/const APP_VERSION = "[^"]+";/, 'const APP_VERSION = "v3.4-new22222-art222";')
+    .replace(/const APP_VERSION = "[^"]+";/, 'const APP_VERSION = "v4.0-new22222-art222";')
     .replace(/const SHELL_HASH = "[^"]+";/, 'const SHELL_HASH = "new2222222";')
     .replace(/"\.\/art\/final\/titi-icon\.webp": "[^"]+"/, '"./art/final/titi-icon.webp": "changed9"');
 

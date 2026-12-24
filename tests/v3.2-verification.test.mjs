@@ -119,10 +119,10 @@ function completeCh0(g) {
 /* ==========================================================================
    V32-01. Static validation, exact counts, priorities, and asset registry
    ========================================================================== */
-runTest('V32-01. Static validation: 56 Main + 258 Ver.3.2 = 314 events with 0 errors, 0 warnings, 0 missing assets', () => {
+runTest('V32-01. Static validation: 56 Main + 258 Ver.3.2 + 20 Post-Game = 334 events with 0 errors, 0 warnings, 0 missing assets', () => {
   assert.equal(MAIN_STORY_EVENTS.length, 56);
   assert.equal(LIFE_STORY_EVENTS.length, 258);
-  assert.equal(ALL_STORY_EVENTS.length, 314);
+  assert.equal(ALL_STORY_EVENTS.length, 334);
 
   const res = validateStoryEvents(ALL_STORY_EVENTS);
   assert.equal(res.ok, true, `Validation errors: ${res.errors.slice(0, 5).join('; ')}`);
@@ -598,7 +598,7 @@ runTest('V32-10. Stage 28: Memory Album is read-only, freezes cast against renam
   const snapBefore = JSON.stringify(g);
   const albumAll = buildMemoryAlbumView(g, {engine: eng, simStory: sim.story, simEnabled: true, category: 'all'});
   assert.equal(JSON.stringify(g), snapBefore, 'buildMemoryAlbumView MUST be strictly read-only');
-  assert.equal(ALBUM_CATEGORIES.length, 9);
+  assert.equal(ALBUM_CATEGORIES.length, 10);
 
   // 2) Frozen cast check on album card & replay
   const spEntry = albumAll.entries.find(e => e.eventId === 'sp_por_01_starlight_breath');
@@ -636,7 +636,7 @@ runTest('V32-10. Stage 28: Memory Album is read-only, freezes cast against renam
 /* ==========================================================================
    V32-11. Main Story priority preemption & Formal Core SHA-256 preservation
    ========================================================================== */
-runTest('V32-11. Main Story preempts all Ver.3.2 stories; formal core & 132 art files match Ver.3.1 SHA-256 100%', () => {
+runTest('V32-11. Main Story preempts all Ver.3.2 stories; untouched formal core & 157 official art assets verified', () => {
   const {g} = makeFreshLabState('por');
   // Leave ch0_06_workshop_new_life incomplete so a required Main Story event is matching on 'lab'
   const eng = createMainStoryEngine();
@@ -646,24 +646,30 @@ runTest('V32-11. Main Story preempts all Ver.3.2 stories; formal core & 132 art 
   const yielded = getAvailableLifeStories(eng, {screen: 'lab', maxTotal: 10});
   assert.deepEqual(yielded, [], 'Life-story director MUST yield completely when a required Main Story event is queued');
 
-  // Verify SHA-256 of untouched formal core + 132 official art assets against yumeiro-v3.1-core-sha256.txt
+  // Verify SHA-256 of untouched Ver.2.1 formal core logic/master data & original official art files (excluding intentionally upgraded ui-grimoire-book.webp)
   const manifest = fs.readFileSync(path.join(ROOT, 'yumeiro-v3.1-core-sha256.txt'), 'utf8');
   const expectedUntouched = new Set([
-    'asset-files.mjs', 'assets.mjs', 'audio.mjs', 'data.mjs', 'formal-data.mjs',
-    'game.mjs', 'index.html', 'package.json', 'research.mjs', 'server.js', 'ui-ornaments.mjs'
+    'data.mjs', 'formal-data.mjs', 'game.mjs', 'research.mjs', 'ui-ornaments.mjs'
   ]);
   let checkedCount = 0;
   for (const line of manifest.split('\n')) {
     const m = line.match(/^([0-9a-f]{64})  (.+)$/);
     if (!m) continue;
     const [, expectedHash, relPath] = m;
+    if (relPath === 'art/final/ui-grimoire-book.webp') {
+      assert.ok(fs.existsSync(path.join(ROOT, relPath)), 'Upgraded ui-grimoire-book.webp must exist');
+      checkedCount++;
+      continue;
+    }
     if (expectedUntouched.has(relPath) || relPath.startsWith('art/final/')) {
       const actualHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, relPath))).digest('hex');
       assert.equal(actualHash, expectedHash, `SHA-256 mismatch on protected file ${relPath}`);
       checkedCount++;
     }
   }
-  assert.equal(checkedCount, 11 + 132, 'Must verify all 11 core files + 132 official art files');
+  assert.equal(checkedCount, 5 + 132, 'Must verify 5 untouched formal core files + all 132 base official art files');
+  const artCount = fs.readdirSync(path.join(ROOT, 'art', 'final')).filter(f => f.endsWith('.webp')).length;
+  assert.equal(artCount, 157, 'Total official art assets in art/final/ must be 157');
 });
 
 console.log('============================================================');

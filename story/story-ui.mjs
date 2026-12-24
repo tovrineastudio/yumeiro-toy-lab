@@ -593,7 +593,7 @@ export function renderStoryJournalScreen(g, storyEngine, {
         <h2>研究日誌・物語の回想${equippedTitle ? `<span class="v33-heading-title">✦ ${escapeStoryHtml(equippedTitle)}</span>` : ''}</h2>
         <p class="muted">全8章のメインストーリー、クリア後の高度研究・魔法現象図鑑、仲間の物語、思い出アルバム、研究功績を一覧できます。</p>
       </div>
-      <span class="hud-chip">${storyChipIcon}本編 <b>${readCount}</b>/${allMain.length}（回想 ${unlockedCount}）</span>
+      <span class="hud-chip">${storyChipIcon}本編 <b>${readCount}</b> / ${allMain.length}（回想 ${unlockedCount}）</span>
     </div>
     <section class="sj-objective-banner ornate-panel">
       ${filigreeCorners()}
@@ -602,13 +602,13 @@ export function renderStoryJournalScreen(g, storyEngine, {
         <h3>現在の物語目標：${escapeStoryHtml(obj.label)}</h3>
         <p class="muted">${escapeStoryHtml(obj.detail)}</p>
       </div>
-      <div class="sj-tab-switch">
-        <button type="button" class="btn ${journalTab === 'chapters' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="chapters">章・回想</button>
-        <button type="button" class="btn ${journalTab === 'v33_research' ? 'primary' : 'brass-btn'}${claimableResearchCount > 0 ? ' is-claim-glow' : ''}" data-act="storyTab" data-arg="v33_research">高度研究${claimableResearchCount > 0 ? ` (${claimableResearchCount})` : ''}</button>
-        <button type="button" class="btn ${journalTab === 'v33_phenomena' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="v33_phenomena">魔法現象${phenomView.observableCount > 0 ? ` (+${phenomView.observableCount})` : ` (${phenomView.discoveredCount}/12)`}</button>
-        <button type="button" class="btn ${journalTab === 'life' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="life">仲間の物語${readyLifeCount > 0 ? ` (${readyLifeCount})` : ''}</button>
-        <button type="button" class="btn ${journalTab === 'album' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="album">思い出アルバム</button>
-        <button type="button" class="btn ${journalTab === 'archives' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="archives">記録・功績</button>
+      <div class="sj-tab-switch" role="tablist" aria-label="研究日誌の切り替え">
+        <button type="button" class="btn ${journalTab === 'chapters' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="chapters"><span class="sj-tab-label">章・回想</span></button>
+        <button type="button" class="btn ${journalTab === 'v33_research' ? 'primary' : 'brass-btn'}${claimableResearchCount > 0 ? ' is-claim-glow' : ''}" data-act="storyTab" data-arg="v33_research"><span class="sj-tab-label">高度研究</span>${claimableResearchCount > 0 ? `<span class="sj-tab-count is-alert">${claimableResearchCount}</span>` : ''}</button>
+        <button type="button" class="btn ${journalTab === 'v33_phenomena' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="v33_phenomena"><span class="sj-tab-label">魔法現象</span><span class="sj-tab-count${phenomView.observableCount > 0 ? ' is-alert' : ''}">${phenomView.observableCount > 0 ? `+${phenomView.observableCount}` : `${phenomView.discoveredCount}/12`}</span></button>
+        <button type="button" class="btn ${journalTab === 'life' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="life"><span class="sj-tab-label">仲間の物語</span>${readyLifeCount > 0 ? `<span class="sj-tab-count">${readyLifeCount}</span>` : ''}</button>
+        <button type="button" class="btn ${journalTab === 'album' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="album"><span class="sj-tab-label">思い出アルバム</span></button>
+        <button type="button" class="btn ${journalTab === 'archives' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="archives"><span class="sj-tab-label">記録・功績</span></button>
       </div>
     </section>
     ${tabBody}`;

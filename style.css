@@ -7381,7 +7381,13 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 
 .sj-tab-switch {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns:
+    minmax(0, 0.84fr)
+    minmax(0, 0.98fr)
+    minmax(0, 1.18fr)
+    minmax(0, 1.12fr)
+    minmax(0, 1.04fr)
+    minmax(0, 0.84fr);
   gap: 6px;
   width: 100%;
   flex-shrink: 0;
@@ -7443,14 +7449,15 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-chapter-btn small {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #dfd0e4;
 }
 
 .sj-status {
-  padding: 1px 7px;
+  padding: 1.5px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -7492,6 +7499,12 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
   border-bottom: 1px solid rgba(236, 200, 139, 0.22);
 }
 
+.sj-detail-head small {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e2d1e6;
+}
+
 .sj-detail-head h3 {
   font-size: 15.5px;
   color: var(--gold-bright);
@@ -7516,7 +7529,7 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-event-card.is-locked {
-  opacity: 0.56;
+  opacity: 0.64;
 }
 
 .sj-event-meta {
@@ -7536,10 +7549,19 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
   font-weight: 700;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
 .sj-event-meta h4 {
   font-size: 13.5px;
+}
+
+.sj-event-meta small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #dfd0e4;
 }
 
 .sj-replay-btn {
@@ -7550,7 +7572,7 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 
 .sj-lock-label {
   font-size: 11.5px;
-  color: var(--muted);
+  color: #d6c4de;
 }
 
 .sj-archive-grid {
@@ -7706,18 +7728,73 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
   font-size: 11px;
 }
 
-/* Story Journal 6-tab layout (clean single row at 960x540) */
+/* Story Journal 6-tab layout (untruncated labels + clear counts on PC & 667x375 landscape) */
 .sj-tab-switch .btn {
   width: 100%;
   min-width: 0;
-  min-height: 33px;
-  padding: 5px 6px;
-  font-size: 11.5px;
+  min-height: 34px;
+  height: 34px;
+  padding: 3px 5px;
+  gap: 4px;
+  font-size: 12px;
   line-height: 1.2;
   justify-content: center;
+  align-items: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+}
+
+html.has-ui-btn-gold .sj-tab-switch .btn.primary:not(.jewel-cta),
+html.has-ui-btn-violet .sj-tab-switch .btn.brass-btn:not(.jewel-cta) {
+  height: 34px;
+  min-height: 34px;
+  border-width: 0 10px;
+  padding: 2px 3px;
+  border-image-outset: 5px 3px;
+}
+
+html.has-ui-btn-gold .sj-tab-switch .btn.primary:not(.jewel-cta) {
+  border-image-width: 0 18px;
+}
+
+html.has-ui-btn-violet .sj-tab-switch .btn.brass-btn:not(.jewel-cta) {
+  border-image-width: 12px 18px;
+}
+
+.sj-tab-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.sj-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  background: rgba(24, 12, 38, 0.56);
+  border: 1px solid rgba(236, 200, 139, 0.52);
+  color: #ffeec7;
+  text-shadow: none;
+}
+
+.sj-tab-switch .btn.primary .sj-tab-count {
+  background: rgba(68, 28, 56, 0.22);
+  border-color: rgba(88, 38, 66, 0.45);
+  color: #3a142d;
+}
+
+.sj-tab-count.is-alert {
+  background: linear-gradient(180deg, #ffe59e, #eab24d);
+  border-color: rgba(114, 62, 12, 0.6);
+  color: #3f2005;
 }
 
 /* Life Stories Tab */
@@ -7800,8 +7877,8 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-life-cat {
-  font-size: 10.5px;
-  color: var(--gold);
+  font-size: 11px;
+  color: var(--gold-bright);
   font-weight: 700;
 }
 
@@ -7813,8 +7890,9 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-life-meta small {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e0d1e5;
 }
 
 .sj-lore-grid {
@@ -7902,8 +7980,8 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-album-chip span {
-  font-size: 10.5px;
-  color: var(--gold);
+  font-size: 11px;
+  color: var(--gold-bright);
   font-variant-numeric: tabular-nums;
 }
 
@@ -7924,7 +8002,8 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 
 .sj-album-timeline-note {
   font-size: 12px;
-  color: var(--muted);
+  line-height: 1.45;
+  color: #e5d5e8;
   padding: 2px 4px;
   display: flex;
   align-items: center;
@@ -7971,10 +8050,10 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
   position: absolute;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.8px;
+  font-size: 11px;
   font-weight: 700;
-  background: rgba(24, 14, 38, 0.86);
-  border: 1px solid rgba(236, 200, 139, 0.48);
+  background: rgba(24, 14, 38, 0.88);
+  border: 1px solid rgba(236, 200, 139, 0.52);
 }
 
 .sj-album-cat-tag {
@@ -8003,8 +8082,8 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-album-body p {
-  font-size: 11.8px;
-  line-height: 1.48;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--ink);
 }
 
@@ -8021,9 +8100,9 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
   gap: 4px;
   padding: 2px 7px 2px 3px;
   border-radius: 999px;
-  background: rgba(45, 28, 66, 0.85);
-  border: 1px solid rgba(236, 200, 139, 0.32);
-  font-size: 10.5px;
+  background: rgba(45, 28, 66, 0.88);
+  border: 1px solid rgba(236, 200, 139, 0.36);
+  font-size: 11px;
 }
 
 .sj-album-part img {
@@ -8041,8 +8120,8 @@ html.has-ui-fx-sparkle .sparkle.s5 { width: 28px; height: 28px; }
 }
 
 .sj-album-readonly {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 11.5px;
+  color: #dfd0e4;
 }
 
 .sj-album-empty {
@@ -8659,7 +8738,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-summary-strip .muted {
-  color: #e8d6e6;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: #efe0ee;
 }
 
 .v33-summary-metrics {
@@ -8721,9 +8802,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-field-code {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
-  color: #6b435c;
+  color: #5b334e;
 }
 
 .v33-field-tab.is-selected .v33-field-code {
@@ -8731,19 +8812,20 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-field-name {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.24;
   text-align: center;
 }
 
 .v33-field-prog {
-  font-size: 10.5px;
-  color: #5d3e4f;
+  font-size: 11px;
+  font-weight: 600;
+  color: #523446;
 }
 
 .v33-field-tab.is-selected .v33-field-prog {
-  color: #f4e6f5;
+  color: #f6e9f7;
 }
 
 .v33-research-split {
@@ -8780,8 +8862,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 
 .v33-task-card small,
 .v33-task-card .muted {
-  font-size: 11px;
-  color: #5e4050;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #523545;
 }
 
 .v33-task-card.is-selected {
@@ -8804,12 +8887,12 @@ html.is-smartphone-pwa .fs-recommend-note {
   justify-content: space-between;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .v33-task-id {
   font-weight: 700;
-  color: #6f4931;
+  color: #654029;
 }
 
 .v33-task-bar {
@@ -8829,7 +8912,7 @@ html.is-smartphone-pwa .fs-recommend-note {
   display: inline-block;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -8838,7 +8921,7 @@ html.is-smartphone-pwa .fs-recommend-note {
 .v33-status-tag.is-claimable { background: #fde3ae; color: #7a4504; }
 .v33-status-tag.is-active { background: #e9dcf7; color: #4d2573; }
 .v33-status-tag.is-available { background: #efe6d7; color: #4e3628; }
-.v33-status-tag.is-locked { background: #e5ded7; color: #5b5049; }
+.v33-status-tag.is-locked { background: #e5ded7; color: #524740; }
 
 .v33-task-detail {
   padding: 13px 15px;
@@ -8853,6 +8936,12 @@ html.is-smartphone-pwa .fs-recommend-note {
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
+}
+
+.v33-detail-head small {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #e8d6ea;
 }
 
 .v33-detail-head h3 {
@@ -8891,7 +8980,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-method-box .muted {
-  color: #624354;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #553848;
 }
 
 .v33-prereq-note {
@@ -9032,7 +9123,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-free-head .muted {
-  color: #e6d4e5;
+  font-size: 11.5px;
+  line-height: 1.44;
+  color: #ede0ee;
 }
 
 .v33-free-grid {
@@ -9049,18 +9142,20 @@ html.is-smartphone-pwa .fs-recommend-note {
   color: #371e30;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   font-size: 12px;
-  line-height: 1.42;
+  line-height: 1.44;
 }
 
 .v33-free-card strong {
   color: #4b2459;
 }
 
+.v33-free-card small,
 .v33-free-card .muted {
-  color: #5f4252;
-  font-size: 11px;
+  color: #523645;
+  font-size: 11.5px;
+  line-height: 1.42;
 }
 
 /* Magic Phenomena Encyclopedia */
@@ -9170,14 +9265,14 @@ html.is-smartphone-pwa .fs-recommend-note {
   left: 4px;
   bottom: 4px;
   z-index: 3;
-  padding: 1px 6px;
+  padding: 1.5px 6px;
   border-radius: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
   color: #fff6e6;
-  background: rgba(28, 15, 44, 0.84);
-  border: 1px solid rgba(236, 200, 139, 0.35);
+  background: rgba(28, 15, 44, 0.88);
+  border: 1px solid rgba(236, 200, 139, 0.42);
 }
 
 .v33-phenom-live-dot {
@@ -9185,9 +9280,9 @@ html.is-smartphone-pwa .fs-recommend-note {
   right: 4px;
   top: 4px;
   z-index: 3;
-  padding: 1px 6px;
+  padding: 1.5px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
   color: #3f2205;
@@ -9196,14 +9291,15 @@ html.is-smartphone-pwa .fs-recommend-note {
 }
 
 .v33-phenom-card strong {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #361c2e;
-  line-height: 1.28;
+  line-height: 1.3;
 }
 
 .v33-phenom-card small {
-  font-size: 10.8px;
-  color: #5f4251;
+  font-size: 11.2px;
+  line-height: 1.34;
+  color: #513545;
 }
 
 .v33-phenom-detail {
@@ -9257,10 +9353,10 @@ html.is-smartphone-pwa .fs-recommend-note {
   text-shadow: 0 1px 6px rgba(14, 6, 26, 0.9);
 }
 
-.v33-phenom-hero-cap span { font-size: 11px; color: #f6dfba; }
+.v33-phenom-hero-cap span { font-size: 11.5px; color: #f8e3c0; }
 .v33-phenom-hero-cap h3 { margin: 1px 0 0; font-size: 15.5px; color: #fff8ec; }
 
-/* All 12 Magic Phenomena fxTone Visual Themes (11 unique tone keys) */
+/* All 12 Magic Phenomena fxTone Visual Themes (12 unique tone keys) */
 .v33-phenom-thumb.tone-starlight {
   background: radial-gradient(circle at 55% 32%, #76529a, #2d1b49 74%);
   box-shadow: inset 0 0 16px rgba(255, 224, 148, 0.48);
@@ -9294,22 +9390,48 @@ html.is-smartphone-pwa .fs-recommend-note {
               linear-gradient(180deg, rgba(48, 22, 74, 0.12), rgba(24, 12, 40, 0.86));
 }
 
+/* Workshop Crystal Halo (lab_crystal_glow): warm rose-amethyst & champagne-gold lantern crystal aura */
+.v33-phenom-thumb.tone-crystal-lab {
+  background: radial-gradient(circle at 50% 42%, #9a5a8c, #3b1c48 76%);
+  box-shadow: inset 0 0 20px rgba(255, 218, 168, 0.58);
+}
+.v33-phenom-thumb.tone-crystal-lab::after {
+  background: radial-gradient(circle at 50% 44%, rgba(255, 238, 192, 0.56) 0%, rgba(245, 176, 224, 0.34) 36%, transparent 66%),
+              radial-gradient(circle at 50% 44%, transparent 28%, rgba(255, 218, 146, 0.52) 34%, transparent 42%);
+}
+.v33-phenom-hero.tone-crystal-lab::before {
+  opacity: 0.46;
+  background: url('./art/final/ui-fx-crystal.webp') no-repeat right 18px top 10px / 54px 54px;
+  mix-blend-mode: screen;
+  filter: hue-rotate(62deg) saturate(1.22) brightness(1.12);
+}
+.v33-phenom-hero.tone-crystal-lab .v33-phenom-hero-fx {
+  background: radial-gradient(circle at 74% 32%, rgba(255, 228, 164, 0.48), transparent 44%),
+              radial-gradient(circle at 46% 42%, transparent 18%, rgba(246, 178, 228, 0.36) 28%, transparent 38%),
+              linear-gradient(135deg, rgba(255, 216, 152, 0.2), transparent 50%, rgba(226, 148, 218, 0.24)),
+              linear-gradient(180deg, rgba(56, 22, 62, 0.12), rgba(30, 12, 42, 0.86));
+}
+
+/* Cavern Crystal Resonance (crystal_resonance): cool sapphire-cyan & glacial-aquamarine prismatic beams */
 .v33-phenom-thumb.tone-crystal {
-  background: radial-gradient(circle at 46% 38%, #3c7ea6, #1b284d 76%);
-  box-shadow: inset 0 0 18px rgba(154, 234, 255, 0.54);
+  background: radial-gradient(circle at 44% 36%, #247fa8, #10244a 76%);
+  box-shadow: inset 0 0 20px rgba(126, 238, 255, 0.6);
 }
 .v33-phenom-thumb.tone-crystal::after {
-  background: linear-gradient(125deg, rgba(164, 242, 255, 0.42) 0%, transparent 45%, rgba(220, 184, 255, 0.34) 100%);
+  background: linear-gradient(122deg, rgba(132, 246, 255, 0.48) 0%, transparent 40%, rgba(112, 198, 255, 0.36) 72%, rgba(190, 252, 255, 0.32) 100%),
+              repeating-linear-gradient(62deg, rgba(174, 248, 255, 0.16) 0 2px, transparent 2px 13px);
 }
 .v33-phenom-hero.tone-crystal::before {
-  opacity: 0.42;
-  background: url('./art/final/ui-fx-crystal.webp') no-repeat right 14px top 8px / 58px 58px;
+  opacity: 0.48;
+  background: url('./art/final/ui-fx-crystal.webp') no-repeat right 12px top 6px / 62px 62px;
   mix-blend-mode: screen;
+  filter: hue-rotate(-34deg) saturate(1.28) brightness(1.08);
 }
 .v33-phenom-hero.tone-crystal .v33-phenom-hero-fx {
-  background: radial-gradient(circle at 76% 28%, rgba(152, 238, 255, 0.46), transparent 48%),
-              linear-gradient(128deg, rgba(140, 230, 255, 0.24), transparent 45%, rgba(212, 176, 255, 0.24)),
-              linear-gradient(180deg, rgba(18, 34, 64, 0.1), rgba(16, 14, 38, 0.86));
+  background: radial-gradient(circle at 78% 26%, rgba(124, 242, 255, 0.5), transparent 46%),
+              linear-gradient(126deg, rgba(96, 228, 255, 0.28), transparent 42%, rgba(134, 186, 255, 0.24)),
+              repeating-linear-gradient(58deg, rgba(176, 248, 255, 0.12) 0 2px, transparent 2px 18px),
+              linear-gradient(180deg, rgba(12, 36, 68, 0.12), rgba(10, 16, 40, 0.87));
 }
 
 .v33-phenom-thumb.tone-mist {
@@ -9451,7 +9573,7 @@ html.is-smartphone-pwa .fs-recommend-note {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .v33-phenom-tags span {
@@ -9476,7 +9598,7 @@ html.is-smartphone-pwa .fs-recommend-note {
   line-height: 1.48;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .v33-study-note strong,
@@ -9494,7 +9616,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 .v33-first-obs-box .muted,
 .v33-comp-box .muted,
 .v33-hint-box .muted {
-  color: #604252;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #523645;
 }
 
 .v33-study-note p,
@@ -9590,9 +9714,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 
 .v33-goal-cat {
   display: inline-block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: #6b3c8f;
+  color: #65358a;
 }
 
 .v33-goal-card strong {
@@ -9603,8 +9727,9 @@ html.is-smartphone-pwa .fs-recommend-note {
 
 .v33-goal-card small,
 .v33-goal-card .muted {
-  color: #5e4151;
-  font-size: 11px;
+  color: #513545;
+  font-size: 11.5px;
+  line-height: 1.42;
 }
 
 .v33-goal-right {
@@ -9618,7 +9743,7 @@ html.is-smartphone-pwa .fs-recommend-note {
 .v33-goal-prog {
   font-size: 11.5px;
   font-weight: 700;
-  color: #61412f;
+  color: #5d3d2b;
 }
 
 .v33-col-grid {
@@ -9635,19 +9760,20 @@ html.is-smartphone-pwa .fs-recommend-note {
   color: #371e30;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
-.v33-col-item span { font-size: 11.5px; color: #5c3f34; font-weight: 600; }
+.v33-col-item span { font-size: 11.5px; color: #56392e; font-weight: 600; }
 .v33-col-item b { font-size: 14.5px; color: #3d1f44; }
-.v33-col-item small { font-size: 10.8px; color: #614554; }
+.v33-col-item small { font-size: 11.4px; line-height: 1.38; color: #523746; }
 
 .v33-unbounded-note {
   margin: 0;
-  font-size: 11.5px;
-  color: #e6d4e4;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #efe1ee;
   padding-top: 7px;
-  border-top: 1px dashed rgba(236, 200, 139, 0.36);
+  border-top: 1px dashed rgba(236, 200, 139, 0.38);
 }
 
 .v33-ach-head-note {
@@ -9688,10 +9814,10 @@ html.is-smartphone-pwa .fs-recommend-note {
   align-items: center;
 }
 
-.v33-ach-num { font-size: 11px; font-weight: 700; color: #ecc88b; }
+.v33-ach-num { font-size: 11.5px; font-weight: 700; color: #ecc88b; }
 .v33-ach-card h4 { margin: 0; font-size: 13.5px; color: #fff3d1; }
-.v33-ach-name { font-size: 11.5px; font-weight: 700; color: #f2c9e5; }
-.v33-ach-card p { margin: 0; font-size: 11.5px; line-height: 1.48; color: #f3e4ef; flex: 1; }
+.v33-ach-name { font-size: 12px; font-weight: 700; color: #f4cde8; }
+.v33-ach-card p { margin: 0; font-size: 11.8px; line-height: 1.5; color: #f6e8f2; flex: 1; }
 
 .v33-ms-list {
   display: flex;
@@ -9732,8 +9858,9 @@ html.is-smartphone-pwa .fs-recommend-note {
   flex-shrink: 0;
 }
 
-.v33-ms-card h4 { margin: 1px 0 3px; font-size: 14px; color: var(--gold-bright); }
-.v33-ms-card p { margin: 0; font-size: 12px; color: #f4e6f1; }
+.v33-ms-card small { font-size: 11.5px; color: #e8d6ea; }
+.v33-ms-card h4 { margin: 2px 0 3px; font-size: 14px; color: var(--gold-bright); }
+.v33-ms-card p { margin: 0; font-size: 12px; line-height: 1.48; color: #f6e8f2; }
 
 /* Item 71: Optional story list filter & pagination */
 .v33-life-filter-row {

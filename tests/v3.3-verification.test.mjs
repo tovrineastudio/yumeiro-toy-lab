@@ -282,13 +282,16 @@ for (const simEnabled of [false, true]) {
     assert.ok(distinctSkills.length >= 3, `Expected >= 3 distinct skills in common party, got ${distinctSkills.join(',')}`);
 
     // Visit all 6 regions in morning (phase 0), plus 3 comparison visits in evening (phase 2)
+    // Include real formal expedition skill usages (Ver.3.3.1+ strict A01 requirement)
     for (let areaId = 0; areaId < 6; areaId++) {
+      const usedSkill = distinctSkills[areaId % distinctSkills.length];
       const res = recordObservation(g, {
         dedupeKey: `exp_morning_${areaId}`,
         kind: 'returnLab',
         areaId,
         phase: 0,
         petUids: partyUids,
+        usedSkills: [usedSkill],
         summary: `再生後の${areas[areaId].name}を朝に観察した。`
       }, {simEnabled});
       assert.equal(res.recorded, true);
@@ -299,6 +302,7 @@ for (const simEnabled of [false, true]) {
         areaId,
         phase: 0,
         petUids: partyUids,
+        usedSkills: [usedSkill],
         summary: '重複観察'
       }, {simEnabled});
       assert.equal(dup.recorded, false);
@@ -313,6 +317,7 @@ for (const simEnabled of [false, true]) {
         areaId,
         phase: 2,
         petUids: partyUids,
+        usedSkills: [distinctSkills[areaId % distinctSkills.length], distinctSkills[(areaId + 1) % distinctSkills.length]],
         summary: `夜の${areas[areaId].name}を比較観察した。`
       }, {simEnabled});
       assert.equal(res.recorded, true);
@@ -401,6 +406,7 @@ for (const simEnabled of [false, true]) {
 
     // Run through all 20 post-game story events in sequence through Arc 6 finale!
     for (const ev of POSTGAME_STORY_EVENTS) {
+      if (g.story.completed.includes(ev.id)) continue; // already completed via chainNext
       const reqsOk = (ev.requires || []).every(id => g.story.completed.includes(id));
       const condOk = !ev.conditions || evaluateCondition(ev.conditions, {
         g,
@@ -416,6 +422,10 @@ for (const simEnabled of [false, true]) {
       completeStoryEvent(engine, ev.id);
     }
 
+    assert.ok(
+      POSTGAME_STORY_EVENTS.every(ev => g.story.completed.includes(ev.id)),
+      'All 20 post-game story events must complete'
+    );
     assert.ok(g.story.completed.includes('pg_06_02_dreams_yet_to_be_born'), 'Final post-game event must complete');
     assert.ok(g.story.v33.achievements.ach_01_new_researcher, 'ach_01 must be earned');
     assert.ok(g.story.v33.achievements.ach_14_symbiosis_researcher, 'ach_14 (all 18 tasks) must be earned');
@@ -664,8 +674,9 @@ test('8. Carryover Fix YTL-019: Never substitutes later same-species pet (uid > 
 
   // Verify pg_05_01_first_page branches to common fallback instead of using $starter!
   const engine = makeStoryEngine(g, {simStory: misleadingSim, simEnabled: true});
-  // Satisfy pg_05_01 prerequisites
-  g.story.completed.push('pg_04_03_time_together');
+  // Satisfy pg_05_01 prerequisites (requires pg_01_03_small_question & M01 completed)
+  g.story.completed.push('pg_01_03_small_question');
+  g.story.v33.tasks.M01 = {completed: true, completedAtDay: 10};
   assert.equal(engine.startEvent('pg_05_01_first_page'), true);
   let sawFallback = false;
   let sawSecondPor = false;

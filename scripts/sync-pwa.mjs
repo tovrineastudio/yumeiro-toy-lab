@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
 const APP_ID = 'yumeiro-toy-lab';
-const RELEASE_LINE = 'v3.4';
+const RELEASE_LINE = 'v4.0';
 
 const SW_PATH = path.join(ROOT, 'sw.js');
 const VERSION_PATH = path.join(ROOT, 'pwa-version.json');

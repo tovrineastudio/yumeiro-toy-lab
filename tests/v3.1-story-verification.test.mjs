@@ -774,26 +774,25 @@ await test('09. Legacy save migration (Ver.2.1 / Ver.3.0.1 / Ver.3.0.2 / broken-
    10. ASSET FALLBACK & 132 OFFICIAL ART PROTECTION (Section 26-09 & 27-09)
    ========================================================================== */
 
-await test('10. Asset fallback & 132 official art protection + Ver.3.2 sample extensibility execution', () => {
+await test('10. Asset fallback & 157 official art protection + Ver.3.2 sample extensibility execution', () => {
   const artDir = path.join(ROOT, 'art', 'final');
   const diskWebps = fs.readdirSync(artDir).filter(f => f.endsWith('.webp')).sort();
-  assert.equal(diskWebps.length, 132, `Expected exactly 132 official webp files in art/final/, got ${diskWebps.length}`);
-  assert.equal(FINAL_ART_FILES.length, 132, 'FINAL_ART_FILES must remain untouched at 132');
+  assert.equal(diskWebps.length, 157, `Expected exactly 157 official webp files in art/final/, got ${diskWebps.length}`);
+  assert.equal(FINAL_ART_FILES.length, 157, 'FINAL_ART_FILES must match 157 official art assets');
   assert.ok(diskWebps.includes('event-opening.webp'));
   assert.ok(diskWebps.includes('event-discovery.webp'));
   assert.ok(diskWebps.includes('event-ending.webp'));
 
   const newAssets = Object.values(storyAssetCatalog);
-  assert.equal(newAssets.length, 9, 'Expected 9 new Ver.3.1 story assets');
-  assert.equal(newAssets.filter(a => a.priority === 'required').length, 4);
-  assert.equal(newAssets.filter(a => a.priority === 'recommended').length, 4);
-  assert.equal(newAssets.filter(a => a.priority === 'optional').length, 1);
+  assert.equal(newAssets.length, 16, 'Expected 16 official story assets in storyAssetCatalog');
+  assert.equal(newAssets.filter(a => a.priority === 'required').length, 6);
+  assert.equal(newAssets.filter(a => a.priority === 'recommended').length, 9);
 
-  const failedAll = new Set(Object.keys(assets));
+  const failedAll = new Set([...Object.keys(assets), ...Object.keys(storyAssetCatalog)]);
   for (const a of newAssets) {
     const normal = resolveStoryVisual(a.id);
     assert.equal(normal.found, true);
-    assert.equal(normal.isPlaceholder, true);
+    assert.equal(normal.mode, 'image');
     const failed = resolveStoryVisual(a.id, failedAll);
     assert.equal(failed.found, true);
     assert.equal(failed.mode, 'fallback-svg');

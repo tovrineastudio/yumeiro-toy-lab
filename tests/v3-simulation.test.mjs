@@ -178,7 +178,7 @@ await runTest('T01', 'Ver.2.1 master data & 132 official assets untouched', () =
   assert.equal(totalEdges, 53, '53 exploration edges');
   assert.equal(missions.length, 12, '12 missions');
   assert.equal(contests.length, 3, '3 contests');
-  assert.equal(installed.length, 132, '132 installed official assets');
+  assert.equal(installed.length, 157, '157 installed official assets');
 
   for (const spId of Object.keys(species)) {
     const base = getSpeciesBaseline(spId);
@@ -188,7 +188,7 @@ await runTest('T01', 'Ver.2.1 master data & 132 official assets untouched', () =
     const loco = getSpeciesLocomotion(spId);
     assert.ok(['walk', 'hop', 'float', 'fly', 'swim_edge'].includes(loco.mode), `valid loco for ${spId}`);
   }
-  return '32 species, 6 areas, 44 nodes, 53 edges, 132 assets verified';
+  return '32 species, 6 areas, 44 nodes, 53 edges, 157 assets verified';
 });
 
 // ============================================================================

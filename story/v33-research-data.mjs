@@ -554,7 +554,7 @@ const PHENOMENON_META_OVERRIDES = Object.freeze({
   },
   lab_crystal_glow: {
     visualBg: 'scene-lab',
-    fxTone: 'crystal',
+    fxTone: 'crystal-lab',
     hint: '星屑工房で覚醒や進化、あるいは発光・魔法操作の力を持つ仲間が集まると淡い光輪が灯ることがあります。',
     studyNote: '結晶と魔法鍵の力が穏やかに釣り合い、小さな光輪として工房に留まる現象。'
   },

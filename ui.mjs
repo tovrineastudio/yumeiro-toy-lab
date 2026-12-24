@@ -541,7 +541,7 @@ function title(){
      '</div>'+
     '</div>'+
    '</div>'+
-   '<footer class="title-credit" aria-label="制作クレジット">© 2026 Tovrinea Studio</footer>'+
+   '<footer class="title-credit" aria-label="制作クレジット">Ver.4.0 · © 2026 Tovrinea Studio</footer>'+
   '</div>'+
  '</main>';
 }
@@ -1785,7 +1785,7 @@ function ensureDebugDrawer(){
   el=document.createElement('aside');
   el.id='sim-debug';
   el.className='sim-debug-drawer';
-  el.innerHTML='<div class="sim-debug-bar"><strong>Ver.3.0.2 Sim Debug</strong><div class="sim-debug-btns"><button type="button" data-simdbg="pause">一時停止/再開</button><button type="button" data-simdbg="step">+1秒</button><button type="button" data-simdbg="seed">Seed=42</button><button type="button" data-simdbg="phenom">現象発生</button><button type="button" data-simdbg="close">閉じる</button></div></div><pre class="sim-debug-pre"></pre>';
+  el.innerHTML='<div class="sim-debug-bar"><strong>Ver.4.0 Sim Debug</strong><div class="sim-debug-btns"><button type="button" data-simdbg="pause">一時停止/再開</button><button type="button" data-simdbg="step">+1秒</button><button type="button" data-simdbg="seed">Seed=42</button><button type="button" data-simdbg="phenom">現象発生</button><button type="button" data-simdbg="close">閉じる</button></div></div><pre class="sim-debug-pre"></pre>';
   el.addEventListener('click',e=>{
    const cmd=e.target.closest('[data-simdbg]')?.dataset.simdbg;
    if(!cmd)return;
@@ -1819,7 +1819,7 @@ function settingsDialog(){
     ?'オフライン対応完了（公式画像 '+pwaState.artCached+' / '+pwaState.artTotal+'）'
     :'オフライン素材を準備中（'+pwaState.artCached+' / '+pwaState.artTotal+'）')
    :'オンライン接続中';
- const pwaVersionText=pwaState.version?'（'+escape(pwaState.version)+'）':'';
+ const pwaVersionText=pwaState.version?'（Ver.4.0 / '+escape(pwaState.version)+'）':'（Ver.4.0）';
  const pwaActions=[
   !(pwaState.installed||pwaState.installMode==='installed')
    ?'<button type="button" class="btn plain" data-pwa-act="install">アプリとしてインストール</button>'
@@ -1840,7 +1840,7 @@ function settingsDialog(){
  '<div class="row sim-setting-selects"><label>環境演出'+select('envIntensity',[['low','ひかえめ'],['normal','標準'],['high','華やか']],settings.envIntensity,'環境演出の強度')+'</label><label>粒子量'+select('particleDensity',[['low','少なめ'],['normal','標準'],['high','多め']],settings.particleDensity,'パーティクル量')+'</label></div>'+
  '<label class="row"><input type="checkbox" id="debugPanel" '+(settings.debugPanel?'checked':'')+'>開発用シミュレーション監視パネルを表示</label>'+
  '<div class="divider"></div><p class="muted">進行はこの端末に自動保存されます。ブラウザー版とアプリ版の間でセーブを移す際は書き出し・読み込みをご利用ください。</p><div class="row">'+button('セーブを書き出す','export','','plain',!g)+button('セーブを読み込む','import','','plain')+(storageGet(game.LEGACY_BACKUP)?button('旧v1セーブを書き出す','exportLegacy',1):'')+(storageGet(game.VERSION2_BACKUP)?button('移行前のVer.2.0を書き出す','exportLegacy',2):'')+'</div>'+
- '<div class="divider"></div><p class="settings-credit"><span>制作：Tovrinea Studio</span><span class="settings-credit-copy">© 2026 Tovrinea Studio</span></p>';
+ '<div class="divider"></div><p class="settings-credit"><span>ゆめいろトイラボ Ver.4.0 ／ 制作：Tovrinea Studio</span><span class="settings-credit-copy">© 2026 Tovrinea Studio</span></p>';
  popup('設定',body);
 }
 function newGame(){
@@ -2242,7 +2242,7 @@ const actions={
    announce(r.won?'入賞しました':'審査結果',game.contests[index].name+' ／ '+r.score+' 点（最高 '+r.best+' 点）'+(r.prize?'。初回合格報酬を獲得しました。':''),r.won?'goal':'care');
   }
  },
- export(){if(g){sim.flushSave();downloadSave(JSON.stringify({backupVersion:4,state:g,settings},null,2),'yumeiro-toy-lab-save-v3.4.json');}},
+ export(){if(g){sim.flushSave();downloadSave(JSON.stringify({backupVersion:4,state:g,settings},null,2),'yumeiro-toy-lab-save-v4.0.json');}},
  exportLegacy(version){const old=storageGet(version==='2'?game.VERSION2_BACKUP:game.LEGACY_BACKUP);if(old)downloadSave(old,'yumeiro-toy-lab-legacy-'+version+'.json');},
  import(){imports.value='';imports.click();},
  importConfirm(){
