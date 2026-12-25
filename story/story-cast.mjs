@@ -1,5 +1,21 @@
 import {areas,species,toys,phases} from '../data.mjs';
 import * as game from '../game.mjs';
+import {
+  getLang,
+  isEn,
+  displayPetName,
+  locSpeciesName,
+  locSkill,
+  locAttr,
+  locToyName,
+  locArea,
+  locAreaName,
+  locPhase,
+  locObjectName,
+  locEmotion,
+  locSocialLabel,
+  locPhenomenon
+} from '../i18n/index.mjs';
 
 /* ==========================================================================
    STORY CAST RESOLVER, TEMPLATE INTERPOLATOR & ENDING MONTAGE BUILDER
@@ -61,6 +77,7 @@ function summarizePet(p, g) {
     uid: p.uid,
     id: p.id,
     name: p.name || sp.name,
+    customName: p.customName === true,
     speciesName: sp.name,
     originalSpeciesId: evolved ? p.history[0] : p.id,
     originalSpeciesName: evolved ? (species[p.history[0]]?.name ?? sp.name) : sp.name,
@@ -812,8 +829,162 @@ export function buildHistoricalReplayCast(g, ev, {simStory = null, simEnabled = 
   };
 }
 
+const COMMON_ACTOR_EN = Object.freeze({
+  '仲間たち': 'Companions',
+  '仲間': 'Companion',
+  'はじめの仲間': 'First Companion',
+  '探索能力': 'Exploration Ability',
+  'トイメル': 'Toymel',
+  '星屑工房の窓辺': 'Stardust Workshop Window'
+});
+
+function localizeActor(actor, lang) {
+  if (!actor || typeof actor !== 'object') return actor;
+  if (lang !== 'en') return actor;
+  const isFallback = Boolean(actor.isCommonFallback);
+  const name = isFallback
+    ? (COMMON_ACTOR_EN[actor.name] || actor.name || 'Companions')
+    : displayPetName({id: actor.id, name: actor.name, customName: actor.customName}, 'en');
+  const speciesName = actor.id && species[actor.id]
+    ? locSpeciesName(actor.id, 'en')
+    : (COMMON_ACTOR_EN[actor.speciesName] || actor.speciesName || 'Toymel');
+  const originalSpeciesName = actor.originalSpeciesId && species[actor.originalSpeciesId]
+    ? locSpeciesName(actor.originalSpeciesId, 'en')
+    : (COMMON_ACTOR_EN[actor.originalSpeciesName] || actor.originalSpeciesName || speciesName);
+  const skill = actor.skill
+    ? (COMMON_ACTOR_EN[actor.skill] || locSkill(actor.skill, 'en'))
+    : actor.skill;
+  const attr = actor.attr ? locAttr(actor.attr, 'en') : actor.attr;
+  const moodLabel = actor.moodLabel ? locEmotion(actor.moodLabel, 'en') : actor.moodLabel;
+  const favoriteObjName = actor.favoriteObjName
+    ? (COMMON_ACTOR_EN[actor.favoriteObjName] || locObjectName(actor.favoriteObjName, 'en'))
+    : actor.favoriteObjName;
+  return {
+    ...actor,
+    name,
+    speciesName,
+    originalSpeciesName,
+    skill,
+    attr,
+    moodLabel,
+    favoriteObjName
+  };
+}
+
+function localizePairObj(pair, lang) {
+  if (!pair || typeof pair !== 'object') return pair;
+  if (lang !== 'en') return pair;
+  return {
+    ...pair,
+    petA: localizeActor(pair.petA, 'en'),
+    petB: localizeActor(pair.petB, 'en'),
+    label: pair.label === '仲良しの仲間' ? 'Close Friends' : locSocialLabel(pair.label, 'en')
+  };
+}
+
+export function localizeCastForLang(cast, lang = getLang()) {
+  if (!cast || typeof cast !== 'object') return cast;
+  if (lang !== 'en') return cast;
+
+  const party = Array.isArray(cast.party) ? cast.party.map(p => localizeActor(p, 'en')) : cast.party;
+  const partyNames = Array.isArray(party) && party.length
+    ? party.map(p => p.name).join(' and ')
+    : (COMMON_ACTOR_EN[cast.partyNames] || (cast.partyNames ? cast.partyNames.split('と').map(n => displayPetName(n, 'en')).join(' and ') : 'Companions'));
+
+  const areaObj = cast.area && Number.isInteger(cast.area.id)
+    ? (() => {
+        const la = locArea(cast.area.id, 'en');
+        return {
+          ...cast.area,
+          name: la?.name || cast.area.name,
+          goal: la?.goal || cast.area.goal,
+          aff: locAttr(cast.area.aff, 'en')
+        };
+      })()
+    : cast.area;
+
+  const starterToy = cast.starterToy
+    ? {
+        ...cast.starterToy,
+        name: cast.starterToy.id && toys[cast.starterToy.id]
+          ? locToyName(cast.starterToy.id, 'en')
+          : (cast.starterToy.name === 'ぬいぐるみ' ? 'Plush Toy' : cast.starterToy.name)
+      }
+    : cast.starterToy;
+
+  const wild = cast.wild
+    ? {
+        ...cast.wild,
+        name: cast.wild.id && species[cast.wild.id] ? locSpeciesName(cast.wild.id, 'en') : cast.wild.name,
+        skill: cast.wild.skill ? locSkill(cast.wild.skill, 'en') : cast.wild.skill
+      }
+    : cast.wild;
+
+  const activePhenomenon = cast.activePhenomenon
+    ? {
+        ...cast.activePhenomenon,
+        name: cast.activePhenomenon.id
+          ? (locPhenomenon({id: cast.activePhenomenon.id, name: cast.activePhenomenon.name}, 'en')?.name || cast.activePhenomenon.name)
+          : cast.activePhenomenon.name
+      }
+    : cast.activePhenomenon;
+
+  let emergent = cast.emergent;
+  if (emergent && typeof emergent === 'object') {
+    const enFields = emergent.en || null;
+    if (enFields) {
+      emergent = {
+        ...emergent,
+        ...enFields
+      };
+    } else {
+      const pName = Number.isInteger(emergent.areaId)
+        ? locAreaName(emergent.areaId, 'en')
+        : (emergent.placeName === '星屑工房' ? 'Stardust Workshop' : emergent.placeName);
+      const phName = emergent.phenomenonId
+        ? (locPhenomenon({id: emergent.phenomenonId, name: emergent.phenomenonName}, 'en')?.name || emergent.phenomenonName)
+        : (emergent.phenomenonName === '夢の共鳴' ? 'Dream Resonance' : emergent.phenomenonName);
+      const actors = Array.isArray(emergent.participants) && emergent.participants.length
+        ? emergent.participants.map(p => displayPetName({id: p.id, name: p.name}, 'en')).join(' and ')
+        : (COMMON_ACTOR_EN[emergent.actorNames] || 'Companions');
+      emergent = {
+        ...emergent,
+        placeName: pName || 'Stardust Workshop',
+        phenomenonName: phName || 'Dream Resonance',
+        actorNames: actors,
+        leadLine: `In the unfolding days of the workshop and Yumelia, a memorable moment took shape beside ${actors}.`,
+        causeLine: 'Everyday moments in the workshop and out on the trail gently linked together to bring this about.',
+        toneLine: 'Living each day freely is what weaves the truest stories.',
+        summary: phName
+          ? `The magical phenomenon “${phName}” was observed in ${pName || 'Stardust Workshop'}.`
+          : `An unforgettable moment unfolded in ${pName || 'Stardust Workshop'}.`
+      };
+    }
+  }
+
+  return {
+    ...cast,
+    starter: localizeActor(cast.starter, 'en'),
+    starterToy,
+    leader: localizeActor(cast.leader, 'en'),
+    helper: localizeActor(cast.helper, 'en'),
+    companion: localizeActor(cast.companion, 'en'),
+    focus: localizeActor(cast.focus, 'en'),
+    pair: localizePairObj(cast.pair, 'en'),
+    friendPair: localizePairObj(cast.friendPair, 'en'),
+    emergent,
+    party,
+    partyNames,
+    wild,
+    activePhenomenon,
+    area: areaObj,
+    phaseName: locPhase(cast.phaseName, 'en')
+  };
+}
+
 export function interpolateText(template, cast) {
   if (typeof template !== 'string') return '';
+  const en = isEn();
   return template.replace(/\{\{([a-zA-Z0-9_.]+)\}\}/g, (_, path) => {
     const parts = path.split('.');
     let cur = cast;
@@ -826,9 +997,9 @@ export function interpolateText(template, cast) {
       }
     }
     if (cur === undefined || cur === null || cur === '') {
-      if (path.includes('name')) return '仲間';
-      if (path.includes('skill')) return '能力';
-      if (path.includes('area')) return '夢の世界';
+      if (path.includes('name')) return en ? 'Companion' : '仲間';
+      if (path.includes('skill')) return en ? 'Ability' : '能力';
+      if (path.includes('area')) return en ? 'Yumelia' : '夢の世界';
       return '';
     }
     return String(cur);
@@ -1173,5 +1344,99 @@ export function buildEndingMemoryMontage(g, simStory = null, simEnabled = false,
     doneCount: restoredCount,
     simModeUsed: Boolean(simEnabled),
     cards: cards.slice(0, 6)
+  };
+}
+
+export function localizeEndingMontage(montage, lang = getLang()) {
+  if (!montage || lang !== 'en') return montage;
+  const titleMap = {
+    mem_first_awakening: 'The Very First Awakening',
+    mem_forest_and_regions: 'The Journey That Linked Dream Paths',
+    mem_fusion: 'Two Dreams Interwoven',
+    mem_evolution: 'The Joy of Growing and Changing',
+    mem_friendship: 'Bonds Grown in the Workshop',
+    mem_phenomenon: 'A Phenomenon Answering the World',
+    mem_final_party: 'Companions Who Opened the Final Gate'
+  };
+  const translateCaption = (card) => {
+    const cap = String(card.caption || '');
+    if (!/[\u3040-\u30ff\u4e00-\u9faf]/.test(cap)) return cap;
+    switch (card.id) {
+      case 'mem_first_awakening': {
+        const mEvo = cap.match(/最初に目を覚ました(.+?)（(.+?)から(.+?)へ成長）/);
+        if (mEvo) {
+          return `${displayPetName(mEvo[1], 'en')}—the first to awaken in Stardust Workshop, growing from ${displayPetName(mEvo[2], 'en')} into ${displayPetName(mEvo[3], 'en')}. That gentle spark began every page of our research.`;
+        }
+        const mInit = cap.match(/最初に目を覚ました(.+?)（(.+?)）/);
+        if (mInit) {
+          return `${displayPetName(mInit[1], 'en')} (${displayPetName(mInit[2], 'en')}), the first to awaken on the Stardust Workshop workbench. That small blink of life started the entire journey.`;
+        }
+        return 'On the Stardust Workshop workbench, the very first sleeping toy softly opened its eyes—the quiet spark that began every journey.';
+      }
+      case 'mem_forest_and_regions': {
+        if ((montage.doneCount ?? 6) >= 6 || cap.includes('六つの地域')) {
+          return 'From Konpeito Forest to Moonbunny Garden and Forgotten Dreamland—research and restoration across all six regions now flow as one living cycle.';
+        }
+        return `Alongside your companions, you explored Yumelia and carefully restored the flow of dreams across ${montage.doneCount ?? 0} regions.`;
+      }
+      case 'mem_fusion': {
+        const m = cap.match(/新しい仲間・(.+?)（(.+?)）/);
+        if (m) {
+          return `Distinct dreams harmonized, welcoming a brand-new companion—${displayPetName(m[1], 'en')} (${displayPetName(m[2], 'en')})—to the workshop, showing how diversity creates fresh possibilities.`;
+        }
+        return 'Distinct dreams harmonized in the workshop, welcoming a brand-new life born of diversity.';
+      }
+      case 'mem_evolution': {
+        const m1 = cap.match(/^(.+?)だった(.+?)は、一緒の旅と研究を重ねて(.+?)へと成長した/);
+        if (m1) {
+          return `${displayPetName(m1[2], 'en')}, once a ${displayPetName(m1[1], 'en')}, grew into ${displayPetName(m1[3], 'en')} through shared travels and research. Change was never loss—only a step toward tomorrow.`;
+        }
+        const m2 = cap.match(/^(.+?)は一緒の旅と研究を重ねて(.+?)へと成長した/);
+        if (m2) {
+          return `${displayPetName(m2[1], 'en')} grew into ${displayPetName(m2[2], 'en')} through shared travels and research. Change was never loss—only a step toward tomorrow.`;
+        }
+        return 'Through shared journeys and research, a companion blossomed into a new form—proving that change is a step into the future.';
+      }
+      case 'mem_friendship': {
+        const m = cap.match(/^(.+?)と(.+?)は、日々の暮らしや探索を通じて「(.+?)」になった/);
+        if (m) {
+          return `Through everyday life and shared expeditions, ${displayPetName(m[1], 'en')} and ${displayPetName(m[2], 'en')} became “${locSocialLabel(m[3], 'en')}.” Living hearts weave bonds all on their own.`;
+        }
+        return 'Through everyday moments and journeys together, companions wove genuine friendships all on their own.';
+      }
+      case 'mem_phenomenon': {
+        const m = cap.match(/「(.+?)」/);
+        const phenName = m ? m[1] : null;
+        if (phenName) {
+          const found = Object.entries(PHENOMENON_NAME_BY_ID).find(([, v]) => v === phenName);
+          const enPhen = found ? (locPhenomenon({id: found[0], name: phenName}, 'en')?.name || phenName) : phenName;
+          return `The magical phenomenon “${enPhen}” unfolded before us—like a quiet reply from a truly living world.`;
+        }
+        return 'Companions and environment resonated into a rare magical phenomenon—a quiet reply from a living world.';
+      }
+      case 'mem_final_party': {
+        const m = cap.match(/^(.+?)と一緒に夢の大ぜんまいへ手を伸ばした日。(\d+)体の仲間たちと過ごした(\d+)日間の記録/);
+        if (m) {
+          const names = m[1].split('、').map(n => displayPetName(n, 'en')).join(', ');
+          return `The day we reached for the Grand Dream Mainspring alongside ${names}. These ${m[3]} days shared with ${m[2]} companions will keep unfolding in Stardust Workshop.`;
+        }
+        const mSimple = cap.match(/^(.+?)と一緒に夢の大ぜんまいへ手を伸ばした日/);
+        if (mSimple && mSimple[1] !== '仲間たち') {
+          const names = mSimple[1].split('、').map(n => displayPetName(n, 'en')).join(', ');
+          return `The day we reached for the Grand Dream Mainspring alongside ${names}. The chronicle begun in Stardust Workshop continues onward.`;
+        }
+        return 'The day we reached for the Grand Dream Mainspring alongside our companions. The chronicle begun in Stardust Workshop continues onward.';
+      }
+      default:
+        return cap;
+    }
+  };
+  return {
+    ...montage,
+    cards: (montage.cards || []).map(c => ({
+      ...c,
+      title: titleMap[c.id] || c.title,
+      caption: translateCaption(c)
+    }))
   };
 }

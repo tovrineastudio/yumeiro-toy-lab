@@ -9,6 +9,7 @@
    ========================================================================== */
 
 import { isIosDevice, isStandaloneWebApp } from './display.mjs';
+import { t } from './i18n/index.mjs';
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const MIN_CHECK_GAP_MS = 45 * 1000;
@@ -28,30 +29,13 @@ export function getInstallMode({
 export function getInstallGuideContent(mode = 'ios') {
   if (mode === 'ios') {
     return {
-      title: 'ホーム画面に追加（iPhone / iPad）',
-      html:
-        '<div class="pwa-guide-body">' +
-        '<p>Safariからホーム画面に追加すると、アドレスバーなしのアプリとしてすぐに起動できます。</p>' +
-        '<ol class="pwa-guide-steps">' +
-        '<li>画面下部（または上部）の<strong>「共有」ボタン</strong>（四角から上向き矢印）をタップします。</li>' +
-        '<li>メニューを下にスクロールし、<strong>「ホーム画面に追加」</strong>を選びます。</li>' +
-        '<li>右上の<strong>「追加」</strong>をタップすると、ホーム画面にアイコンが作成されます。</li>' +
-        '</ol>' +
-        '<p class="pwa-guide-note"><strong>セーブデータの引き継ぎについて：</strong>iPhone/iPadではSafariとホーム画面アプリで保存領域が分かれる場合があります。アプリへ移行する際は、設定画面の<strong>「セーブを書き出す」→「セーブを読み込む」</strong>をご利用ください。</p>' +
-        '</div>',
+      title: t('pwa.iosTitle'),
+      html: t('pwa.iosBody'),
     };
   }
   return {
-    title: 'アプリとしてインストール',
-    html:
-      '<div class="pwa-guide-body">' +
-      '<p>お使いのブラウザーではアプリ内ボタンからの直接インストールに対応していないか、すでにインストール可能です。</p>' +
-      '<ul class="pwa-guide-steps">' +
-      '<li><strong>Chrome / Edge（PC・Android）：</strong>アドレスバー右端のインストールアイコン、またはブラウザーメニューの「アプリをインストール」「ホーム画面に追加」から追加できます。</li>' +
-      '<li><strong>iPhone / iPad：</strong>Safariで開き、「共有」→「ホーム画面に追加」を選んでください。</li>' +
-      '<li>インストールせずに、このままブラウザー上でもすべての機能をお楽しみいただけます。</li>' +
-      '</ul>' +
-      '</div>',
+    title: t('pwa.otherTitle'),
+    html: t('pwa.otherBody'),
   };
 }
 
@@ -166,7 +150,7 @@ export function initPwaController({
 
   async function checkForUpdates({ manual = false } = {}) {
     if (!state.online) {
-      if (manual) onNotice('オフラインのため更新を確認できません。オンライン時に自動で再確認します。');
+      if (manual) onNotice(t('pwa.checkOffline'));
       return { status: 'offline' };
     }
     const now = Date.now();
@@ -183,22 +167,22 @@ export function initPwaController({
         await registration.update();
         if (registration.waiting) {
           markWaitingWorker(registration.waiting);
-          if (manual) onNotice('新しいバージョンが見つかりました。「今すぐ更新」から反映できます。');
+          if (manual) onNotice(t('pwa.updateFound'));
           return { status: 'update-ready' };
         }
         if (registration.installing) {
           bindInstallingWorker(registration.installing);
-          if (manual) onNotice('新しいバージョンをバックグラウンドで準備中です…');
+          if (manual) onNotice(t('pwa.downloading'));
           return { status: 'downloading' };
         }
       }
       if (manual) {
-        onNotice('現在お使いのバージョンは最新です。');
+        onNotice(t('pwa.upToDate'));
       }
       return { status: 'up-to-date' };
     } catch {
       if (manual) {
-        onNotice('更新の確認に失敗しました。時間をおいて再度お試しください。');
+        onNotice(t('pwa.checkError'));
       }
       return { status: 'error' };
     } finally {
@@ -266,7 +250,7 @@ export function initPwaController({
           state.installed = true;
           state.installMode = 'installed';
           emit();
-          onNotice('アプリのインストールを開始しました。');
+          onNotice(t('pwa.installStarted'));
           return { outcome: 'accepted' };
         }
         emit();
@@ -291,13 +275,13 @@ export function initPwaController({
       state.installed = true;
       state.installMode = 'installed';
       emit();
-      onNotice('「ゆめいろトイラボ」をアプリとしてインストールしました。');
+      onNotice(t('pwa.installedNotice'));
     });
 
     window.addEventListener('online', () => {
       state.online = true;
       emit();
-      onNotice('オンラインに復帰しました。更新を確認しています…');
+      onNotice(t('pwa.backOnline'));
       checkForUpdates({ manual: false });
       setTimeout(triggerArtWarmup, 2000);
     });
@@ -305,7 +289,7 @@ export function initPwaController({
     window.addEventListener('offline', () => {
       state.online = false;
       emit();
-      onNotice('オフライン状態です。キャッシュ済みデータでそのままプレイできます。');
+      onNotice(t('pwa.wentOffline'));
     });
 
     document.addEventListener('visibilitychange', () => {

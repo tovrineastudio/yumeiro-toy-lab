@@ -10,6 +10,124 @@
 import { species } from '../data.mjs';
 import { ECOLOGY_BOUNDS, SIM_LIMITS } from './simulation-config.mjs';
 import { SeededRandom, hashString } from './simulation-clock.mjs';
+import {
+  isEn,
+  locAreaName,
+  locSpeciesName,
+  locAttr,
+  locSkill,
+  displayPetName
+} from '../i18n/index.mjs';
+import { SIM_EN } from '../i18n/sim-en.mjs';
+
+const REGION_META_EN = {
+  0: {
+    signatureLabel: 'Sugarflower Bloom',
+    atmosphere: {
+      day: 'A sun-dappled forest drifting with sweet pollen',
+      evening: 'A sunset woodland where sugarflowers gleam softly',
+      night: 'A quiet grove dusted in falling starlight'
+    }
+  },
+  1: {
+    signatureLabel: 'Rainbow Clarity',
+    atmosphere: {
+      day: 'A skyway of cotton clouds and prismatic breezes',
+      evening: 'A quiet sea of rose clouds stirred by soft feathers',
+      night: 'A cloud sea drifting with nebula-like motes of light'
+    }
+  },
+  2: {
+    signatureLabel: 'Crystal Resonance',
+    atmosphere: {
+      day: 'A quiet cavern pulsing with clear blue crystal light',
+      evening: 'A crystalline grotto bathed in violet reflections',
+      night: 'Singing crystal pillars echoing softly in the dark'
+    }
+  },
+  3: {
+    signatureLabel: 'Shell Harmony',
+    atmosphere: {
+      day: 'Pearly shallows sparkling under bright sunlight',
+      evening: 'A coral-tinted lakeshore shimmering with evening ripples',
+      night: 'A moonlit lake where luminous bubbles rise to song'
+    }
+  },
+  4: {
+    signatureLabel: 'Moonbloom Radiance',
+    atmosphere: {
+      day: 'A hush of closed buds slumbering in pale light',
+      evening: 'A twilight garden where silver buds begin to unfurl',
+      night: 'A silver garden aglow with Moonblooms in full flower'
+    }
+  },
+  5: {
+    signatureLabel: 'Dream Illumination',
+    atmosphere: {
+      day: 'A nostalgic plaza drifting with quiet echoes of joy',
+      evening: 'A twilight park where vintage lamps flicker back to life',
+      night: 'A star-garlanded carousel turning gently through the night'
+    }
+  }
+};
+
+const REACTION_TEXT_EN = {
+  forest_glow: { label: 'Sun-Dappled Sugarlight', text: 'Shaded sugarflowers unfurled in response to the gentle glow, releasing golden pollen.' },
+  forest_sniff: { label: 'Sweet Pollen Trail', text: 'Following the sweet scent of konpeito, the party uncovered a hidden bed of blossoms.' },
+  forest_sing: { label: 'Gentle Woodland Melody', text: 'Drawn by the soft melody, wild Toymel peeked shyly out from beneath the boughs.' },
+  forest_fly: { label: 'Canopy Star-Mote Glide', text: 'Gliding through the high branches shook loose a shower of drifting starlight.' },
+  forest_strength: { label: 'Clearing the Blossom Patch', text: 'Gently moving fallen twigs let fresh light reach the tiny sugarflower buds below.' },
+  forest_magic: { label: 'Nectar Yumel Ripple', text: 'Softly gathering the sweet ambient Yumel calmed and brightened the forest air.' },
+  forest_swim: { label: 'Morning-Dew Brook', text: 'Ripples across the sugar-dew stream sent a cool, refreshing breeze through the grove.' },
+  forest_divine: { label: 'Whispers of Old Rings', text: 'Quietly read the gentle dreams resting inside the ancient tree rings.' },
+  clouds_fly: { label: 'Updraft Cloud Play', text: 'Riding a warm updraft parted the mist and called forth a soft rainbow arc.' },
+  clouds_glow: { label: 'Cloud-Prism Shimmer', text: 'Gentle light refracted through cloud droplets, painting the skyway in seven colors.' },
+  clouds_sing: { label: 'Sky-Wind Harmony', text: 'A clear song drifted across the clouds, answered by soft wingbeats in the distance.' },
+  clouds_divine: { label: 'Cloud-Drift Divination', text: 'Sensed the distant currents of dreams shifting in the drifting cloud patterns.' },
+  clouds_magic: { label: 'Cloud-Spiral Weave', text: 'Wove drifting cloud motes with gentle Yumel, tinting the path with rainbow light.' },
+  clouds_sniff: { label: 'Vanilla Mist Trail', text: 'Followed a sweet, vanilla-like breeze to a lush pocket of cloud mist.' },
+  clouds_swim: { label: 'Dew-Cloud Swell', text: 'Playful mist droplets thickened the shimmer of the rainbow halo.' },
+  clouds_strength: { label: 'Springy Cloud-Path', text: 'Bounced the fluffy cloudbanks into a cozy, easy path for the whole party.' },
+  cavern_glow: { label: 'Prism Pillar Reflection', text: 'Warm light bounced from crystal to crystal, filling the cavern with a blue sea of stars.' },
+  cavern_magic: { label: 'Gem-Vein Tuning', text: 'Harmonized the Yumel frequencies of the crystal pillars into a clear, ringing chord.' },
+  cavern_strength: { label: 'Crystal Chime Alignment', text: 'Carefully steadying a large crystal shard sent a pure bell-like chime echoing through the cave.' },
+  cavern_sing: { label: 'Subterranean Echo', text: 'A song echoed among the crystal arches, catching the curiosity of hidden crystal Toymel.' },
+  cavern_divine: { label: 'Crystal Memory Reading', text: 'Gently read old fragments of dreams sleeping inside the clear crystal facets.' },
+  cavern_sniff: { label: 'Mineral-Dew Scent', text: 'Traced the crisp mineral scent to a pure, glowing vein of crystals.' },
+  cavern_swim: { label: 'Cavern Spring Shimmer', text: 'Soft ripples in the underground pool set the crystal reflections dancing.' },
+  cavern_fly: { label: 'Stalactite Corridor Glide', text: 'Weaved lightly among the ceiling crystals, stirring loose motes of blue light.' },
+  lake_swim: { label: 'Pearl-Bubble Swim', text: 'Glided smoothly through the sparkling soda water, trailing ribbons of pearly bubbles.' },
+  lake_sing: { label: 'Singing Shell Duet', text: 'Lakeside shells answered the melody, sending musical bubbles popping to the surface.' },
+  lake_magic: { label: 'Soda-Bubble Light Rings', text: 'Infused the rising bubbles with soft Yumel until the water glowed like stained glass.' },
+  lake_glow: { label: 'Starlight Beneath the Ripples', text: 'Pearl shells on the lakebed gleamed softly, brightening the clear shallows.' },
+  lake_divine: { label: 'Water-Mirror Dreams', text: 'Read gentle memories shimmering across the calm surface of the lake.' },
+  lake_fly: { label: 'Skimming the Fizz', text: 'Skimmed lightly above the waves, kicking up a glittering spray of soda mist.' },
+  lake_sniff: { label: 'Crisp Soda Spring', text: 'Followed the bright, effervescent scent to a fresh bubbling spring.' },
+  lake_strength: { label: 'Coral Cove Arrangement', text: 'Gently shifted smooth stones to shape a sheltered cove where bubbles swirl softly.' },
+  moon_divine: { label: 'Moonbloom Awakening Note', text: 'Listening gently to the dreams inside the buds coaxed silver petals open.' },
+  moon_glow: { label: 'Silver-Moon Dewlight', text: 'Soft radiance swept across the garden, making every dewdrop shine silver.' },
+  moon_sing: { label: 'Moonlit Lullaby Harmony', text: 'A hush of lullaby wrapped the garden, reassuring shy Moonbloom companions.' },
+  moon_sniff: { label: 'Night-Fragrant Moondew', text: 'Followed the faint silver fragrance to a cluster of buds ready to bloom.' },
+  moon_magic: { label: 'Moonshadow Dew Weave', text: 'Guided moonlit Yumel across the petals, tracing a soft halo above the garden.' },
+  moon_fly: { label: 'Silver Pollen Breeze', text: 'Drifted silently above the flowerbeds, scattering shimmering silver pollen.' },
+  moon_swim: { label: 'Moon-Spring Ripples', text: 'Rippled the garden spring so clear moonlight shimmered across the flowers.' },
+  moon_strength: { label: 'Garden Lantern Reset', text: 'Gently righted a leaning stone lantern, restoring calm along the garden path.' },
+  park_magic: { label: 'Vintage Lamp Rekindling', text: 'Warm Yumel flowed through the slumbering carousel circuits, flickering antique bulbs awake.' },
+  park_divine: { label: 'Echoes of Forgotten Joy', text: 'Followed nostalgic echoes of laughter, stirring the park’s dream cycle back to life.' },
+  park_strength: { label: 'Clockwork Gear Nudge', text: 'A gentle turn of a stalled mainspring sent a comforting rhythmic hum across the plaza.' },
+  park_sing: { label: 'Parade Melody Encore', text: 'Old music boxes and garlands answered the cheerful parade tune in unison.' },
+  park_glow: { label: 'Star-Arch Illumination', text: 'The plaza’s star garlands caught the glow, sending faint stardust into the night sky.' },
+  park_fly: { label: 'Ferris-Wheel Glide', text: 'Circled lightly around the grand arches and gondolas, waking sleepy star-lamps.' },
+  park_sniff: { label: 'Sweet Stall Memories', text: 'Caught a nostalgic trace of spun sugar and star-candies lingering in the plaza.' },
+  park_swim: { label: 'Stardust Fountain Ripples', text: 'Stirred clear ripples in the quiet fountain basin, filling the square with reflections.' },
+  syn_forest_bloom: { label: 'Sugarflower & Starlight Resonance', text: 'Sweet fragrance and gentle light intertwined, making the forest sugarflowers shimmer all at once!' },
+  syn_clouds_prism: { label: 'Cloud-Sea Prism Bridge', text: 'Soaring wings and warm radiance crossed paths, arching a vivid rainbow across the cloud sea!' },
+  syn_cavern_choir: { label: 'Crystal Pillar Prism Choir', text: 'Light and Yumel tuning resonated together until every crystal pillar sang in shimmering harmony!' },
+  syn_lake_aria: { label: 'Mermaid Lake Bubble Waltz', text: 'Graceful swimming and clear song blended, lifting chimes of luminous bubbles across the lake!' },
+  syn_moon_bloom: { label: 'Moonbloom Full-Flower Resonance', text: 'Dream Divination and soft light met, unfurling silver Moonblooms across the entire garden!' },
+  syn_park_parade: { label: 'Dream Park Stardust Parade', text: 'Arcane lamps and cheerful song echoed together as stardust swirled around the carousel!' },
+  syn_park_clockwork: { label: 'Clockwork Light Revival', text: 'A sturdy turn of the gears and warm Yumel brought the vintage rides gently back to motion!' }
+};
 
 const clampEco = (v) => Math.round(Math.min(ECOLOGY_BOUNDS.max, Math.max(ECOLOGY_BOUNDS.min, Number(v) || 0)) * 10) / 10;
 
@@ -353,24 +471,29 @@ export function evaluatePartyRegionInteractions(areaId, partyPets, ecologyState,
     };
   });
 
-  const actorNames = activeMembers.map((m) => m.name).join('と');
+  const actorNames = activeMembers.map((m) => (isEn() ? displayPetName(m.pet, 'en') : m.name)).join(isEn() ? ' & ' : 'と');
   const skillsUsed = [...new Set(activeMembers.map((m) => m.skill))];
+  const enReaction = REACTION_TEXT_EN[selected.id];
+  const displayLabel = isEn() ? (enReaction?.label || selected.label) : selected.label;
+  const displayText = isEn()
+    ? `${actorNames} resonated with ${skillsUsed.map((sk) => locSkill(sk, 'en')).join(' × ')} — ${enReaction?.text || selected.text}`
+    : `${actorNames}の${skillsUsed.join('×')}が響き、${selected.text}`;
 
   return {
     reactionId: selected.id,
-    label: selected.label,
+    label: displayLabel,
     isSynergy,
     isPrimary: isSynergy || Boolean(selected.primary),
     isFirstObservation,
     areaId,
-    areaName: prof.name,
+    areaName: isEn() ? locAreaName(areaId, 'en') : prof.name,
     initiatorUid: activeMembers[0]?.uid ?? null,
     activeUids: activeMembers.map((m) => m.uid),
     participants,
     skills: skillsUsed,
     phenomenonId: selected.phenomenonId || null,
     appliedDeltas,
-    text: `${actorNames}の${skillsUsed.join('×')}が響き、${selected.text}`,
+    text: displayText,
     shortExtra: selected.label,
   };
 }
@@ -455,6 +578,36 @@ export function describeRegionEcology(ecologyState, phase = 0) {
   const prof = REGION_PROFILES[ecologyState.id];
   if (!prof) return null;
   const pKey = phase === 2 ? 'night' : phase === 1 ? 'evening' : 'day';
+  if (isEn()) {
+    const meta = REGION_META_EN[ecologyState.id];
+    const es = SIM_EN.ecologyStatus;
+    const energyLabel =
+      ecologyState.dreamEnergy >= 80 ? es.dreamHigh
+      : ecologyState.dreamEnergy >= 60 ? es.dreamMid
+      : ecologyState.dreamEnergy >= 42 ? es.dreamLow
+      : es.dreamRest;
+    const wildLabel =
+      ecologyState.wildlifeActivity >= 75 ? es.wildHigh
+      : ecologyState.wildlifeActivity >= 50 ? es.wildMid
+      : es.wildLow;
+    const resourceLabel =
+      ecologyState.resourceVitality >= 75 ? es.resHigh
+      : ecologyState.resourceVitality >= 52 ? es.resMid
+      : es.resLow;
+    return {
+      areaName: locAreaName(ecologyState.id, 'en'),
+      atmosphere: meta?.atmosphere?.[pKey] || prof.atmosphere[pKey],
+      signatureLabel: meta?.signatureLabel || prof.signatureLabel,
+      signatureValue: Math.round(ecologyState.signature),
+      energyLabel,
+      wildLabel,
+      resourceLabel,
+      dreamEnergy: Math.round(ecologyState.dreamEnergy),
+      magicActivity: Math.round(ecologyState.magicActivity),
+      restored: ecologyState.restored,
+      observedSkillCount: Array.isArray(ecologyState.observedSkillInteractions) ? ecologyState.observedSkillInteractions.length : 0,
+    };
+  }
   const energyLabel =
     ecologyState.dreamEnergy >= 80 ? '豊かに巡っている'
     : ecologyState.dreamEnergy >= 60 ? '穏やかに満ちている'
@@ -649,7 +802,20 @@ export class WildlifeController {
     const responder = sameAttrPet || singerPet || list[0] || null;
 
     let text = '';
-    if (sameAttrPet) {
+    if (isEn()) {
+      const wName = locSpeciesName(w.speciesId, 'en');
+      const wAttr = locAttr(w.attr, 'en');
+      const wSkill = locSkill(w.skill, 'en');
+      if (sameAttrPet) {
+        text = `A wild ${wName} greeted ${displayPetName(sameAttrPet, 'en')} happily, sensing a kindred ${wAttr} aura!`;
+      } else if (singerPet) {
+        text = `Reassured by ${displayPetName(singerPet, 'en')}’s gentle song, the wild ${wName} showed a tiny shimmer of ${wSkill}!`;
+      } else if (responder) {
+        text = `The wild ${wName} exchanged a quiet glance with ${displayPetName(responder, 'en')} and shared a soft spark of ${wSkill}.`;
+      } else {
+        text = `The wild ${wName} noticed you and swayed gently as if offering a warm smile.`;
+      }
+    } else if (sameAttrPet) {
       text = `野生の${w.name}が、同じ${w.attr}の気配を持つ${sameAttrPet.name}へ嬉しそうに挨拶を返した！`;
     } else if (singerPet) {
       text = `${singerPet.name}のやさしい歌声に安心して、野生の${w.name}がそばで${w.skill}の小さな光を見せてくれた！`;
@@ -662,7 +828,9 @@ export class WildlifeController {
     return {
       wild: w,
       text,
-      actionLabel: WILD_ACTION_TEXT[w.action] || '穏やかに過ごしている',
+      actionLabel: isEn()
+        ? (SIM_EN.wildActions[w.action] || 'Spending a peaceful moment')
+        : (WILD_ACTION_TEXT[w.action] || '穏やかに過ごしている'),
       sameAttr: Boolean(sameAttrPet),
       responderUid: responder?.uid ?? null,
     };

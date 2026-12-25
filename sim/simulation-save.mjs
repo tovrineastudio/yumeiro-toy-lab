@@ -44,6 +44,16 @@ import { SocialGraph, deriveRelationLabel } from './agent-social.mjs';
 import { createInitialEcology, sanitizeEcology, describeRegionEcology } from './region-ecology.mjs';
 import { LAB_OBJECT_NAMES } from './environment-objects.mjs';
 import { ACTION_LABELS } from './agent-ai.mjs';
+import {
+  isEn,
+  displayPetName,
+  locPersonalitySummary,
+  locObjectName,
+  locSimAction,
+  locSocialLabel,
+  locAttr,
+  locSkill
+} from '../i18n/index.mjs';
 
 export function createEmptyRotationState() {
   return {
@@ -432,20 +442,37 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
 
   const petsByUid = new Map((g.pets || []).map((p) => [p.uid, p]));
   const graph = socialGraph || new SocialGraph(g.sim.social || {});
-  const summary = derivePersonalitySummary(rec.personality, pet.id);
-  const favorites = deriveFavorites(rec.experience, LAB_OBJECT_NAMES, ACTION_LABELS);
-  const relations = graph.getRelationsFor(pet.uid, petsByUid).slice(0, 4).map((r) => ({
-    uid: r.otherUid,
-    name: petsByUid.get(r.otherUid)?.name || '仲間',
-    speciesId: petsByUid.get(r.otherUid)?.id || '',
-    label: r.label,
-    affinity: Math.round(r.edge.affinity),
-    trust: Math.round(r.edge.trust),
-    comfort: Math.round(r.edge.comfort || 0),
-    playSynergy: Math.round(r.edge.playSynergy || 0),
-    interactions: r.edge.interactions,
-    sharedTrips: r.edge.sharedTrips,
-  }));
+  const rawSummary = derivePersonalitySummary(rec.personality, pet.id);
+  const sp = species[pet.id];
+  const summary = isEn()
+    ? {
+        ...locPersonalitySummary(rawSummary, 'en'),
+        speciesHint: sp ? `${locAttr(sp.attr, 'en')} Memory · ${locSkill(sp.skill, 'en')}` : ''
+      }
+    : rawSummary;
+  const rawFavorites = deriveFavorites(rec.experience, LAB_OBJECT_NAMES, ACTION_LABELS);
+  const favorites = isEn()
+    ? {
+        ...rawFavorites,
+        favoriteSpotName: rawFavorites.favoriteSpotId ? locObjectName(rawFavorites.favoriteSpotId, 'en') : rawFavorites.favoriteSpotName,
+        favoriteActionName: rawFavorites.favoriteActionId ? locSimAction(rawFavorites.favoriteActionId, 'en') : rawFavorites.favoriteActionName
+      }
+    : rawFavorites;
+  const relations = graph.getRelationsFor(pet.uid, petsByUid).slice(0, 4).map((r) => {
+    const otherPet = petsByUid.get(r.otherUid);
+    return {
+      uid: r.otherUid,
+      name: isEn() ? (otherPet ? displayPetName(otherPet, 'en') : 'Companion') : (otherPet?.name || '仲間'),
+      speciesId: otherPet?.id || '',
+      label: isEn() ? locSocialLabel(r.label, 'en') : r.label,
+      affinity: Math.round(r.edge.affinity),
+      trust: Math.round(r.edge.trust),
+      comfort: Math.round(r.edge.comfort || 0),
+      playSynergy: Math.round(r.edge.playSynergy || 0),
+      interactions: r.edge.interactions,
+      sharedTrips: r.edge.sharedTrips,
+    };
+  });
 
   const importantMemories = (rec.memory?.important || [])
     .slice()
@@ -461,7 +488,7 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
 
   return {
     uid: pet.uid,
-    name: pet.name,
+    name: isEn() ? displayPetName(pet, 'en') : pet.name,
     speciesId: pet.id,
     awakenedDay: rec.awakenedDay,
     summary,

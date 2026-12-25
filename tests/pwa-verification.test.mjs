@@ -195,8 +195,8 @@ await test('1. sync-pwa.mjs generates deterministic version and scans all 157 of
 
   const versionFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'pwa-version.json'), 'utf8'));
   assert.equal(versionFile.appId, 'yumeiro-toy-lab');
-  assert.equal(versionFile.releaseLine, 'v4.0');
-  assert.ok(versionFile.version.startsWith('v4.0-'), `Expected v4.0 version prefix, got ${versionFile.version}`);
+  assert.equal(versionFile.releaseLine, 'v4.1');
+  assert.ok(versionFile.version.startsWith('v4.1-'), `Expected v4.1 version prefix, got ${versionFile.version}`);
   assert.equal(versionFile.version, first.version);
 });
 

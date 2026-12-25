@@ -10,8 +10,8 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v4.0-6b894391-b0aa22";
-const SHELL_HASH = "6b89439183";
+const APP_VERSION = "v4.1-f205b1c7-b0aa22";
+const SHELL_HASH = "f205b1c76c";
 const ART_HASH = "b0aa22785c";
 const CORE_ASSETS = [
   "./",
@@ -31,6 +31,23 @@ const CORE_ASSETS = [
   "./research.mjs",
   "./ui-ornaments.mjs",
   "./ui.mjs",
+  "./i18n/data-en.mjs",
+  "./i18n/glossary.mjs",
+  "./i18n/index.mjs",
+  "./i18n/sim-en.mjs",
+  "./i18n/stories/act1-prologue-ch2.mjs",
+  "./i18n/stories/act2-ch3-ch5.mjs",
+  "./i18n/stories/act3-final-epilogue.mjs",
+  "./i18n/stories/index.mjs",
+  "./i18n/stories/v32-daily.mjs",
+  "./i18n/stories/v32-ecology.mjs",
+  "./i18n/stories/v32-emergent.mjs",
+  "./i18n/stories/v32-friendship.mjs",
+  "./i18n/stories/v32-individual.mjs",
+  "./i18n/stories/v32-species-part1.mjs",
+  "./i18n/stories/v32-species-part2.mjs",
+  "./i18n/stories/v33-postgame.mjs",
+  "./i18n/ui-en.mjs",
   "./sim/agent-ai.mjs",
   "./sim/agent-memory.mjs",
   "./sim/agent-needs.mjs",

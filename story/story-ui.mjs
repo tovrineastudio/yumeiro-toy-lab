@@ -2,8 +2,8 @@ import {resolveStoryVisual,storyFallbackSvg} from './story-assets.mjs';
 import {CHAPTERS,POSTGAME_CHAPTERS,getChapterStatus,getCurrentStoryObjective} from './story-chapters.mjs';
 import {isStoryCompleted,isStoryReplayUnlocked} from './story-save.mjs';
 import {escapeStoryHtml} from './story-cast.mjs';
-import {ALBUM_CATEGORIES,buildMemoryAlbumView} from './memory-album.mjs';
-import {getAvailableLifeStories,CATEGORY_LABELS} from './life-story-director.mjs';
+import {ALBUM_CATEGORIES,getAlbumCategoryLabel,buildMemoryAlbumView} from './memory-album.mjs';
+import {getAvailableLifeStories,getCategoryLabel} from './life-story-director.mjs';
 import {SPECIES_LORE_32} from './data/v32-species-lore.mjs';
 import {areas,species,toys} from '../data.mjs';
 import {svgIcon,filigreeCorners,areaBackdropSvg,labBackdropSvg,openingBackdropSvg} from '../ui-ornaments.mjs';
@@ -19,9 +19,22 @@ import {
   renderV33PhenomenaTab,
   renderV33ArchivesAndMasteryTab
 } from './v33-journal-ui.mjs';
+import {PHENOMENA_ENCYCLOPEDIA_MAP} from './v33-research-data.mjs';
+import {
+  isEn,
+  locAreaName,
+  locSpeciesName,
+  locSpeciesLore,
+  locToyName,
+  locAttr,
+  locSkill,
+  locChapter,
+  locPhenomenon
+} from '../i18n/index.mjs';
+import {localizeEventMeta} from '../i18n/stories/index.mjs';
 
 /* ==========================================================================
-   STORY OVERLAY & RESEARCH JOURNAL / REPLAY UI RENDERER (Ver.3.1)
+   STORY OVERLAY & RESEARCH JOURNAL / REPLAY UI RENDERER (Ver.3.1 + Ver.4.1 i18n)
    - Fits cleanly inside the 960x540 16:9 stage.
    - Distinct presentation for dialogue, narration, letter, research journal,
      field observation, choices, and dynamic ending memory montage.
@@ -89,6 +102,7 @@ function renderVisualProp(propAsset, failedArt, entering = false) {
 
 function renderMemoryMontage(montage, failedArt) {
   if (!montage?.cards?.length) return '';
+  const en = isEn();
   const cardsHtml = montage.cards.map(c => {
     const bgVis = resolveStoryVisual(c.bgAsset, failedArt);
     const petVis = resolveStoryVisual(c.petAsset, failedArt);
@@ -108,15 +122,17 @@ function renderMemoryMontage(montage, failedArt) {
     </article>`;
   }).join('');
 
-  return `<section class="story-montage-panel ornate-panel" aria-label="旅の思い出の記録">
+  return `<section class="story-montage-panel ornate-panel" aria-label="${en ? 'Journey Memories' : '旅の思い出の記録'}">
     ${filigreeCorners()}
     <header class="story-montage-head">
       <span class="ritual-kicker">Memories of Yumelia</span>
-      <h3>これまでの旅と仲間たちの記録（${montage.builtAtDay}日目 ／ 仲間 ${montage.petCount}体 ／ 図鑑 ${montage.speciesCount}/32）</h3>
+      <h3>${en
+        ? `Memories of Your Journey & Companions (Day ${montage.builtAtDay} · ${montage.petCount} Companions · Grimoire ${montage.speciesCount}/32)`
+        : `これまでの旅と仲間たちの記録（${montage.builtAtDay}日目 ／ 仲間 ${montage.petCount}体 ／ 図鑑 ${montage.speciesCount}/32）`}</h3>
     </header>
     <div class="story-montage-grid">${cardsHtml}</div>
     <div class="story-montage-foot">
-      <button type="button" class="btn jewel-cta jewel-gold story-next-btn" data-story-act="next"><span>次へ進む</span></button>
+      <button type="button" class="btn jewel-cta jewel-gold story-next-btn" data-story-act="next"><span>${en ? 'Continue' : '次へ進む'}</span></button>
     </div>
   </section>`;
 }
@@ -124,6 +140,7 @@ function renderMemoryMontage(montage, failedArt) {
 export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = false, displayedText = null, anim = null} = {}) {
   if (!viewState || !viewState.active) return '';
 
+  const en = isEn();
   const {visual, stepType, speaker, title, text, options, pageNumber, totalPages, mode, chapterCode, chapterTitle, eventTitle, fastForward, autoMode, montage, backlog} = viewState;
   const shownText = displayedText !== null ? displayedText : text;
   const formattedText = escapeStoryHtml(shownText).replace(/\n/g, '<br>');
@@ -151,14 +168,12 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
 
   const boxKindClass = `is-${stepType}`;
   const kickerLabel = stepType === 'letter'
-    ? '祖母からの手紙'
+    ? (en ? 'Grandmother’s Letter' : '祖母からの手紙')
     : stepType === 'journal'
-      ? '研究記録'
+      ? (en ? 'Research Note' : '研究記録')
       : stepType === 'observe'
-        ? '観察メモ'
-        : stepType === 'narrate'
-          ? ''
-          : '';
+        ? (en ? 'Field Note' : '観察メモ')
+        : '';
 
   const dialogueBoxHtml = isMontage
     ? renderMemoryMontage(montage, failedArt)
@@ -174,23 +189,25 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
           <p class="story-text">${formattedText}</p>
         </div>
         ${isChoice
-          ? `<div class="story-choices" role="group" aria-label="選択肢">
+          ? `<div class="story-choices" role="group" aria-label="${en ? 'Choices' : '選択肢'}">
               ${options.map(o => `<button type="button" class="btn story-choice-btn" data-story-act="choose" data-story-arg="${escapeStoryHtml(o.id)}"><span class="story-choice-gem" aria-hidden="true">✦</span><span>${escapeStoryHtml(o.label)}</span></button>`).join('')}
             </div>`
           : `<div class="story-box-footer">
-              <div class="story-hint-text">${isReplay ? '回想再生中（ゲーム進行には影響しません）' : 'クリックまたは Enter / Space で次へ'}</div>
-              <button type="button" class="btn jewel-cta jewel-gold story-next-btn" data-story-act="advance"><span>${pageNumber >= totalPages ? 'つづける' : '次へ'}</span></button>
+              <div class="story-hint-text">${isReplay
+                ? (en ? 'Replay Mode (does not affect current progress)' : '回想再生中（ゲーム進行には影響しません）')
+                : (en ? 'Click or press Enter / Space to continue' : 'クリックまたは Enter / Space で次へ')}</div>
+              <button type="button" class="btn jewel-cta jewel-gold story-next-btn" data-story-act="advance"><span>${pageNumber >= totalPages ? (en ? 'Continue' : 'つづける') : (en ? 'Next' : '次へ')}</span></button>
             </div>`
         }
       </section>`;
 
   const backlogModal = showBacklog
-    ? `<div class="story-backlog-backdrop" role="dialog" aria-label="会話バックログ">
+    ? `<div class="story-backlog-backdrop" role="dialog" aria-label="${en ? 'Dialogue Log' : '会話バックログ'}">
         <div class="story-backlog-panel ornate-panel">
           ${filigreeCorners()}
           <header class="story-backlog-head">
-            <h3>会話の記録（バックログ）</h3>
-            <button type="button" class="btn brass-btn" data-story-act="backlogClose">閉じる</button>
+            <h3>${en ? 'Dialogue Log' : '会話の記録（バックログ）'}</h3>
+            <button type="button" class="btn brass-btn" data-story-act="backlogClose">${en ? 'Close' : '閉じる'}</button>
           </header>
           <div class="story-backlog-list">
             ${backlog.length
@@ -198,7 +215,7 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
                   ${b.speaker || b.title ? `<div class="story-backlog-speaker">${escapeStoryHtml(b.speaker || b.title)}</div>` : ''}
                   <p>${escapeStoryHtml(b.text).replace(/\n/g, '<br>')}</p>
                 </div>`).join('')
-              : '<p class="muted">まだ記録された会話がありません。</p>'
+              : `<p class="muted">${en ? 'No dialogue recorded yet.' : 'まだ記録された会話がありません。'}</p>`
             }
           </div>
         </div>
@@ -228,14 +245,14 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
             <strong>${escapeStoryHtml(chapterTitle)}</strong>
             <small>${escapeStoryHtml(visual.bgLabel || eventTitle)}</small>
           </div>
-          ${isReplay ? '<span class="story-replay-pill">回想</span>' : ''}
+          ${isReplay ? `<span class="story-replay-pill">${en ? 'Replay' : '回想'}</span>` : ''}
         </div>
-        <div class="story-toolbar" role="toolbar" aria-label="会話操作">
-          <button type="button" class="btn story-tool-btn${autoMode ? ' is-on' : ''}" data-story-act="auto" ${isChoice ? 'disabled' : ''}>オート</button>
-          <button type="button" class="btn story-tool-btn${fastForward ? ' is-on' : ''}" data-story-act="ff" ${isChoice ? 'disabled' : ''}>早送り</button>
-          <button type="button" class="btn story-tool-btn" data-story-act="backlog">ログ</button>
-          <button type="button" class="btn story-tool-btn" data-story-act="skip">スキップ</button>
-          ${isReplay ? '<button type="button" class="btn brass-btn story-exit-btn" data-story-act="exitReplay">回想を終了</button>' : ''}
+        <div class="story-toolbar" role="toolbar" aria-label="${en ? 'Story Controls' : '会話操作'}">
+          <button type="button" class="btn story-tool-btn${autoMode ? ' is-on' : ''}" data-story-act="auto" ${isChoice ? 'disabled' : ''}>${en ? 'Auto' : 'オート'}</button>
+          <button type="button" class="btn story-tool-btn${fastForward ? ' is-on' : ''}" data-story-act="ff" ${isChoice ? 'disabled' : ''}>${en ? 'Fast' : '早送り'}</button>
+          <button type="button" class="btn story-tool-btn" data-story-act="backlog">${en ? 'Log' : 'ログ'}</button>
+          <button type="button" class="btn story-tool-btn" data-story-act="skip">${en ? 'Skip' : 'スキップ'}</button>
+          ${isReplay ? `<button type="button" class="btn brass-btn story-exit-btn" data-story-act="exitReplay">${en ? 'Exit Replay' : '回想を終了'}</button>` : ''}
           ${getFullscreenButtonMarkup('story')}
         </div>
       </header>
@@ -251,11 +268,8 @@ export function renderStoryOverlay(viewState, {failedArt = null, showBacklog = f
    STORY JOURNAL, LIFE STORIES & MEMORY ALBUM SCREEN (Ver.3.1 + Ver.3.2)
    ========================================================================== */
 
-const ALBUM_CAT_LABEL = Object.freeze(
-  Object.fromEntries(ALBUM_CATEGORIES.map(c => [c.id, c.label]))
-);
-
 function renderAlbumTab(g, storyEngine, {albumCategory = 'all', albumPetUid = null, failedArt = null} = {}) {
+  const en = isEn();
   const view = buildMemoryAlbumView(g, {
     engine: storyEngine,
     simStory: storyEngine?.simStory ?? null,
@@ -267,11 +281,11 @@ function renderAlbumTab(g, storyEngine, {albumCategory = 'all', albumPetUid = nu
   const catChips = ALBUM_CATEGORIES.map(cat => {
     const cnt = view.categoryCounts[cat.id] ?? 0;
     const isSel = albumCategory === cat.id;
-    return `<button type="button" class="sj-album-chip${isSel ? ' is-selected' : ''}" data-act="storyAlbumCat" data-arg="${cat.id}">${escapeStoryHtml(cat.label)}<span>${cnt}</span></button>`;
+    return `<button type="button" class="sj-album-chip${isSel ? ' is-selected' : ''}" data-act="storyAlbumCat" data-arg="${cat.id}">${escapeStoryHtml(getAlbumCategoryLabel(cat.id))}<span>${cnt}</span></button>`;
   }).join('');
 
   const petChips = [
-    `<button type="button" class="sj-album-chip${!Number.isInteger(albumPetUid) ? ' is-selected' : ''}" data-act="storyAlbumPet" data-arg="">すべての仲間</button>`,
+    `<button type="button" class="sj-album-chip${!Number.isInteger(albumPetUid) ? ' is-selected' : ''}" data-act="storyAlbumPet" data-arg="">${en ? 'All Companions' : 'すべての仲間'}</button>`,
     ...view.pets.map(p => {
       const isSel = albumPetUid === p.uid;
       return `<button type="button" class="sj-album-chip is-pet${isSel ? ' is-selected' : ''}" data-act="storyAlbumPet" data-arg="${p.uid}">${escapeStoryHtml(p.name)}<span>${p.entryCount}</span></button>`;
@@ -288,15 +302,21 @@ function renderAlbumTab(g, storyEngine, {albumCategory = 'all', albumPetUid = nu
 
   const selectedPet = Number.isInteger(albumPetUid) ? view.pets.find(p => p.uid === albumPetUid) : null;
   const timelineNote = selectedPet
-    ? `<div class="sj-album-timeline-note">${albumCoverThumb}<span>${escapeStoryHtml(selectedPet.name)}（${escapeStoryHtml(selectedPet.speciesName)}）の個別年表を古い順で表示しています。${selectedPet.isFused ? '夢融合で誕生した新しい命として、この子自身の歩みだけが記録されます。' : ''}</span></div>`
-    : `<div class="sj-album-timeline-note">${albumCoverThumb}<span>出会った仲間や星屑工房での出来事が、思い出のページとして残っていきます。</span></div>`;
+    ? `<div class="sj-album-timeline-note">${albumCoverThumb}<span>${en
+        ? `Showing ${escapeStoryHtml(selectedPet.name)}’s (${escapeStoryHtml(selectedPet.speciesName)}) personal timeline from earliest to latest.${selectedPet.isFused ? ' Born as a new life through Dream Fusion, only this companion’s own story is recorded here.' : ''}`
+        : `${escapeStoryHtml(selectedPet.name)}（${escapeStoryHtml(selectedPet.speciesName)}）の個別年表を古い順で表示しています。${selectedPet.isFused ? '夢融合で誕生した新しい命として、この子自身の歩みだけが記録されます。' : ''}`}</span></div>`
+    : `<div class="sj-album-timeline-note">${albumCoverThumb}<span>${en
+        ? 'Every companion you meet and every quiet moment in Stardust Workshop gathers here as pages of your Memory Album.'
+        : '出会った仲間や星屑工房での出来事が、思い出のページとして残っていきます。'}</span></div>`;
 
   const cardsHtml = view.entries.length
     ? view.entries.map(entry => {
         const bgVis = resolveStoryVisual(entry.bgAsset || 'scene-lab', failedArt);
-        const placeName = Number.isInteger(entry.areaId) && areas[entry.areaId] ? areas[entry.areaId].name : '星屑工房';
-        const dayText = Number.isInteger(entry.day) ? `${entry.day}日目` : '記録';
-        const catLabel = ALBUM_CAT_LABEL[entry.category] || '思い出';
+        const placeName = Number.isInteger(entry.areaId) && areas[entry.areaId]
+          ? locAreaName(entry.areaId)
+          : (en ? 'Stardust Workshop' : '星屑工房');
+        const dayText = Number.isInteger(entry.day) ? (en ? `Day ${entry.day}` : `${entry.day}日目`) : (en ? 'Record' : '記録');
+        const catLabel = getAlbumCategoryLabel(entry.category);
         const partsHtml = (entry.participants || []).slice(0, 3).map(pt => {
           const pVis = pt.assetId ? resolveStoryVisual(pt.assetId, failedArt) : null;
           return `<span class="sj-album-part">${pVis?.imgPath ? `<img src="${pVis.imgPath}" alt="" decoding="async">` : ''}${escapeStoryHtml(pt.name)}</span>`;
@@ -305,7 +325,7 @@ function renderAlbumTab(g, storyEngine, {albumCategory = 'all', albumPetUid = nu
           <div class="sj-album-thumb">
             ${bgVis?.imgPath ? `<img class="sj-album-bg" src="${bgVis.imgPath}" alt="" decoding="async">` : ''}
             <span class="sj-album-cat-tag">${escapeStoryHtml(catLabel)}</span>
-            <span class="sj-album-day-tag">${escapeStoryHtml(dayText)} ・ ${escapeStoryHtml(placeName)}</span>
+            <span class="sj-album-day-tag">${escapeStoryHtml(dayText)}${en ? ' · ' : ' ・ '}${escapeStoryHtml(placeName)}</span>
           </div>
           <div class="sj-album-body">
             <h4>${escapeStoryHtml(entry.title)}</h4>
@@ -313,22 +333,24 @@ function renderAlbumTab(g, storyEngine, {albumCategory = 'all', albumPetUid = nu
             ${partsHtml ? `<div class="sj-album-parts">${partsHtml}</div>` : ''}
             <div class="sj-album-foot">
               ${entry.canReplay
-                ? `<button type="button" class="btn brass-btn sj-replay-btn" data-act="storyAlbumReplay" data-arg="${escapeStoryHtml(entry.id)}">当時の姿で回想する</button>`
-                : '<span class="sj-album-readonly">記憶の記録</span>'}
+                ? `<button type="button" class="btn brass-btn sj-replay-btn" data-act="storyAlbumReplay" data-arg="${escapeStoryHtml(entry.id)}">${en ? 'Replay Memory' : '当時の姿で回想する'}</button>`
+                : `<span class="sj-album-readonly">${en ? 'Saved Memory' : '記憶の記録'}</span>`}
             </div>
           </div>
         </article>`;
       }).join('')
     : `<div class="sj-album-empty ornate-panel">
         ${albumEmptyArt}
-        <p>この条件に合う思い出のページはまだ開かれていません。</p>
-        <small class="muted">星屑工房で仲間と過ごしたり、探索先での出来事を味わったりすると、自然なペースでページが増えていきます。</small>
+        <p>${en ? 'No memory pages match this filter yet.' : 'この条件に合う思い出のページはまだ開かれていません。'}</p>
+        <small class="muted">${en
+          ? 'Spend time with your companions in Stardust Workshop or explore Yumelia, and new pages will fill in naturally.'
+          : '星屑工房で仲間と過ごしたり、探索先での出来事を味わったりすると、自然なペースでページが増えていきます。'}</small>
       </div>`;
 
-  return `<section class="sj-album-wrap" aria-label="思い出アルバム">
+  return `<section class="sj-album-wrap" aria-label="${en ? 'Memory Album' : '思い出アルバム'}">
     <div class="sj-album-filters ornate-panel">
-      <div class="sj-album-cat-row" role="group" aria-label="カテゴリ絞り込み">${catChips}</div>
-      <div class="sj-album-pet-row" role="group" aria-label="仲間別年表">${petChips}</div>
+      <div class="sj-album-cat-row" role="group" aria-label="${en ? 'Filter by Category' : 'カテゴリ絞り込み'}">${catChips}</div>
+      <div class="sj-album-pet-row" role="group" aria-label="${en ? 'Companion Timelines' : '仲間別年表'}">${petChips}</div>
     </div>
     ${timelineNote}
     <div class="sj-album-grid">${cardsHtml}</div>
@@ -343,6 +365,7 @@ function renderLifeStoriesTab(g, storyEngine, {
   lifePage = 1,
   failedArt = null
 } = {}) {
+  const en = isEn();
   // Item 71 Fix: Never permanently hide valid ready optional stories behind a 12-item cap!
   const allCandidates = Array.isArray(lifeCandidates)
     ? lifeCandidates
@@ -357,7 +380,7 @@ function renderLifeStoriesTab(g, storyEngine, {
   const catChipsHtml = catKeys
     .filter(k => k === 'all' || (countByCat[k] || 0) > 0)
     .map(k => {
-      const label = k === 'all' ? 'すべて' : (CATEGORY_LABELS[k] || k);
+      const label = k === 'all' ? (en ? 'All' : 'すべて') : getCategoryLabel(k);
       const isSel = lifeCategory === k;
       return `<button type="button" class="sj-album-chip${isSel ? ' is-selected' : ''}" data-act="v33LifeCat" data-arg="${k}">${escapeStoryHtml(label)}<span>${countByCat[k] || 0}</span></button>`;
     }).join('');
@@ -372,12 +395,12 @@ function renderLifeStoriesTab(g, storyEngine, {
   const pageItems = filteredWithIndex.slice(start, start + LIFE_PAGE_SIZE);
 
   const pagerHtml = totalPages > 1
-    ? `<div class="v33-pager" aria-label="ページ送り">
-        <button type="button" class="btn brass-btn" data-act="v33LifePage" data-arg="${safePage - 1}" ${safePage <= 1 ? 'disabled' : ''}>前のページ</button>
-        <span>${safePage} / ${totalPages} ページ（全 ${filteredWithIndex.length}件）</span>
-        <button type="button" class="btn brass-btn" data-act="v33LifePage" data-arg="${safePage + 1}" ${safePage >= totalPages ? 'disabled' : ''}>次のページ</button>
+    ? `<div class="v33-pager" aria-label="${en ? 'Pagination' : 'ページ送り'}">
+        <button type="button" class="btn brass-btn" data-act="v33LifePage" data-arg="${safePage - 1}" ${safePage <= 1 ? 'disabled' : ''}>${en ? 'Previous' : '前のページ'}</button>
+        <span>${en ? `Page ${safePage} / ${totalPages} (${filteredWithIndex.length} total)` : `${safePage} / ${totalPages} ページ（全 ${filteredWithIndex.length}件）`}</span>
+        <button type="button" class="btn brass-btn" data-act="v33LifePage" data-arg="${safePage + 1}" ${safePage >= totalPages ? 'disabled' : ''}>${en ? 'Next' : '次のページ'}</button>
       </div>`
-    : (filteredWithIndex.length > 0 ? `<small class="muted">全 ${filteredWithIndex.length}件を表示中</small>` : '');
+    : (filteredWithIndex.length > 0 ? `<small class="muted">${en ? `Showing ${filteredWithIndex.length} ${filteredWithIndex.length === 1 ? 'story' : 'stories'}` : `全 ${filteredWithIndex.length}件を表示中`}</small>` : '');
 
   const readyHtml = pageItems.length
     ? `<div class="sj-life-list">${pageItems.map(({cand, origIdx}) => {
@@ -391,51 +414,64 @@ function renderLifeStoriesTab(g, storyEngine, {
               <small>${escapeStoryHtml(cand.subtitle)}</small>
             </div>
           </div>
-          <button type="button" class="btn primary sj-replay-btn" data-act="storyLifeStart" data-arg="${origIdx}">見に行く</button>
+          <button type="button" class="btn primary sj-replay-btn" data-act="storyLifeStart" data-arg="${origIdx}">${en ? 'Watch' : '見に行く'}</button>
         </article>`;
       }).join('')}</div>${pagerHtml}`
     : `<div class="sj-album-empty ornate-panel">
-        <p>いま星屑工房は、穏やかな時間が流れています。</p>
-        <small class="muted">仲間と過ごしたり、探索や育成を重ねたりすると、ふとした瞬間に新しい小さな物語が訪れます。</small>
+        <p>${en ? 'Stardust Workshop is resting in a peaceful hush.' : 'いま星屑工房は、穏やかな時間が流れています。'}</p>
+        <small class="muted">${en
+          ? 'As you care for your companions and explore Yumelia, little everyday stories will blossom here naturally.'
+          : '仲間と過ごしたり、探索や育成を重ねたりすると、ふとした瞬間に新しい小さな物語が訪れます。'}</small>
       </div>`;
 
   const discoveredIds = Array.isArray(g?.catalog?.species) ? g.catalog.species : [];
   const loreCards = discoveredIds
     .map(id => ({id, sp: species[id], lore: SPECIES_LORE_32[id]}))
     .filter(x => x.sp && x.lore)
-    .map(({sp, lore}) => {
+    .map(({id, sp, lore: rawLore}) => {
+      const lore = locSpeciesLore(id, rawLore);
       const pVis = resolveStoryVisual(sp.assetId, failedArt);
       const originTag = lore.originKind === 'fusion'
-        ? `夢融合の新生命（${lore.originRef}）`
+        ? (en
+            ? `Dream Fusion (${lore.originRef.split('×').map(a => locAttr(a)).join(' × ')})`
+            : `夢融合の新生命（${lore.originRef}）`)
         : lore.originKind === 'evolution'
-          ? `進化した姿（元：${species[lore.originRef]?.name ?? lore.originRef}）`
-          : `原型：${toys[lore.originRef]?.name ?? lore.originRef}`;
+          ? (en
+              ? `Evolved from ${locSpeciesName(lore.originRef)}`
+              : `進化した姿（元：${species[lore.originRef]?.name ?? lore.originRef}）`)
+          : (en
+              ? `Prototype: ${locToyName(lore.originRef)}`
+              : `原型：${toys[lore.originRef]?.name ?? lore.originRef}`);
       return `<article class="sj-lore-card ornate-panel">
         <div class="sj-lore-head">
           ${pVis?.imgPath ? `<img class="sj-lore-thumb" src="${pVis.imgPath}" alt="" decoding="async">` : ''}
           <div>
-            <h4>${escapeStoryHtml(sp.name)}</h4>
-            <small>${escapeStoryHtml(originTag)} ／ ${escapeStoryHtml(sp.attr)}属性・${escapeStoryHtml(sp.skill)}</small>
+            <h4>${escapeStoryHtml(locSpeciesName(id))}</h4>
+            <small>${escapeStoryHtml(originTag)}${en ? ' · ' : ' ／ '}${escapeStoryHtml(en ? locAttr(sp.attr) : `${sp.attr}属性`)}${en ? ' · ' : '・'}${escapeStoryHtml(locSkill(sp.skill))}</small>
           </div>
         </div>
         <p>${escapeStoryHtml(lore.speciesTrait)}</p>
-        <small class="sj-lore-note">セレスティアの記録：${escapeStoryHtml(lore.celestiaNote)}</small>
+        <small class="sj-lore-note">${en ? 'Celestia’s Note: ' : 'セレスティアの記録：'}${escapeStoryHtml(lore.celestiaNote)}</small>
       </article>`;
     }).join('');
 
-  return `<section class="sj-life-wrap" aria-label="仲間と工房の物語">
+  return `<section class="sj-life-wrap" aria-label="${en ? 'Companion & Workshop Stories' : '仲間と工房の物語'}">
     <div class="sj-life-section">
       <div class="sj-life-section-head">
-        <h3>いま訪れている小さな物語（全 ${allCandidates.length}件）</h3>
-        <small class="muted">カテゴリ絞り込みとページ送りで、発生中の任意イベントをすべて閲覧できます。</small>
+        <h3>${en ? `Little Stories Available Now (${allCandidates.length})` : `いま訪れている小さな物語（全 ${allCandidates.length}件）`}</h3>
+        <small class="muted">${en
+          ? 'Filter by category or flip pages to enjoy every optional companion and workshop moment currently ready.'
+          : 'カテゴリ絞り込みとページ送りで、発生中の任意イベントをすべて閲覧できます。'}</small>
       </div>
-      ${allCandidates.length > 0 ? `<div class="sj-album-cat-row v33-life-filter-row" role="group" aria-label="カテゴリ絞り込み">${catChipsHtml}</div>` : ''}
+      ${allCandidates.length > 0 ? `<div class="sj-album-cat-row v33-life-filter-row" role="group" aria-label="${en ? 'Filter by Category' : 'カテゴリ絞り込み'}">${catChipsHtml}</div>` : ''}
       ${readyHtml}
     </div>
     ${loreCards ? `<div class="sj-life-section">
       <div class="sj-life-section-head">
-        <h3>出会ったトイメルの生態と記録</h3>
-        <small class="muted">同じ種族でも、個性や思い出は一匹ごとに異なります。</small>
+        <h3>${en ? 'Encountered Toymel Ecology & Field Notes' : '出会ったトイメルの生態と記録'}</h3>
+        <small class="muted">${en
+          ? 'Even Toymel of the same species grow their own distinct personalities and memories.'
+          : '同じ種族でも、個性や思い出は一匹ごとに異なります。'}</small>
       </div>
       <div class="sj-lore-grid">${loreCards}</div>
     </div>` : ''}
@@ -457,11 +493,13 @@ export function renderStoryJournalScreen(g, storyEngine, {
   activePhenomena = [],
   failedArt = null
 } = {}) {
+  const en = isEn();
   const obj = getCurrentStoryObjective(g);
   const postGameOpen = isPostGameUnlocked(g);
   const allChapters = postGameOpen ? [...CHAPTERS, ...POSTGAME_CHAPTERS] : CHAPTERS;
   const activeChId = selectedChapterId || obj.chapter.id;
-  const activeCh = allChapters.find(c => c.id === activeChId) ?? CHAPTERS[0];
+  const rawActiveCh = allChapters.find(c => c.id === activeChId) ?? CHAPTERS[0];
+  const activeCh = locChapter(rawActiveCh);
   const chEvents = storyEngine.getEventsByChapter(activeCh.id).filter(e => !e.developerSampleOnly);
   const allMain = storyEngine.getAllEvents().filter(e => !e.developerSampleOnly && /^ch[0-7]$/.test(e.chapterId || ''));
   const readCount = allMain.filter(e => isStoryCompleted(g, e.id)).length;
@@ -480,27 +518,31 @@ export function renderStoryJournalScreen(g, storyEngine, {
   const equippedTitle = getEquippedTitleLabel(g);
 
   const statusBadge = st => st === 'completed'
-    ? '<span class="sj-status is-done">完結</span>'
+    ? `<span class="sj-status is-done">${en ? 'Complete' : '完結'}</span>`
     : st === 'active'
-      ? '<span class="sj-status is-active">進行中</span>'
-      : '<span class="sj-status is-locked">未解放</span>';
+      ? `<span class="sj-status is-active">${en ? 'Active' : '進行中'}</span>`
+      : `<span class="sj-status is-locked">${en ? 'Locked' : '未解放'}</span>`;
 
-  const renderChapterButton = ch => {
+  const renderChapterButton = rawCh => {
+    const ch = locChapter(rawCh);
     const st = getChapterStatus(g, ch.id);
     const evs = storyEngine.getEventsByChapter(ch.id).filter(e => !e.developerSampleOnly);
     const chUnlocked = evs.filter(e => isStoryReplayUnlocked(g, e.id)).length;
+    const chCompleted = evs.filter(e => isStoryCompleted(g, e.id)).length;
     return `<button type="button" class="sj-chapter-btn${ch.id === activeCh.id ? ' is-selected' : ''}${st === 'locked' ? ' is-locked' : ''}" data-act="storyChapter" data-arg="${ch.id}">
-      <div class="sj-chapter-btn-top"><span class="sj-chapter-code">${ch.code}</span>${statusBadge(st)}</div>
+      <div class="sj-chapter-btn-top"><span class="sj-chapter-code">${escapeStoryHtml(ch.code)}</span>${statusBadge(st)}</div>
       <strong>${escapeStoryHtml(ch.title)}</strong>
-      <small>${escapeStoryHtml(ch.stageName)} ・ ${ch.id.startsWith('pg_arc') ? `読了 ${evs.filter(e => isStoryCompleted(g, e.id)).length}/${evs.length}` : `回想 ${chUnlocked}/${evs.length}`}</small>
+      <small>${escapeStoryHtml(ch.stageName)}${en ? ' · ' : ' ・ '}${ch.id.startsWith('pg_arc')
+        ? (en ? `Read ${chCompleted}/${evs.length}` : `読了 ${chCompleted}/${evs.length}`)
+        : (en ? `Replays ${chUnlocked}/${evs.length}` : `回想 ${chUnlocked}/${evs.length}`)}</small>
     </button>`;
   };
 
   const chapterListHtml = [
-    '<div class="v33-ch-divider">メインストーリー（全8章）</div>',
+    `<div class="v33-ch-divider">${en ? 'Main Story (8 Chapters)' : 'メインストーリー（全8章）'}</div>`,
     ...CHAPTERS.map(renderChapterButton),
     ...(postGameOpen
-      ? ['<div class="v33-ch-divider is-postgame">✦ クリア後：これから生まれる夢</div>', ...POSTGAME_CHAPTERS.map(renderChapterButton)]
+      ? [`<div class="v33-ch-divider is-postgame">✦ ${en ? 'Post-Game: Dreams Yet to Be Born' : 'クリア後：これから生まれる夢'}</div>`, ...POSTGAME_CHAPTERS.map(renderChapterButton)]
       : [])
   ].join('');
 
@@ -510,20 +552,26 @@ export function renderStoryJournalScreen(g, storyEngine, {
     const unlocked = isStoryReplayUnlocked(g, ev.id);
     const canStartPostGame = isPostGameChapter && !completed && postGameOpen
       && Boolean(storyEngine?.canStartEvent?.(ev.id));
+    const evMeta = localizeEventMeta(ev);
 
-    let actHtml = '<span class="sj-lock-label">未解放</span>';
+    let actHtml = `<span class="sj-lock-label">${en ? 'Locked' : '未解放'}</span>`;
     if (unlocked) {
-      actHtml = `<button type="button" class="btn brass-btn sj-replay-btn" data-act="storyReplay" data-arg="${escapeStoryHtml(ev.id)}">回想する</button>`;
+      actHtml = `<button type="button" class="btn brass-btn sj-replay-btn" data-act="storyReplay" data-arg="${escapeStoryHtml(ev.id)}">${en ? 'Replay' : '回想する'}</button>`;
     } else if (canStartPostGame) {
-      actHtml = `<button type="button" class="btn primary sj-replay-btn" data-act="v33StartPostGame" data-arg="${escapeStoryHtml(ev.id)}">物語を開く</button>`;
+      actHtml = `<button type="button" class="btn primary sj-replay-btn" data-act="v33StartPostGame" data-arg="${escapeStoryHtml(ev.id)}">${en ? 'Play Story' : '物語を開く'}</button>`;
     }
 
-    const visibleTitle = (unlocked || canStartPostGame || isPostGameChapter) ? ev.title : '未開放の物語';
+    const visibleTitle = (unlocked || canStartPostGame || isPostGameChapter)
+      ? evMeta.title
+      : (en ? 'Undiscovered Story' : '未開放の物語');
+    const locLabel = evMeta.locationLabel || activeCh.stageName;
     const subText = unlocked
-      ? `${ev.locationLabel || activeCh.stageName} ・ ${completed ? '既読' : '移行解放（未読）'}`
+      ? `${locLabel}${en ? ' · ' : ' ・ '}${completed ? (en ? 'Read' : '既読') : (en ? 'Migrated (Unread)' : '移行解放（未読）')}`
       : canStartPostGame
-        ? `${ev.locationLabel || activeCh.stageName} ・ いま閲覧可能`
-        : (isPostGameChapter ? (ev.summary || '研究や地域観察を進めると開かれます') : '冒険や研究を進めると解放されます');
+        ? `${locLabel}${en ? ' · Available Now' : ' ・ いま閲覧可能'}`
+        : (isPostGameChapter
+            ? (evMeta.summary || (en ? 'Unlocks as you advance your research and regional observations.' : '研究や地域観察を進めると開かれます'))
+            : (en ? 'Unlocks as you explore and progress in your research.' : '冒険や研究を進めると解放されます'));
 
     return `<article class="sj-event-card${unlocked || canStartPostGame ? ' is-unlocked' : ' is-locked'}">
       <div class="sj-event-meta">
@@ -567,13 +615,13 @@ export function renderStoryJournalScreen(g, storyEngine, {
     tabBody = renderAlbumTab(g, storyEngine, {albumCategory, albumPetUid, failedArt});
   } else {
     tabBody = `<div class="sj-layout">
-      <aside class="sj-chapter-list ornate-panel" aria-label="章の一覧">${chapterListHtml}</aside>
-      <section class="sj-detail-pane ornate-panel" aria-label="イベント回想一覧">
+      <aside class="sj-chapter-list ornate-panel" aria-label="${en ? 'Chapter List' : '章の一覧'}">${chapterListHtml}</aside>
+      <section class="sj-detail-pane ornate-panel" aria-label="${en ? 'Episode Replays' : 'イベント回想一覧'}">
         ${filigreeCorners()}
         <header class="sj-detail-head">
           <div>
-            <small>${escapeStoryHtml(activeCh.actTitle)} ／ ${escapeStoryHtml(activeCh.theme)}</small>
-            <h3>${escapeStoryHtml(activeCh.code)}「${escapeStoryHtml(activeCh.title)}」</h3>
+            <small>${escapeStoryHtml(activeCh.actTitle)}${en ? ' / ' : ' ／ '}${escapeStoryHtml(activeCh.theme)}</small>
+            <h3>${en ? `${escapeStoryHtml(activeCh.code)}: ${escapeStoryHtml(activeCh.title)}` : `${escapeStoryHtml(activeCh.code)}「${escapeStoryHtml(activeCh.title)}」`}</h3>
             <p class="muted">${escapeStoryHtml(activeCh.summary)}</p>
           </div>
           ${statusBadge(getChapterStatus(g, activeCh.id))}
@@ -590,38 +638,41 @@ export function renderStoryJournalScreen(g, storyEngine, {
 
   return `<div class="heading">
       <div>
-        <h2>研究日誌・物語の回想${equippedTitle ? `<span class="v33-heading-title">✦ ${escapeStoryHtml(equippedTitle)}</span>` : ''}</h2>
-        <p class="muted">全8章のメインストーリー、クリア後の高度研究・魔法現象図鑑、仲間の物語、思い出アルバム、研究功績を一覧できます。</p>
+        <h2>${en ? 'Research Journal & Story Replays' : '研究日誌・物語の回想'}${equippedTitle ? `<span class="v33-heading-title">✦ ${escapeStoryHtml(equippedTitle)}</span>` : ''}</h2>
+        <p class="muted">${en
+          ? 'Browse all 8 main chapters, post-game research, magic phenomena, companion stories, your Memory Album, and achievements.'
+          : '全8章のメインストーリー、クリア後の高度研究・魔法現象図鑑、仲間の物語、思い出アルバム、研究功績を一覧できます。'}</p>
       </div>
-      <span class="hud-chip">${storyChipIcon}本編 <b>${readCount}</b> / ${allMain.length}（回想 ${unlockedCount}）</span>
+      <span class="hud-chip">${storyChipIcon}${en ? `Story <b>${readCount}</b>/${allMain.length} (${unlockedCount} replays)` : `本編 <b>${readCount}</b> / ${allMain.length}（回想 ${unlockedCount}）`}</span>
     </div>
     <section class="sj-objective-banner ornate-panel">
       ${filigreeCorners()}
       <div class="sj-obj-left">
-        <span class="ritual-kicker">${escapeStoryHtml(obj.chapter.code)} ・ ${escapeStoryHtml(obj.chapter.title)}</span>
-        <h3>現在の物語目標：${escapeStoryHtml(obj.label)}</h3>
+        <span class="ritual-kicker">${escapeStoryHtml(obj.chapter.code)}${en ? ' · ' : ' ・ '}${escapeStoryHtml(obj.chapter.title)}</span>
+        <h3>${en ? `Current Objective: ${escapeStoryHtml(obj.label)}` : `現在の物語目標：${escapeStoryHtml(obj.label)}`}</h3>
         <p class="muted">${escapeStoryHtml(obj.detail)}</p>
       </div>
-      <div class="sj-tab-switch" role="tablist" aria-label="研究日誌の切り替え">
-        <button type="button" class="btn ${journalTab === 'chapters' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="chapters"><span class="sj-tab-label">章・回想</span></button>
-        <button type="button" class="btn ${journalTab === 'v33_research' ? 'primary' : 'brass-btn'}${claimableResearchCount > 0 ? ' is-claim-glow' : ''}" data-act="storyTab" data-arg="v33_research"><span class="sj-tab-label">高度研究</span>${claimableResearchCount > 0 ? `<span class="sj-tab-count is-alert">${claimableResearchCount}</span>` : ''}</button>
-        <button type="button" class="btn ${journalTab === 'v33_phenomena' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="v33_phenomena"><span class="sj-tab-label">魔法現象</span><span class="sj-tab-count${phenomView.observableCount > 0 ? ' is-alert' : ''}">${phenomView.observableCount > 0 ? `+${phenomView.observableCount}` : `${phenomView.discoveredCount}/12`}</span></button>
-        <button type="button" class="btn ${journalTab === 'life' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="life"><span class="sj-tab-label">仲間の物語</span>${readyLifeCount > 0 ? `<span class="sj-tab-count">${readyLifeCount}</span>` : ''}</button>
-        <button type="button" class="btn ${journalTab === 'album' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="album"><span class="sj-tab-label">思い出アルバム</span></button>
-        <button type="button" class="btn ${journalTab === 'archives' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="archives"><span class="sj-tab-label">記録・功績</span></button>
+      <div class="sj-tab-switch" role="tablist" aria-label="${en ? 'Journal Sections' : '研究日誌の切り替え'}">
+        <button type="button" class="btn ${journalTab === 'chapters' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="chapters"><span class="sj-tab-label">${en ? 'Chapters' : '章・回想'}</span></button>
+        <button type="button" class="btn ${journalTab === 'v33_research' ? 'primary' : 'brass-btn'}${claimableResearchCount > 0 ? ' is-claim-glow' : ''}" data-act="storyTab" data-arg="v33_research"><span class="sj-tab-label">${en ? 'Research' : '高度研究'}</span>${claimableResearchCount > 0 ? `<span class="sj-tab-count is-alert">${claimableResearchCount}</span>` : ''}</button>
+        <button type="button" class="btn ${journalTab === 'v33_phenomena' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="v33_phenomena"><span class="sj-tab-label">${en ? 'Phenomena' : '魔法現象'}</span><span class="sj-tab-count${phenomView.observableCount > 0 ? ' is-alert' : ''}">${phenomView.observableCount > 0 ? `+${phenomView.observableCount}` : `${phenomView.discoveredCount}/12`}</span></button>
+        <button type="button" class="btn ${journalTab === 'life' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="life"><span class="sj-tab-label">${en ? 'Life Stories' : '仲間の物語'}</span>${readyLifeCount > 0 ? `<span class="sj-tab-count">${readyLifeCount}</span>` : ''}</button>
+        <button type="button" class="btn ${journalTab === 'album' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="album"><span class="sj-tab-label">${en ? 'Album' : '思い出アルバム'}</span></button>
+        <button type="button" class="btn ${journalTab === 'archives' ? 'primary' : 'brass-btn'}" data-act="storyTab" data-arg="archives"><span class="sj-tab-label">${en ? 'Records' : '記録・功績'}</span></button>
       </div>
     </section>
     ${tabBody}`;
 }
 
 export function renderLabLifeNotice(candidates = [], ambientNote = null) {
+  const en = isEn();
   const parts = [];
   if (Array.isArray(candidates) && candidates.length > 0) {
     const top = candidates[0];
     const more = candidates.length > 1 ? `<span class="ws-life-more">+${candidates.length - 1}</span>` : '';
     parts.push(
       `<div class="ws-life-notice">` +
-        `<button type="button" class="ws-life-btn" data-act="storyLifeStart" data-arg="0" title="任意の小さな物語を見る">` +
+        `<button type="button" class="ws-life-btn" data-act="storyLifeStart" data-arg="0" title="${en ? 'Watch an optional little story' : '任意の小さな物語を見る'}">` +
           `<span class="ws-life-tag">✦ ${escapeStoryHtml(top.categoryLabel)}</span>` +
           `<span class="ws-life-title">${escapeStoryHtml(top.title)}</span>` +
           more +
@@ -630,21 +681,22 @@ export function renderLabLifeNotice(candidates = [], ambientNote = null) {
     );
   }
   if (ambientNote?.text) {
-    parts.push(`<p class="ws-ambient-note" title="星屑工房のひとこま">${escapeStoryHtml(ambientNote.text)}</p>`);
+    parts.push(`<p class="ws-ambient-note" title="${en ? 'Stardust Workshop Moment' : '星屑工房のひとこま'}">${escapeStoryHtml(ambientNote.text)}</p>`);
   }
   return parts.join('');
 }
 
 export function renderMapEcologyNotice(candidates = []) {
   if (!Array.isArray(candidates) || candidates.length === 0) return '';
+  const en = isEn();
   const items = candidates.slice(0, 2).map((cand, idx) =>
     `<button type="button" class="atlas-eco-btn" data-act="mapEcoStart" data-arg="${idx}">` +
-      `<span class="atlas-eco-tag">✦ 地域観察</span>` +
+      `<span class="atlas-eco-tag">✦ ${en ? 'Field Note' : '地域観察'}</span>` +
       `<span class="atlas-eco-title">${escapeStoryHtml(cand.title)}</span>` +
       `<small>${escapeStoryHtml(cand.subtitle)}</small>` +
     `</button>`
   ).join('');
-  return `<div class="atlas-eco-strip" aria-label="地域の小さな観察記録">${items}</div>`;
+  return `<div class="atlas-eco-strip" aria-label="${en ? 'Regional Field Observations' : '地域の小さな観察記録'}">${items}</div>`;
 }
 
 // Item 70 Fix: Safe contextual ecology & observation bar during active expedition
@@ -655,30 +707,34 @@ export function renderExpeditionEcologyBar(ecoCandidates = [], {
   activeRegPhen = null,
   phenAlreadyObserved = false
 } = {}) {
+  const en = isEn();
   const buttons = [];
   if (Array.isArray(ecoCandidates) && ecoCandidates.length > 0) {
     const top = ecoCandidates[0];
     const more = ecoCandidates.length > 1 ? ` (+${ecoCandidates.length - 1})` : '';
     buttons.push(
-      `<button type="button" class="exp-eco-pill" data-act="expEcoStart" data-arg="0" title="行動力を使わずに地域の観察物語を開きます">` +
+      `<button type="button" class="exp-eco-pill" data-act="expEcoStart" data-arg="0" title="${en ? 'Open a regional observation story without spending AP' : '行動力を使わずに地域の観察物語を開きます'}">` +
         `<span>✦ ${escapeStoryHtml(top.title)}${more}</span>` +
       `</button>`
     );
   }
   if (postGameUnlocked && Number.isInteger(areaId)) {
     buttons.push(
-      `<button type="button" class="exp-eco-pill is-research" data-act="v33MapObserve" data-arg="${areaId}" title="再生後のこの地域を研究日誌へ記録します">` +
-        `<span>✎ 地域を観察・記録</span>` +
+      `<button type="button" class="exp-eco-pill is-research" data-act="v33MapObserve" data-arg="${areaId}" title="${en ? 'Record this restored region in your Research Journal' : '再生後のこの地域を研究日誌へ記録します'}">` +
+        `<span>✎ ${en ? 'Observe Region' : '地域を観察・記録'}</span>` +
       `</button>`
     );
   }
   if (activeRegPhen && !phenAlreadyObserved) {
+    const phenMeta = PHENOMENA_ENCYCLOPEDIA_MAP[activeRegPhen.id]
+      ? locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[activeRegPhen.id])
+      : activeRegPhen;
     buttons.push(
-      `<button type="button" class="exp-eco-pill is-phenom" data-act="v33ObserveActivePhenom" data-arg="${escapeStoryHtml(activeRegPhen.id)}" title="発生中の魔法現象を図鑑へ記録します">` +
-        `<span>✧ 「${escapeStoryHtml(activeRegPhen.name)}」を記録</span>` +
+      `<button type="button" class="exp-eco-pill is-phenom" data-act="v33ObserveActivePhenom" data-arg="${escapeStoryHtml(activeRegPhen.id)}" title="${en ? 'Record this active magic phenomenon in the encyclopedia' : '発生中の魔法現象を図鑑へ記録します'}">` +
+        `<span>✧ ${en ? `Record "${escapeStoryHtml(phenMeta.name)}"` : `「${escapeStoryHtml(phenMeta.name)}」を記録`}</span>` +
       `</button>`
     );
   }
   if (!buttons.length) return '';
-  return `<div class="exp-eco-bar" aria-label="探索中の観察メモ">${buttons.join('')}</div>`;
+  return `<div class="exp-eco-bar" aria-label="${en ? 'Expedition Observation Notes' : '探索中の観察メモ'}">${buttons.join('')}</div>`;
 }

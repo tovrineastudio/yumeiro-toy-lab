@@ -1,4 +1,5 @@
 import {assets,isFinal,resolveAssetId} from '../assets.mjs';
+import {isEn,locStoryAssetAlt} from '../i18n/index.mjs';
 
 /* ==========================================================================
    STORY ASSET REGISTRY & FALLBACK RESOLVER (Ver.3.4)
@@ -322,11 +323,13 @@ export function resolveStoryVisual(id, failedSet = null) {
       found: false,
       mode: 'fallback-svg',
       fallbackKind: 'svg-generic',
-      alt: '物語の情景',
+      alt: isEn() ? 'Story scene' : '物語の情景',
       imgPath: null,
       isPlaceholder: true
     };
   }
+
+  const alt = locStoryAssetAlt(info.id, info.alt);
 
   // Official image installed and not failed
   if (info.isInstalled && !(failedSet && failedSet.has(info.resolvedId || info.id))) {
@@ -335,7 +338,7 @@ export function resolveStoryVisual(id, failedSet = null) {
       found: true,
       mode: 'image',
       imgPath: info.path,
-      alt: info.alt,
+      alt,
       isPlaceholder: false
     };
   }
@@ -350,7 +353,7 @@ export function resolveStoryVisual(id, failedSet = null) {
         mode: info.kind === 'still' ? 'image-with-overlay' : 'image-fallback',
         imgPath: assets[fbResolved].path,
         fallbackKind: info.fallbackKind,
-        alt: info.alt,
+        alt,
         isPlaceholder: true,
         expressionTone: info.id
       };
@@ -362,16 +365,17 @@ export function resolveStoryVisual(id, failedSet = null) {
     found: true,
     mode: 'fallback-svg',
     fallbackKind: info.fallbackKind || 'svg-generic',
-    alt: info.alt,
+    alt,
     imgPath: null,
     isPlaceholder: true
   };
 }
 
 export function storyFallbackSvg(kind) {
+  const en = isEn();
   switch (kind) {
     case 'svg-letter':
-      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="祖母セレスティアからの手紙と魔法鍵">
+      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${en ? 'Letter and Enchanted Heart Key from Celestia' : '祖母セレスティアからの手紙と魔法鍵'}">
         <defs>
           <linearGradient id="stParch" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#f7ecd4"/><stop offset="100%" stop-color="#e3cca0"/>
@@ -391,7 +395,7 @@ export function storyFallbackSvg(kind) {
         </g>
       </svg>`;
     case 'svg-journal':
-      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="セレスティアの研究日誌">
+      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${en ? "Celestia's Research Journal" : 'セレスティアの研究日誌'}">
         <defs>
           <linearGradient id="stCover" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#533267"/><stop offset="100%" stop-color="#2c193b"/>
@@ -405,7 +409,7 @@ export function storyFallbackSvg(kind) {
         <line x1="124" y1="160" x2="196" y2="160" stroke="#c39d58" stroke-width="1.5"/>
       </svg>`;
     case 'svg-celestia-portrait':
-      return `<svg class="story-portrait-svg" viewBox="0 0 240 320" role="img" aria-label="セレスティア・メルレットの肖像（仮素材）">
+      return `<svg class="story-portrait-svg" viewBox="0 0 240 320" role="img" aria-label="${en ? 'Portrait of Celestia Merlet' : 'セレスティア・メルレットの肖像（仮素材）'}">
         <defs>
           <radialGradient id="celAura" cx="50%" cy="38%" r="54%">
             <stop offset="0%" stop-color="#f8e1a6" stop-opacity="0.55"/>
@@ -426,7 +430,7 @@ export function storyFallbackSvg(kind) {
         <path d="M120 232 C116 227 110 230 112 236 C114 241 120 245 120 245 C120 245 126 241 128 236 C130 230 124 227 120 232 Z" fill="#f6d58f"/>
       </svg>`;
     case 'svg-celestia-echo':
-      return `<svg class="story-portrait-svg is-echo" viewBox="0 0 240 320" role="img" aria-label="セレスティアの夢の残響（仮素材）">
+      return `<svg class="story-portrait-svg is-echo" viewBox="0 0 240 320" role="img" aria-label="${en ? "Celestia's Dream Echo" : 'セレスティアの夢の残響（仮素材）'}">
         <defs>
           <radialGradient id="echoGlow" cx="50%" cy="40%" r="55%">
             <stop offset="0%" stop-color="#d7ecff" stop-opacity="0.85"/>

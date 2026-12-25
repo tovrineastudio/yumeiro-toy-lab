@@ -6,6 +6,20 @@
 
 import { areas, species, toys, materials, contests } from '../data.mjs';
 import { SIM_LIMITS, UTILITY_WEIGHTS } from './simulation-config.mjs';
+import {
+  isEn,
+  displayPetName,
+  locAreaName,
+  locSpeciesName,
+  locToyName,
+  locMaterialName,
+  locSkill,
+  locObjectName,
+  locSocialLabel,
+  locCareActionLabel,
+  locPhenomenon,
+  locContest
+} from '../i18n/index.mjs';
 
 export const IMPORTANT_MEMORY_KINDS = new Set([
   'awaken',
@@ -321,9 +335,9 @@ export function deriveFavorites(expStore, objectNameMap = {}, actionNameMap = {}
   const topAct = pickTop(expStore?.actions);
   return {
     favoriteSpotId: topObj?.key || null,
-    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : 'まだ探し中',
+    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : (isEn() ? 'Still discovering' : 'まだ探し中'),
     favoriteActionId: topAct?.key || null,
-    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : '気ままに過ごす',
+    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : (isEn() ? 'Wandering freely' : '気ままに過ごす'),
     titiBondingCount: expStore?.titiCount || 0,
   };
 }
@@ -357,10 +371,79 @@ const PHENOMENON_LABEL_FALLBACK = {
 };
 
 /**
- * Render a concise, warm Japanese recollection sentence from structured memory data.
+ * Render a concise, warm recollection sentence from structured memory data.
  */
 export function formatMemoryText(mem, petsByUid = null) {
   if (!mem) return '';
+  if (isEn()) {
+    const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
+    const friendName = friendPet ? displayPetName(friendPet, 'en') : (mem.otherName ? displayPetName(mem.otherName, 'en') : 'a companion');
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, 'en') : 'Yumelia';
+    const objName = mem.objectId ? locObjectName(mem.objectId, 'en') : 'the workshop';
+    const phenName = mem.phenomenonId
+      ? (locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || mem.extra || 'a wondrous light' }, 'en').name)
+      : (mem.extra === '夢融合の誕生光' ? 'the Dream Fusion birthlight' : (mem.extra || 'a wondrous light'));
+    const dayTag = `Day ${mem.day}`;
+
+    switch (mem.kind) {
+      case 'awaken':
+        return `${dayTag}: Awakened on the enchantment workbench, filled with a living dream.`;
+      case 'fusion_birth': {
+        const donors = mem.extra ? mem.extra.split('と').map((n) => displayPetName(n, 'en')).join(' & ') : 'two dreams';
+        return `${dayTag}: Born from the shared resonance of ${donors}.`;
+      }
+      case 'evolve':
+        return `${dayTag}: Evolved into ${species[mem.extra] ? locSpeciesName(mem.extra, 'en') : 'a new form'}.`;
+      case 'first_area':
+        return `${dayTag}: Set foot in ${areaName} for the very first time.`;
+      case 'area_visit':
+        return `${dayTag}: Explored ${areaName} together.`;
+      case 'area_restored':
+        return `${dayTag}: Witnessed the restoration of ${areaName}.`;
+      case 'region_skill':
+        return `${dayTag}: ${mem.skill ? `${locSkill(mem.skill, 'en')} resonated across ${areaName}` : `Shared a moment of living resonance in ${areaName}`}.`;
+      case 'toy_found':
+        return `${dayTag}: Found ${toys[mem.extra] ? locToyName(mem.extra, 'en') : 'a slumbering toy'} in ${areaName}.`;
+      case 'material_found':
+        return `${dayTag}: Gathered ${materials[mem.extra] ? locMaterialName(mem.extra, 'en') : 'materials'} in ${areaName}.`;
+      case 'first_friend':
+        return `${dayTag}: Exchanged a first gentle greeting with ${friendName}.`;
+      case 'social_milestone':
+        return `${dayTag}: Grew close enough with ${friendName} to be called “${locSocialLabel(mem.extra, 'en') || 'Kindred Spirits'}”.`;
+      case 'social_play':
+        return `${dayTag}: Played happily alongside ${friendName}.`;
+      case 'social_rest':
+        return `${dayTag}: Rested cozily with ${friendName} near ${objName}.`;
+      case 'social_greet':
+        return `${dayTag}: Chatted warmly with ${friendName}.`;
+      case 'titi_interact':
+        return `${dayTag}: Answered Titi’s call with a joyful little chirp.`;
+      case 'training':
+        return `${dayTag}: Spent time with Titi doing ${locCareActionLabel(mem.extra || 'お手入れ', 'en')}.`;
+      case 'phenomenon':
+      case 'rare_phenomenon':
+        return mem.otherUid
+          ? `${dayTag}: Watched ${phenName} side by side with ${friendName}.`
+          : `${dayTag}: Gazed in wonder at ${phenName}.`;
+      case 'object_interact':
+        return `${dayTag}: Enjoyed a quiet, unhurried moment at ${objName}.`;
+      case 'contest': {
+        const idx = Number(mem.extra);
+        const c = contests[idx] ? locContest(contests[idx], idx, 'en') : null;
+        return `${dayTag}: Took the stage at ${c ? c.name : 'the contest'}.`;
+      }
+      case 'contest_win': {
+        const idx = Number(mem.extra);
+        const c = contests[idx] ? locContest(contests[idx], idx, 'en') : null;
+        return `${dayTag}: Earned applause and top honors at ${c ? c.name : 'the contest'}.`;
+      }
+      case 'wildlife_meet':
+        return `${dayTag}: Shared a gentle greeting with a wild ${species[mem.extra] ? locSpeciesName(mem.extra, 'en') : 'Toymel'} in ${areaName}.`;
+      default:
+        return `${dayTag}: Spent a peaceful moment in the workshop.`;
+    }
+  }
+
   const friendName = (mem.otherUid && petsByUid?.get(mem.otherUid)?.name) || mem.otherName || '仲間';
   const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? areas[mem.areaId].name : '夢の世界';
   const objName = OBJECT_LABEL_FALLBACK[mem.objectId] || mem.objectId || '研究所';
@@ -431,10 +514,34 @@ export function formatMemoryText(mem, petsByUid = null) {
 }
 
 /**
- * Short Japanese recollection cue shown when an agent recalls a memory during behavior/greeting (YTL-005).
+ * Short recollection cue shown when an agent recalls a memory during behavior/greeting (YTL-005).
  */
 export function formatMemoryCue(mem, petsByUid = null) {
   if (!mem) return '';
+  if (isEn()) {
+    const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
+    const friendName = friendPet ? displayPetName(friendPet, 'en') : (mem.otherName ? displayPetName(mem.otherName, 'en') : 'a companion');
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, 'en') : 'Yumelia';
+    const objName = mem.objectId ? locObjectName(mem.objectId, 'en') : '';
+    const phenName = mem.phenomenonId
+      ? locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || '' }, 'en').name
+      : '';
+
+    if (mem.kind === 'region_skill' || mem.kind === 'area_restored') {
+      return `Fondly remembering ${areaName}`;
+    }
+    if (mem.kind === 'first_friend' || mem.kind === 'social_milestone') {
+      return `Thinking warmly of ${friendName}`;
+    }
+    if (phenName) {
+      return `Recalling the shimmer of ${phenName}`;
+    }
+    if (objName) {
+      return `Drawn to a fond memory near ${objName}`;
+    }
+    return 'Softly recalling a warm memory';
+  }
+
   const friendName = (mem.otherUid && petsByUid?.get(mem.otherUid)?.name) || mem.otherName || '仲間';
   const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? areas[mem.areaId].name : '夢の世界';
   const objName = OBJECT_LABEL_FALLBACK[mem.objectId] || '';

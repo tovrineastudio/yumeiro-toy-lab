@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
 const APP_ID = 'yumeiro-toy-lab';
-const RELEASE_LINE = 'v4.0';
+const RELEASE_LINE = 'v4.1';
 
 const SW_PATH = path.join(ROOT, 'sw.js');
 const VERSION_PATH = path.join(ROOT, 'pwa-version.json');
@@ -65,6 +65,7 @@ export function syncPwaManifest({ quiet = false } = {}) {
     './style.css',
     './manifest.webmanifest',
     ...collectRootRuntimeModules(),
+    ...collectFilesRecursive('i18n', (name) => name.endsWith('.mjs')),
     ...collectFilesRecursive('sim', (name) => name.endsWith('.mjs')),
     ...collectFilesRecursive('story', (name) => name.endsWith('.mjs')),
     ...collectFilesRecursive('icons', (name) => name.endsWith('.png') || name.endsWith('.ico')),

@@ -57,6 +57,14 @@ import {
   createStoryIntegrationInterface,
   enforceSaveSizeBudget,
 } from './simulation-save.mjs';
+import {
+  isEn,
+  t,
+  displayPetName,
+  locEmotion,
+  locSimAction,
+  locPhenomenon
+} from '../i18n/index.mjs';
 
 export class SimulationManager {
   constructor(opts = {}) {
@@ -852,11 +860,14 @@ export class SimulationManager {
 
       const emoEl = el.querySelector('.sim-emotion-badge');
       if (emoEl && a.emotion) {
-        if (emoEl.dataset.emo !== a.emotion.id) {
+        const emoLabel = isEn() ? locEmotion(a.emotion.id || a.emotion.label, 'en') : a.emotion.label;
+        const actLabel = isEn() ? locSimAction(a.currentAction?.type, 'en') : (ACTION_LABELS[a.currentAction?.type] || '');
+        const nextTitle = `${emoLabel} · ${actLabel}`;
+        if (emoEl.dataset.emo !== a.emotion.id || emoEl.title !== nextTitle) {
           emoEl.dataset.emo = a.emotion.id;
           emoEl.textContent = a.emotion.symbol;
           emoEl.style.setProperty('--emo-tone', a.emotion.tone);
-          emoEl.title = `${a.emotion.label} · ${ACTION_LABELS[a.currentAction?.type] || ''}`;
+          emoEl.title = nextTitle;
         }
       }
       el.dataset.fsm = a.fsmState;
@@ -868,7 +879,8 @@ export class SimulationManager {
       const active = this.phenomena.getActive('lab')[0];
       if (active) {
         phenPill.hidden = false;
-        phenPill.textContent = `✦ ${active.name}`;
+        const phenName = isEn() ? locPhenomenon({ id: active.defId, name: active.name }, 'en').name : active.name;
+        phenPill.textContent = `✦ ${phenName}`;
       } else {
         phenPill.hidden = true;
       }
@@ -899,7 +911,12 @@ export class SimulationManager {
     if (!this.stageRoot || !ph) return;
     const banner = this.stageRoot.querySelector('.sim-region-phen-live');
     if (banner) {
-      banner.textContent = `発生中：${ph.name} — ${ph.desc}`;
+      if (isEn()) {
+        const lp = locPhenomenon({ id: ph.defId, name: ph.name, desc: ph.desc }, 'en');
+        banner.textContent = t('exp.phenomLive', { name: lp.name, desc: lp.desc });
+      } else {
+        banner.textContent = `発生中：${ph.name} — ${ph.desc}`;
+      }
       banner.hidden = false;
     }
   }
@@ -929,6 +946,7 @@ export class SimulationManager {
     addExperience(agent.experience, 'titi', 'titi', 1);
     recordMemory(agent.memory, { kind: 'titi_interact', day, phase, objectId: 'titi_spot', mood: 'happy' });
 
+    const petDisplayName = isEn() ? displayPetName(pet, 'en') : pet.name;
     let reactionLine = '';
     let emo = 'happy';
     let particle = 'heart';
@@ -936,23 +954,33 @@ export class SimulationManager {
     if (agent.fsmState === FSM.SLEEPING) {
       emo = 'cozy';
       particle = 'sparkle';
-      reactionLine = `${pet.name}は目をこすりながら、ティティの声に安心してふわりと微笑んだ。`;
+      reactionLine = isEn()
+        ? `${petDisplayName} rubbed its sleepy eyes and offered a gentle, reassured smile at Titi’s voice.`
+        : `${pet.name}は目をこすりながら、ティティの声に安心してふわりと微笑んだ。`;
     } else if (p.caution > 0.66 && pet.bond < 10) {
       emo = 'shy';
       particle = 'sparkle';
-      reactionLine = `${pet.name}は少し照れながら、そっとこちらを見つめている。`;
+      reactionLine = isEn()
+        ? `${petDisplayName} looked over shyly, watching with quiet curiosity.`
+        : `${pet.name}は少し照れながら、そっとこちらを見つめている。`;
     } else if (sp?.skill === '歌唱') {
       emo = 'happy';
       particle = 'note';
-      reactionLine = `${pet.name}は呼びかけに応えて、ちいさな音色を奏でてくれた！`;
+      reactionLine = isEn()
+        ? `${petDisplayName} answered your call with a sweet little melody!`
+        : `${pet.name}は呼びかけに応えて、ちいさな音色を奏でてくれた！`;
     } else if (sp?.skill === '発光') {
       emo = 'excited';
       particle = 'sparkle';
-      reactionLine = `${pet.name}は嬉しそうに淡い光をきらめかせて応えてくれた！`;
+      reactionLine = isEn()
+        ? `${petDisplayName} sparkled happily with a warm, gentle glow!`
+        : `${pet.name}は嬉しそうに淡い光をきらめかせて応えてくれた！`;
     } else if (p.affection > 0.6 || pet.bond >= 12) {
       emo = 'cozy';
       particle = 'heart';
-      reactionLine = `${pet.name}は嬉しそうに跳ねて、ティティのそばへ寄り添おうとしている！`;
+      reactionLine = isEn()
+        ? `${petDisplayName} gave a joyful little hop and came trotting closer to Titi!`
+        : `${pet.name}は嬉しそうに跳ねて、ティティのそばへ寄り添おうとしている！`;
       if (!agent.isBelljarResident) {
         interruptAgent(agent, this.envManager, this.socialGraph, simTime, 'titi_call');
         const dest = clampToWalkable(284, 360, agent.locomotion?.canAirHover);
@@ -965,7 +993,10 @@ export class SimulationManager {
     } else {
       emo = 'excited';
       particle = 'sparkle';
-      reactionLine = `${pet.name}は元気よく振り返って、今の気持ち（${agent.emotion?.label || '穏やか'}）を伝えてくれた。`;
+      const emoLbl = isEn() ? locEmotion(agent.emotion?.id || agent.emotion?.label, 'en') : (agent.emotion?.label || '穏やか');
+      reactionLine = isEn()
+        ? `${petDisplayName} turned eagerly to share its mood (${emoLbl}).`
+        : `${pet.name}は元気よく振り返って、今の気持ち（${agent.emotion?.label || '穏やか'}）を伝えてくれた。`;
     }
 
     // Surface subtle episodic memory recollection cue if recently recalled (YTL-005)
@@ -985,11 +1016,14 @@ export class SimulationManager {
       { source: 'player', agents: [pet.uid], simTime, dedupKey: `greetpet:${pet.uid}`, dedupWindowSec: 1.0 }
     );
     this.markDirty();
+    const actLabel = recallCue || (isEn()
+      ? locSimAction(agent.currentAction?.type || 'idle', 'en')
+      : (ACTION_LABELS[agent.currentAction?.type] || '穏やかに過ごしている'));
     return {
       pet,
       agent,
       emotion: agent.emotion,
-      actionLabel: recallCue || ACTION_LABELS[agent.currentAction?.type] || '穏やかに過ごしている',
+      actionLabel: actLabel,
       recallCue,
       line: reactionLine,
     };

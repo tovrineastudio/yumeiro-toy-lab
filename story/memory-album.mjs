@@ -1,5 +1,16 @@
 import {areas, species} from '../data.mjs';
-import {buildHistoricalReplayCast} from './story-cast.mjs';
+import {buildHistoricalReplayCast, localizeCastForLang, interpolateText} from './story-cast.mjs';
+import {RESEARCH_TASK_MAP, RESEARCH_FIELDS, PHENOMENA_ENCYCLOPEDIA_MAP} from './v33-research-data.mjs';
+import {
+  isEn,
+  displayPetName,
+  locSpeciesName,
+  locAreaName,
+  locResearchTask,
+  locResearchField,
+  locPhenomenon
+} from '../i18n/index.mjs';
+import {localizeEventMeta} from '../i18n/stories/index.mjs';
 
 /* ==========================================================================
    VER.3.2 — STAGE 28: MEMORY ALBUM (READ-ONLY VIEW & FILTER ENGINE)
@@ -31,6 +42,24 @@ export const ALBUM_CATEGORIES = Object.freeze([
   {id: 'emergent', label: '現象・創発'}
 ]);
 
+const ALBUM_CATEGORIES_EN = Object.freeze({
+  all: 'All',
+  milestone: 'Milestones',
+  research: 'Research',
+  species: 'Species',
+  individual: 'Individual',
+  friendship: 'Friendship',
+  bond: 'Bond',
+  daily: 'Daily Life',
+  ecology: 'Ecology',
+  emergent: 'Phenomena'
+});
+
+export function getAlbumCategoryLabel(id) {
+  if (isEn()) return ALBUM_CATEGORIES_EN[id] || 'Memory';
+  return ALBUM_CATEGORIES.find(c => c.id === id)?.label || '思い出';
+}
+
 const MILESTONE_EVENT_IDS = new Set([
   'ch0_05_first_awakening',
   'ch1_06_forest_restored',
@@ -52,8 +81,8 @@ function normalizeParticipant(p) {
   return {
     uid: Number.isInteger(p.uid) ? p.uid : null,
     id: p.id ?? null,
-    name: p.name || sp?.name || '仲間',
-    speciesName: p.speciesName || sp?.name || 'トイメル',
+    name: displayPetName({id: p.id, name: p.name || sp?.name, customName: p.customName}),
+    speciesName: p.id ? locSpeciesName(p.id) : (isEn() ? 'Toymel' : (p.speciesName || 'トイメル')),
     assetId: p.assetId ?? sp?.assetId ?? null
   };
 }
@@ -71,6 +100,7 @@ function buildMainMilestoneEntries(g, engine, simStory, simEnabled, existingEven
     if (!ev) continue;
     const savedHist = g.story.eventHistory?.[eventId];
     const cast = savedHist?.cast || buildHistoricalReplayCast(g, ev, {simStory, simEnabled});
+    const locMeta = localizeEventMeta(ev);
     const participants = [];
     if (ev.id === 'ch0_05_first_awakening') {
       if (cast?.starter && !cast.starter.isCommonFallback) {
@@ -89,8 +119,8 @@ function buildMainMilestoneEntries(g, engine, simStory, simEnabled, existingEven
       id: `ms_${eventId}`,
       dedupeKey: `ms_${eventId}`,
       category: 'milestone',
-      title: ev.title,
-      summary: ev.summary || '',
+      title: locMeta.title,
+      summary: locMeta.summary || '',
       day: Number.isInteger(savedHist?.recordedAtDay) ? savedHist.recordedAtDay : (cast?.day ?? null),
       areaId: Number.isInteger(ev.areaId) ? ev.areaId : null,
       eventId: ev.id,
@@ -109,6 +139,7 @@ function buildMainMilestoneEntries(g, engine, simStory, simEnabled, existingEven
 function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
   const out = [];
   if (!simEnabled || !simStory?.queryPersistentEvents) return out;
+  const en = isEn();
   try {
     const evs = simStory.queryPersistentEvents({
       type: ['pet:evolved', 'pet:fused', 'phenomenon:lab', 'phenomenon:region'],
@@ -119,7 +150,9 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
       if (!ev?.eventId || existingSimIds.has(ev.eventId)) continue;
       const isPhen = ev.type === 'phenomenon:lab' || ev.type === 'phenomenon:region';
       const areaId = Number.isInteger(ev.areaId) ? ev.areaId : null;
-      const place = (areaId !== null && areas[areaId]) ? areas[areaId].name : '星屑工房';
+      const place = (areaId !== null && areas[areaId])
+        ? locAreaName(areaId)
+        : (en ? 'Stardust Workshop' : '星屑工房');
       const participants = Array.isArray(ev.participants)
         ? ev.participants.map(pt => normalizeParticipant({
             uid: pt.uid,
@@ -129,14 +162,24 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
             assetId: pt.speciesId ? species[pt.speciesId]?.assetId : null
           })).filter(Boolean).slice(0, 3)
         : [];
+      const phenId = ev.phenomenonId || ev.outcome?.phenomenonId || null;
+      const phenMeta = phenId && PHENOMENA_ENCYCLOPEDIA_MAP[phenId]
+        ? locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[phenId])
+        : null;
       const title = ev.type === 'pet:fused'
-        ? '夢融合の誕生'
+        ? (en ? 'Birth through Dream Fusion' : '夢融合の誕生')
         : (ev.type === 'pet:evolved'
-          ? '成長と進化の記録'
-          : (ev.outcome?.phenomenonName || `${place}の魔法現象`));
-      const summary = (typeof ev.summary === 'string' && ev.summary.trim() && !ev.summary.startsWith('旧セーブの記憶記録から復元された出来事'))
-        ? ev.summary.trim()
-        : `${place}で確かな節目の出来事が記録された。`;
+          ? (en ? 'Record of Growth & Evolution' : '成長と進化の記録')
+          : (phenMeta?.name || ev.outcome?.phenomenonName || (en ? `Magic Phenomenon in ${place}` : `${place}の魔法現象`)));
+      const hasUsableJaSummary = typeof ev.summary === 'string' && ev.summary.trim()
+        && !ev.summary.startsWith('旧セーブの記憶記録から復元された出来事');
+      const summary = en
+        ? (ev.type === 'pet:fused'
+          ? `A brand-new Toymel life awakened through Dream Fusion in ${place}.`
+          : (ev.type === 'pet:evolved'
+            ? `${participants[0]?.name || 'A companion'} grew into a new evolved form in ${place}.`
+            : (phenMeta?.desc || `A memorable milestone unfolded in ${place}.`)))
+        : (hasUsableJaSummary ? ev.summary.trim() : `${place}で確かな節目の出来事が記録された。`);
 
       out.push({
         id: `sim_${ev.eventId}`,
@@ -158,6 +201,54 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
     }
   } catch {}
   return out;
+}
+
+function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
+  const participants = Array.isArray(raw.participants)
+    ? raw.participants.map(p => normalizeParticipant(p)).filter(Boolean)
+    : [];
+
+  if (!isEn()) {
+    return {
+      title: raw.title,
+      summary: raw.summary || '',
+      participants
+    };
+  }
+
+  let title = raw.title;
+  let summary = raw.summary || '';
+
+  if (raw.eventId && engine?.getEvent?.(raw.eventId)) {
+    const ev = engine.getEvent(raw.eventId);
+    const locMeta = localizeEventMeta(ev);
+    const cast = localizeCastForLang(
+      raw.replayCast || buildHistoricalReplayCast(g, ev, {simStory, simEnabled})
+    );
+    title = interpolateText(locMeta.title, cast);
+    summary = interpolateText(locMeta.albumSummary || locMeta.summary || '', cast);
+  } else if (typeof raw.dedupeKey === 'string' && raw.dedupeKey.startsWith('v33_research_')) {
+    const taskId = raw.dedupeKey.slice('v33_research_'.length);
+    const task = RESEARCH_TASK_MAP[taskId];
+    if (task) {
+      const locTask = locResearchTask(task);
+      const field = RESEARCH_FIELDS.find(f => f.id === task.fieldId);
+      const locField = field ? locResearchField(field) : null;
+      title = `Research Findings: ${locTask.title}`;
+      summary = `Compiled observations in ${locField?.name || 'Advanced Research'}. ${locTask.purpose}`;
+    }
+  } else if (typeof raw.dedupeKey === 'string' && raw.dedupeKey.startsWith('v33_phenom_')) {
+    const phenId = raw.dedupeKey.slice('v33_phenom_'.length);
+    const meta = PHENOMENA_ENCYCLOPEDIA_MAP[phenId];
+    if (meta) {
+      const locP = locPhenomenon(meta);
+      const place = Number.isInteger(raw.areaId) && areas[raw.areaId] ? locAreaName(raw.areaId) : 'Stardust Workshop';
+      title = `Special Observation: ${locP.name}`;
+      summary = `Observed and recorded the magic phenomenon "${locP.name}" for the first time in ${place}.`;
+    }
+  }
+
+  return {title, summary, participants};
 }
 
 export function buildMemoryAlbumView(g, {
@@ -186,10 +277,13 @@ export function buildMemoryAlbumView(g, {
     } else if (raw.dedupeKey === 'v33_research_C03' && (!displayBg || displayBg === 'event-workshop-gathering' || displayBg === 'item-celestia-journal')) {
       displayBg = 'item-titi-monograph';
     }
+    const loc = localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled);
     combined.push({
       ...raw,
+      title: loc.title,
+      summary: loc.summary,
       bgAsset: displayBg,
-      participants: Array.isArray(raw.participants) ? raw.participants.map(p => ({...p})) : [],
+      participants: loc.participants,
       canReplay: Boolean(raw.eventId && (!engine || engine.getEvent?.(raw.eventId))),
       sourceKind: 'frozen_album'
     });
@@ -248,8 +342,8 @@ export function buildMemoryAlbumView(g, {
     const sp = species[p.id];
     petMap.set(p.uid, {
       uid: p.uid,
-      name: p.name || sp?.name || '仲間',
-      speciesName: sp?.name || '',
+      name: displayPetName(p),
+      speciesName: locSpeciesName(p.id),
       assetId: sp?.assetId || null,
       isFused: p.id === 'fusea' || p.id === 'fuseb',
       entryCount: combined.filter(e => e.participants?.some(pt => pt.uid === p.uid)).length

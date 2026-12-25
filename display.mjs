@@ -9,6 +9,8 @@
    - PC Browser, PC PWA, and Smartphone Browser preserve fullscreen toggle UI.
    ========================================================================== */
 
+import { t } from './i18n/index.mjs';
+
 export const STAGE_WIDTH = 960;
 export const STAGE_HEIGHT = 540;
 
@@ -121,7 +123,7 @@ export function getFullscreenButtonMarkup(variant = 'bar', extraClass = '') {
   const active = isFullscreenActive();
   const iconOnly = variant === 'bar' || variant === 'story';
   const label = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
-  const ariaLabel = active ? '全画面表示を解除（EXIT FULLSCREEN）' : '全画面表示に切り替え（FULLSCREEN）';
+  const ariaLabel = active ? t('fs.ariaExit') : t('fs.ariaEnter');
   const cls = [
     'fs-btn',
     `fs-btn--${variant}`,
@@ -152,7 +154,7 @@ export function syncFullscreenButtons(root = document) {
   html.classList.toggle('fs-unsupported', !supported && !standalone);
 
   const label = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
-  const ariaLabel = active ? '全画面表示を解除（EXIT FULLSCREEN）' : '全画面表示に切り替え（FULLSCREEN）';
+  const ariaLabel = active ? t('fs.ariaExit') : t('fs.ariaEnter');
   const iconHtml = active ? ICON_COMPRESS : ICON_EXPAND;
 
   for (const btn of root.querySelectorAll('[data-fs-toggle]')) {
@@ -176,7 +178,7 @@ export async function toggleFullscreen({ onNotice = () => {}, onSettled = () => 
   if (typeof document === 'undefined') return false;
 
   if (isStandaloneWebApp() && !isFullscreenActive() && !isFullscreenSupported()) {
-    onNotice('すでにホーム画面のWebアプリ全画面モードで表示しています。');
+    onNotice(t('fs.alreadyStandalone'));
     syncFullscreenButtons();
     return true;
   }
@@ -193,7 +195,7 @@ export async function toggleFullscreen({ onNotice = () => {}, onSettled = () => 
       return true;
     } catch {
       syncFullscreenButtons();
-      onNotice('全画面表示を解除できませんでした。Escキーや端末の戻る操作をお試しください。');
+      onNotice(t('fs.exitFailed'));
       return false;
     }
   }
@@ -201,9 +203,9 @@ export async function toggleFullscreen({ onNotice = () => {}, onSettled = () => 
   if (!isFullscreenSupported()) {
     syncFullscreenButtons();
     if (isIosDevice()) {
-      onNotice('iPhoneでは共有メニューから「ホーム画面に追加」すると全画面で遊べます。通常画面のままプレイできます。');
+      onNotice(t('fs.iosNotice'));
     } else {
-      onNotice('このブラウザー環境では全画面表示に対応していません。通常画面のままプレイできます。');
+      onNotice(t('fs.unsupported'));
     }
     return false;
   }
@@ -232,9 +234,9 @@ export async function toggleFullscreen({ onNotice = () => {}, onSettled = () => 
   } catch {
     syncFullscreenButtons();
     if (isIosDevice()) {
-      onNotice('iPhoneでは共有メニューから「ホーム画面に追加」すると全画面で遊べます。通常画面のままプレイできます。');
+      onNotice(t('fs.iosNotice'));
     } else {
-      onNotice('全画面表示に切り替えられませんでした。通常画面のままプレイできます。');
+      onNotice(t('fs.failed'));
     }
     return false;
   }

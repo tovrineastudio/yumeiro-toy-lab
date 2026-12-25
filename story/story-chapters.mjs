@@ -3,6 +3,7 @@ import {regionalResearch} from '../research.mjs';
 import * as game from '../game.mjs';
 import {POSTGAME_CHAPTERS, V33_POSTGAME_FINAL_EVENT_ID} from './v33-research-data.mjs';
 import {isPostGameUnlocked, getCompletedResearchCount, isMajorResearchReadyForArc6} from './v33-research-engine.mjs';
+import {isEn, locArea, locAreaName, locChapter, locNodeName, locResearchRecord} from '../i18n/index.mjs';
 
 /* ==========================================================================
    MAIN STORY 8-CHAPTER MANAGER & CELESTIA ARCHIVE INDEX (Ver.3.1)
@@ -306,21 +307,35 @@ export function getCurrentChapter(g) {
 }
 
 export function getCurrentStoryObjective(g) {
-  if (!g) return {chapter: CHAPTERS[0], label: '物語をはじめましょう', detail: ''};
+  const en = isEn();
+  const wrap = (ch) => (en ? locChapter(ch) : ch);
+  if (!g) return {chapter: wrap(CHAPTERS[0]), label: en ? 'Begin the Story' : '物語をはじめましょう', detail: ''};
   const ch = getCurrentChapter(g);
 
   if (g.stage === 'opening') {
-    return {chapter: ch, label: '星屑工房の扉を開く', detail: '祖母から受け継いだ鍵で研究所へ向かいます。'};
+    return {
+      chapter: wrap(ch),
+      label: en ? 'Open the Door to Stardust Workshop' : '星屑工房の扉を開く',
+      detail: en ? 'Visit the workshop with the Enchanted Heart Key from your grandmother.' : '祖母から受け継いだ鍵で研究所へ向かいます。'
+    };
   }
   if (g.stage === 'choose') {
-    return {chapter: ch, label: '最初の眠った玩具を選ぶ', detail: '三つの眠った玩具から、最初に修復する一つを選びましょう。'};
+    return {
+      chapter: wrap(ch),
+      label: en ? 'Choose Your First Sleeping Toy' : '最初の眠った玩具を選ぶ',
+      detail: en ? 'Select one of the three sleeping toys to restore first.' : '三つの眠った玩具から、最初に修復する一つを選びましょう。'
+    };
   }
   if (g.stage === 'tutorial') {
     const fixed = g.toys.some(t => t.fixed);
     return {
-      chapter: ch,
-      label: fixed ? '魔法の研究台で覚醒させる' : '最初の玩具を修復する',
-      detail: fixed ? '素材をスロットに置いて魔法鍵を回しましょう。' : '研究台にある素材で、選んだ玩具の傷を直します。'
+      chapter: wrap(ch),
+      label: fixed
+        ? (en ? 'Awaken at the Magic Workbench' : '魔法の研究台で覚醒させる')
+        : (en ? 'Restore Your First Toy' : '最初の玩具を修復する'),
+      detail: fixed
+        ? (en ? 'Place materials in the slots and turn the Enchanted Heart Key.' : '素材をスロットに置いて魔法鍵を回しましょう。')
+        : (en ? 'Use the materials on the workbench to mend the toy you chose.' : '研究台にある素材で、選んだ玩具の傷を直します。')
     };
   }
 
@@ -330,56 +345,84 @@ export function getCurrentStoryObjective(g) {
       const finalDone = Boolean(g.story?.completed?.includes(V33_POSTGAME_FINAL_EVENT_ID));
       if (finalDone) {
         return {
-          chapter: POSTGAME_CHAPTERS[5],
-          label: `これから生まれる夢の研究（高度研究 ${doneResearch}/18）`,
-          detail: '自由観察・魔法現象図鑑・全32種収集・仲間との暮らしをマイペースに楽しめます。'
+          chapter: wrap(POSTGAME_CHAPTERS[5]),
+          label: en
+            ? `Researching Dreams Yet to Be Born (${doneResearch}/18 Studies)`
+            : `これから生まれる夢の研究（高度研究 ${doneResearch}/18）`,
+          detail: en
+            ? 'Enjoy free observation, the Phenomena Encyclopedia, all 32 Toymel species, and daily life at your own pace.'
+            : '自由観察・魔法現象図鑑・全32種収集・仲間との暮らしをマイペースに楽しめます。'
         };
       }
       if (isMajorResearchReadyForArc6(g)) {
         return {
-          chapter: POSTGAME_CHAPTERS[5],
-          label: '物語・日誌で「小さな生命共生研究書」を開く',
-          detail: '統合研究が揃いました。第六話群「わたしの夢の研究」を進められます。'
+          chapter: wrap(POSTGAME_CHAPTERS[5]),
+          label: en
+            ? 'Open “A Little Treatise on Living Symbiosis” in the Journal'
+            : '物語・日誌で「小さな生命共生研究書」を開く',
+          detail: en
+            ? 'Your synthesis research is complete. Arc 6, “My Dream Research,” is ready to read.'
+            : '統合研究が揃いました。第六話群「わたしの夢の研究」を進められます。'
         };
       }
       return {
-        chapter: POSTGAME_CHAPTERS[0],
-        label: `クリア後の高度研究を進める（${doneResearch}/18課題）`,
-        detail: '六地域の再観察、仲間との暮らし、魔法現象図鑑を通じて自分の研究を広げましょう。'
+        chapter: wrap(POSTGAME_CHAPTERS[0]),
+        label: en
+          ? `Continue Post-Game Advanced Research (${doneResearch}/18)`
+          : `クリア後の高度研究を進める（${doneResearch}/18課題）`,
+        detail: en
+          ? 'Expand your own research through revisiting all six regions, living with Toymel, and observing magical phenomena.'
+          : '六地域の再観察、仲間との暮らし、魔法現象図鑑を通じて自分の研究を広げましょう。'
       };
     }
     return {
-      chapter: ch,
-      label: '再生された世界と研究日誌を見届ける',
-      detail: '夢の循環が戻った世界で、ティティの新しい歩みが始まります。'
+      chapter: wrap(ch),
+      label: en ? 'Witness the Renewed World and Journal' : '再生された世界と研究日誌を見届ける',
+      detail: en
+        ? 'With the cycle of dreams restored, Titi’s new chapter begins.'
+        : '夢の循環が戻った世界で、ティティの新しい歩みが始まります。'
     };
   }
 
   const areaId = ch.areaId;
   if (Number.isInteger(areaId)) {
     const a = areas[areaId];
+    const aLoc = en ? locArea(areaId) : a;
     const records = game.worldResearch(g, areaId);
     const missing = records.filter(r => !r.saved);
     if (missing.length > 0) {
       return {
-        chapter: ch,
-        label: `${a.name}で地域研究を進める（${records.length - missing.length}/${records.length}）`,
-        detail: `未記録：${missing.map(r => r.name).join('・')}`
+        chapter: wrap(ch),
+        label: en
+          ? `Conduct Regional Research in ${locAreaName(areaId)} (${records.length - missing.length}/${records.length})`
+          : `${a.name}で地域研究を進める（${records.length - missing.length}/${records.length}）`,
+        detail: en
+          ? `Remaining: ${missing.map(r => locResearchRecord(r.id, r.name)).join(', ')}`
+          : `未記録：${missing.map(r => r.name).join('・')}`
       };
     }
     if (g.trip?.index === areaId && g.trip.goal) {
       return {
-        chapter: ch,
-        label: `${a.name}から研究所へ帰還して修復を確定する`,
-        detail: '通常帰還すると環境修復と章の完了が確定します。'
+        chapter: wrap(ch),
+        label: en
+          ? `Return to the Workshop from ${locAreaName(areaId)} to Confirm Restoration`
+          : `${a.name}から研究所へ帰還して修復を確定する`,
+        detail: en
+          ? 'Returning safely confirms the environmental restoration and completes the chapter.'
+          : '通常帰還すると環境修復と章の完了が確定します。'
       };
     }
     return {
-      chapter: ch,
-      label: `${a.name}の「${a.nodes.goal.name}」を修復して帰還する`,
-      detail: a.nodes.goal.only === 2 ? '夜の時間帯に出発し、必要な素材と能力で修復しましょう。' : `目標：${a.goal}`
+      chapter: wrap(ch),
+      label: en
+        ? `Restore “${locNodeName(areaId, 'goal')}” in ${locAreaName(areaId)} & Return`
+        : `${a.name}の「${a.nodes.goal.name}」を修復して帰還する`,
+      detail: a.nodes.goal.only === 2
+        ? (en ? 'Set out at Night with the needed materials and companion abilities.' : '夜の時間帯に出発し、必要な素材と能力で修復しましょう。')
+        : (en ? `Goal: ${aLoc.goal}` : `目標：${a.goal}`)
     };
   }
 
-  return {chapter: ch, label: ch.title, detail: ch.summary};
+  const wCh = wrap(ch);
+  return {chapter: wCh, label: wCh.title, detail: wCh.summary};
 }

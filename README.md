@@ -1,21 +1,23 @@
-# ゆめいろトイラボ（YUMEIRO TOY LAB）Ver.4.0
+# ゆめいろトイラボ（YUMEIRO TOY LAB）Ver.4.1
 
-ティティと魔法玩具の育成・研究・探索RPGです。  
+ティティと魔法玩具の育成・研究・探索RPGです（日本語 / English 多言語対応・オフライン即時切替対応）。  
+A cozy fantasy RPG about restoring forgotten toys, befriending magical creatures, and exploring a world woven from dreams.  
 公式公開URL：https://tovrineastudio.github.io/yumeiro-toy-lab/  
 単一の静的Webコードベースで **通常ブラウザー版** と **PWA（Progressive Web App）版** の両方を提供し、GitHub Pages（サブディレクトリ構成を含む）でそのまま公開・継続更新できます。
 
 ---
 
-## PWA対応・自動アップデート構成
+## 多言語対応・PWA・自動アップデート構成
 
 | ファイル | 役割 |
 |---|---|
+| `i18n/*.mjs` / `i18n/stories/*.mjs` | 日本語（既定）・英語の完全オフライン多言語辞書・用語集・全334物語翻訳（設定画面・タイトル画面から即時切替） |
 | `manifest.webmanifest` | アプリ識別ID (`./`)・アプリ名・表示モード (`standalone`)・横向き推奨・PNGアイコン定義 |
 | `icons/*.png` | PWA用PNGアイコン（192×192 / 512×512 / Maskable 512×512 / iOS 180×180 / Favicon 32×32） |
 | `sw.js` | ゲーム専用プレフィックス `yumeiro-toy-lab-` でキャッシュ隔離するService Worker |
 | `pwa.mjs` | インストール導線・自動アップデート検知・安全な反映・オフライン状態管理 |
 | `pwa-version.json` | 自動生成されるビルドバージョン・ハッシュ情報（`no-cache` 配信） |
-| `scripts/sync-pwa.mjs` | 全コード・全公式画像（`art/final/*.webp`）を自動走査し、`sw.js` と `pwa-version.json` を自動更新 |
+| `scripts/sync-pwa.mjs` | 全コード・多言語モジュール・全公式画像（`art/final/*.webp`）を自動走査し、`sw.js` と `pwa-version.json` を自動更新 |
 | `display.mjs` | 960×540統一スケーリング、フルスクリーンAPI、スマホPWA時の横画面・ボタン制御 |
 
 ---

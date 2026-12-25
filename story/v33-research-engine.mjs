@@ -24,6 +24,18 @@ import {
 } from './v33-research-data.mjs';
 import {appendAlbumEntry, ensureStoryState} from './story-save.mjs';
 import {resolveVerifiedInitialPartner} from './story-cast.mjs';
+import {
+  isEn,
+  displayPetName,
+  locSpeciesName,
+  locArea,
+  locAreaName,
+  locPhase,
+  locSkill,
+  locResearchTask,
+  locPhenomenon,
+  locAchievement
+} from '../i18n/index.mjs';
 
 export const V33_SCHEMA_VERSION = 2;
 export const MAX_V33_OBSERVATIONS = 180;
@@ -549,6 +561,8 @@ export function isMajorResearchReadyForArc6(g) {
    ========================================================================== */
 
 function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
+  const en = isEn();
+  const locTask = en ? locResearchTask(task) : task;
   const {simStory = null, simEnabled = false} = ctx;
   const agg = v33.aggregates;
   const pets = Array.isArray(g?.pets) ? g.pets : [];
@@ -559,10 +573,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
   const phenomDiscoveredCount = Object.values(v33.phenomena || {}).filter(p => p?.discovered).length;
 
   const partyNames = (g?.party || [])
-    .map(uid => pets.find(p => p.uid === uid)?.name)
+    .map(uid => {
+      const p = pets.find(x => x.uid === uid);
+      return p ? displayPetName(p) : null;
+    })
     .filter(Boolean);
-  const samplePetNames = pets.slice(0, 3).map(p => p.name);
-  const areaNamesObserved = agg.postClearVisitedAreas.map(id => areas[id]?.name).filter(Boolean);
+  const samplePetNames = pets.slice(0, 3).map(p => displayPetName(p));
+  const areaNamesObserved = agg.postClearVisitedAreas.map(id => locAreaName(id)).filter(Boolean);
+  const skillsObservedLabels = agg.skillsObserved.map(sk => locSkill(sk));
+  const sep = en ? ', ' : '・';
 
   let checks = [];
   let dynamicFact = '';
@@ -572,94 +591,156 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
     case 'L01': {
       const diversityOk = catalogSpeciesCount >= 6 || pets.length >= 2;
       const obsOk = agg.postClearObsCount >= 1;
-      checks = [
+      checks = en ? [
+        {label: `Companion diversity (Grimoire ${catalogSpeciesCount}/6 species or ${pets.length}/2 companions)`, done: diversityOk},
+        {label: `Post-clear companion/life observation (${Math.min(1, agg.postClearObsCount)}/1)`, done: obsOk}
+      ] : [
         {label: `仲間の多様性（図鑑 ${catalogSpeciesCount}/6種 または 仲間 ${pets.length}/2体）`, done: diversityOk},
         {label: `クリア後の仲間・生命観察（${Math.min(1, agg.postClearObsCount)}/1件）`, done: obsOk}
       ];
-      dynamicFact = `現在までに${catalogSpeciesCount}種のトイメルを図鑑へ記録し、工房には${pets.length}体の仲間（${samplePetNames.join('・') || '仲間たち'}など）が暮らしている。`;
-      dynamicComparison = `異なる種族を並べて観察すると、属性や探索能力だけでなく日々の仕草や得意分野にも明確な広がりが見られた。`;
+      dynamicFact = en
+        ? `Recorded ${catalogSpeciesCount} Toymel species in the Grimoire so far, with ${pets.length} companions (${samplePetNames.join(sep) || 'our companions'}) now living in the workshop.`
+        : `現在までに${catalogSpeciesCount}種のトイメルを図鑑へ記録し、工房には${pets.length}体の仲間（${samplePetNames.join('・') || '仲間たち'}など）が暮らしている。`;
+      dynamicComparison = en
+        ? 'Observing different species side by side revealed wide differences not only in attributes and field skills, but in everyday gestures and favorite pastimes.'
+        : '異なる種族を並べて観察すると、属性や探索能力だけでなく日々の仕草や得意分野にも明確な広がりが見られた。';
       break;
     }
     case 'L02': {
       const distinctObserved = agg.observedPetUids.length;
       const multiPetOk = distinctObserved >= 2 || (pets.length >= 2 && agg.careObsCount + agg.postClearObsCount >= 2);
       const samePair = hasSameSpeciesPair(g);
-      checks = [
+      checks = en ? [
+        {label: `Observe & record multiple distinct companions (${Math.min(2, distinctObserved)}/2)`, done: distinctObserved >= 2},
+        {label: `Post-clear personality comparisons & moments (${Math.min(2, agg.postClearObsCount)}/2)`, done: multiPetOk && agg.postClearObsCount >= 2}
+      ] : [
         {label: `異なる複数個体の観察・記録（${Math.min(2, distinctObserved)}/2体）`, done: distinctObserved >= 2},
         {label: `クリア後の個性比較・交流（${Math.min(2, agg.postClearObsCount)}/2件）`, done: multiPetOk && agg.postClearObsCount >= 2}
       ];
-      dynamicFact = samePair
-        ? `同じ種族の仲間同士を含め、${Math.max(2, distinctObserved)}体以上の個体をクリア後に観察・比較した。`
-        : `${Math.max(1, distinctObserved)}体以上の仲間（${samplePetNames.join('・') || '仲間たち'}）それぞれの様子を丁寧に観察した。`;
-      dynamicComparison = samePair
-        ? `同じ種族であっても反応の速さや好み、これまでの歩みによってまったく違う表情を見せることが確認できた。`
-        : `異なる種族・異なる経験を持つ仲間同士を比べ、名前と日々がそれぞれの個性をくっきり際立たせていることが分かった。`;
+      dynamicFact = en
+        ? (samePair
+            ? `Observed and compared ${Math.max(2, distinctObserved)} or more individuals after clearing the story, including Toymel of the same species.`
+            : `Carefully observed ${Math.max(1, distinctObserved)} or more companions (${samplePetNames.join(sep) || 'our companions'}) in their own daily rhythms.`)
+        : (samePair
+            ? `同じ種族の仲間同士を含め、${Math.max(2, distinctObserved)}体以上の個体をクリア後に観察・比較した。`
+            : `${Math.max(1, distinctObserved)}体以上の仲間（${samplePetNames.join('・') || '仲間たち'}）それぞれの様子を丁寧に観察した。`);
+      dynamicComparison = en
+        ? (samePair
+            ? 'Even Toymel of the very same species showed remarkably different expressions depending on their temperament, preferences, and shared history.'
+            : 'Comparing companions of different species and experiences showed how every name and shared day brings each individuality into sharp relief.')
+        : (samePair
+            ? '同じ種族であっても反応の速さや好み、これまでの歩みによってまったく違う表情を見せることが確認できた。'
+            : '異なる種族・異なる経験を持つ仲間同士を比べ、名前と日々がそれぞれの個性をくっきり際立たせていることが分かった。');
       break;
     }
     case 'L03': {
       const grownPet = pets.find(p => game.level(p) >= 5 || (p.bond || 0) >= 5);
       const multiAngle = agg.postClearObsCount + agg.careObsCount >= 3;
-      checks = [
+      checks = en ? [
+        {label: 'Experienced companion (Lv. 5+ or Bond 5+)', done: Boolean(grownPet)},
+        {label: `Multi-angle growth observations (${Math.min(3, agg.postClearObsCount + agg.careObsCount)}/3)`, done: multiAngle}
+      ] : [
         {label: '十分に経験を積んだ仲間（Lv.5以上 または 親密度5以上）', done: Boolean(grownPet)},
         {label: `多角的な成長観察記録（${Math.min(3, agg.postClearObsCount + agg.careObsCount)}/3件）`, done: multiAngle}
       ];
-      dynamicFact = grownPet
-        ? `${grownPet.name}（Lv.${game.level(grownPet)}・親密度${grownPet.bond}）をはじめ、経験を積んだ仲間たちの歩みを複数の場面で観察した。`
-        : `経験を積んだ仲間たちの日々の変化を複数の角度から観察した。`;
-      dynamicComparison = `覚醒直後のぎこちない仕草と、探索や育成を重ねた後の落ち着いた振る舞いを比べると、経験が確かに個性を深めている。`;
+      dynamicFact = en
+        ? (grownPet
+            ? `Observed experienced companions—including ${displayPetName(grownPet)} (Lv. ${game.level(grownPet)} · Bond ${grownPet.bond})—across multiple situations.`
+            : 'Observed how experienced companions grow and change from several different angles.')
+        : (grownPet
+            ? `${grownPet.name}（Lv.${game.level(grownPet)}・親密度${grownPet.bond}）をはじめ、経験を積んだ仲間たちの歩みを複数の場面で観察した。`
+            : '経験を積んだ仲間たちの日々の変化を複数の角度から観察した。');
+      dynamicComparison = en
+        ? 'Comparing their hesitant first steps after awakening with their poised confidence after many expeditions proves that experience genuinely deepens who they are.'
+        : '覚醒直後のぎこちない仕草と、探索や育成を重ねた後の落ち着いた振る舞いを比べると、経験が確かに個性を深めている。';
       break;
     }
     case 'A01': {
       const skillCount = agg.skillsObserved.length;
-      checks = [
+      checks = en ? [
+        {label: `Use 2+ distinct skills on formal post-clear expeditions (${Math.min(2, skillCount)}/2)`, done: skillCount >= 2}
+      ] : [
         {label: `クリア後の正式探索で異なる2種類以上の能力を使用（${Math.min(2, skillCount)}/2種）`, done: skillCount >= 2}
       ];
-      dynamicFact = `クリア後の正式探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」を実際に使い、再生後の環境にどう応えるかを確かめた。`;
-      dynamicComparison = `修復前には障害を開くための力として見えていた能力が、修復後は自然や野生トイメルと響き合う力として働いている。`;
+      dynamicFact = en
+        ? `Used ${skillsObservedLabels.slice(0, 3).join(sep) || 'field skills'} during formal post-clear expeditions to witness how restored lands respond.`
+        : `クリア後の正式探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」を実際に使い、再生後の環境にどう応えるかを確かめた。`;
+      dynamicComparison = en
+        ? 'Skills that once seemed merely ways to clear obstacles now act as living harmonics—answering nature and wild Toymel alike.'
+        : '修復前には障害を開くための力として見えていた能力が、修復後は自然や野生トイメルと響き合う力として働いている。';
       break;
     }
     case 'A02': {
       const skills2 = agg.skillsObserved.length >= 2;
       const multi2 = agg.multiSkillObsCount >= 2;
-      checks = [
+      checks = en ? [
+        {label: `Use 2+ distinct skills on formal expeditions (${Math.min(2, agg.skillsObserved.length)}/2)`, done: skills2},
+        {label: `Multi-skill expeditions & paired surveys (${Math.min(2, agg.multiSkillObsCount)}/2)`, done: multi2}
+      ] : [
         {label: `正式探索で異なる2種類以上の能力を使用（${Math.min(2, agg.skillsObserved.length)}/2種）`, done: skills2},
         {label: `複数能力を活かした正式探索・複合調査（${Math.min(2, agg.multiSkillObsCount)}/2回）`, done: multi2}
       ];
-      dynamicFact = `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を正式探索の中で組み合わせ、それぞれの役割分担を記録した。`;
-      dynamicComparison = `単独の能力では気づきにくい地形や気配も、異なる力を持つ仲間が並ぶことで互いに補い合えることが見えてきた。`;
+      dynamicFact = en
+        ? `Combined ${skillsObservedLabels.slice(0, 4).join(sep) || 'multiple skills'} across formal expeditions and documented how companions share roles.`
+        : `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を正式探索の中で組み合わせ、それぞれの役割分担を記録した。`;
+      dynamicComparison = en
+        ? 'Subtle terrain shifts and hidden traces that a single skill might miss become unmistakable when companions with complementary gifts walk side by side.'
+        : '単独の能力では気づきにくい地形や気配も、異なる力を持つ仲間が並ぶことで互いに補い合えることが見えてきた。';
       break;
     }
     case 'A03': {
       const skills3 = agg.skillsObserved.length >= 3;
       const resonanceEvidence = agg.tripleSkillObsCount + agg.multiSkillObsCount + phenomDiscoveredCount;
-      checks = [
+      checks = en ? [
+        {label: `Use 3+ distinct skills on formal expeditions (${Math.min(3, agg.skillsObserved.length)}/3)`, done: skills3},
+        {label: `Multi-skill cooperation & resonance records (${Math.min(3, resonanceEvidence)}/3)`, done: resonanceEvidence >= 3}
+      ] : [
         {label: `正式探索で3種類以上の能力を使用（${Math.min(3, agg.skillsObserved.length)}/3種）`, done: skills3},
         {label: `複数能力の連携・共鳴観察（${Math.min(3, resonanceEvidence)}/3件）`, done: resonanceEvidence >= 3}
       ];
-      dynamicFact = `${agg.skillsObserved.length}種の能力の探索実績と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
-      dynamicComparison = `異なる能力が同じ場で重なるとき、単なる足し算ではなく環境そのものが応える柔らかな「共鳴」が生まれる。`;
+      dynamicFact = en
+        ? `Synthesized field records across ${agg.skillsObserved.length} distinct skills${phenomDiscoveredCount > 0 ? ` alongside ${phenomDiscoveredCount} observed magic phenomena` : ''} and multi-companion cooperation.`
+        : `${agg.skillsObserved.length}種の能力の探索実績と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`;
+      dynamicComparison = en
+        ? 'When distinct gifts overlap in the same place, the result is never mere addition—it is a gentle resonance that the world itself answers.'
+        : '異なる能力が同じ場で重なるとき、単なる足し算ではなく環境そのものが応える柔らかな「共鳴」が生まれる。';
       break;
     }
     case 'S01': {
       const hasTwo = pets.length >= 2;
       const coCount = agg.coplayObsCount + agg.careObsCount;
-      checks = [
+      checks = en ? [
+        {label: `Have 2+ Toymel companions (currently ${pets.length})`, done: hasTwo},
+        {label: `Post-clear shared moments & interactions (${Math.min(2, coCount)}/2)`, done: coCount >= 2}
+      ] : [
         {label: `仲間が2体以上いる（現在 ${pets.length}体）`, done: hasTwo},
         {label: `クリア後の交流・共同観察（${Math.min(2, coCount)}/2回）`, done: coCount >= 2}
       ];
-      dynamicFact = `${partyNames.length ? partyNames.join('・') : samplePetNames.join('・') || '仲間たち'}とともに星屑工房や探索先で過ごす時間を丁寧に記録した。`;
-      dynamicComparison = `一匹だけで過ごす静かな時間と、仲間がそばにいる時間を比べると、互いの気配が安心感を生んでいるのが分かる。`;
+      dynamicFact = en
+        ? `Recorded shared moments with ${partyNames.length ? partyNames.join(sep) : samplePetNames.join(sep) || 'our companions'} in Stardust Workshop and out on the trail.`
+        : `${partyNames.length ? partyNames.join('・') : samplePetNames.join('・') || '仲間たち'}とともに星屑工房や探索先で過ごす時間を丁寧に記録した。`;
+      dynamicComparison = en
+        ? 'Comparing quiet solitary moments with time spent beside another companion showed how mutual presence creates an immediate sense of warmth and safety.'
+        : '一匹だけで過ごす静かな時間と、仲間がそばにいる時間を比べると、互いの気配が安心感を生んでいるのが分かる。';
       break;
     }
     case 'S02': {
       const supportScore = agg.returnWithPartyCount + agg.coplayObsCount + (simFriends > 0 ? 1 : 0);
-      checks = [
+      checks = en ? [
+        {label: `Return from expeditions with 2+ companions or log shared life (${Math.min(2, supportScore)}/2)`, done: supportScore >= 2}
+      ] : [
         {label: `2体以上での探索帰還または共同生活記録（${Math.min(2, supportScore)}/2件）`, done: supportScore >= 2}
       ];
-      dynamicFact = simFriends > 0
-        ? `複数体での探索や工房での寄り添い、そして実際に芽生えた仲間同士の親しい関係（${simFriends}組）を観察した。`
-        : `2体以上の編成での探索や日々の育成・休息を通じて、仲間たちが自然に歩調を合わせて支え合う姿を観察した。`;
-      dynamicComparison = `探索の疲労を分け合い、工房で隣り合って休む姿は、研究対象ではなく「共に暮らす仲間」そのものだった。`;
+      dynamicFact = en
+        ? (simFriends > 0
+            ? `Observed multi-companion journeys, workshop companionship, and ${simFriends} genuine friendships blossoming between companions.`
+            : 'Observed how companions match each other’s pace and support one another across multi-companion expeditions, care, and rest.')
+        : (simFriends > 0
+            ? `複数体での探索や工房での寄り添い、そして実際に芽生えた仲間同士の親しい関係（${simFriends}組）を観察した。`
+            : '2体以上の編成での探索や日々の育成・休息を通じて、仲間たちが自然に歩調を合わせて支え合う姿を観察した。');
+      dynamicComparison = en
+        ? 'Sharing the weariness of the road and resting side by side in the workshop reveals they are never mere subjects—they are true companions living together.'
+        : '探索の疲労を分け合い、工房で隣り合って休む姿は、研究対象ではなく「共に暮らす仲間」そのものだった。';
       break;
     }
     case 'S03': {
@@ -667,111 +748,180 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
       const bond8Count = pets.filter(p => (p.bond || 0) >= 8).length;
       const bondOk = bond4Count >= 2 || bond8Count >= 1;
       const relCount = agg.coplayObsCount + agg.returnWithPartyCount + agg.careObsCount + simFriends;
-      checks = [
+      checks = en ? [
+        {label: 'Deepened Bonds (2+ companions at Bond 4+, or 1+ at Bond 8+)', done: bondOk},
+        {label: `Post-clear bond & shared activity records (${Math.min(4, relCount)}/4)`, done: relCount >= 4}
+      ] : [
         {label: '親密度の成長（親密度4以上が2体 または 親密度8以上が1体）', done: bondOk},
         {label: `クリア後の関係性・共同行動記録（${Math.min(4, relCount)}/4件）`, done: relCount >= 4}
       ];
-      dynamicFact = `親密度を深めた仲間たち（親密度4以上：${bond4Count}体）と重ねた共同行動・交流の歩みを時系列で振り返った。`;
-      dynamicComparison = `出会ったばかりの頃と現在を比べると、ティティへの信頼だけでなく仲間同士の距離感も穏やかに近づいている。`;
+      dynamicFact = en
+        ? `Traced the shared history of deeply bonded companions (${bond4Count} at Bond 4+) across expeditions and workshop life.`
+        : `親密度を深めた仲間たち（親密度4以上：${bond4Count}体）と重ねた共同行動・交流の歩みを時系列で振り返った。`;
+      dynamicComparison = en
+        ? 'Compared with the earliest days, not only has their trust in Titi deepened—the gentle space between companions has grown closer too.'
+        : '出会ったばかりの頃と現在を比べると、ティティへの信頼だけでなく仲間同士の距離感も穏やかに近づいている。';
       break;
     }
     case 'E01': {
       const visited = agg.postClearVisitedAreas.length;
-      checks = [
+      checks = en ? [
+        {label: `Observe a restored region after clearing the story (${Math.min(1, visited)}/1)`, done: visited >= 1}
+      ] : [
         {label: `クリア後に修復済み地域を観察（${Math.min(1, visited)}/1地域）`, done: visited >= 1}
       ];
-      dynamicFact = `${areaNamesObserved[0] || '修復後の地域'}を再び訪れ、夢の循環が戻った後の風景と野生トイメルの気配を確かめた。`;
-      dynamicComparison = `修復前の静まり返った頃と比べると、光や音、空気のめぐりがはっきりと息を吹き返している。`;
+      dynamicFact = en
+        ? `Revisited ${areaNamesObserved[0] || 'a restored region'} to witness its landscape and wild Toymel after Dream Circulation returned.`
+        : `${areaNamesObserved[0] || '修復後の地域'}を再び訪れ、夢の循環が戻った後の風景と野生トイメルの気配を確かめた。`;
+      dynamicComparison = en
+        ? 'Compared with the hushed stillness before restoration, light, sound, and air now breathe with unmistakable vitality.'
+        : '修復前の静まり返った頃と比べると、光や音、空気のめぐりがはっきりと息を吹き返している。';
       break;
     }
     case 'E02': {
       const visited = agg.postClearVisitedAreas.length;
-      checks = [
+      checks = en ? [
+        {label: `Observe all 6 restored regions (${visited}/6 regions)`, done: visited >= 6}
+      ] : [
         {label: `全6地域の再生後観察を完了（${visited}/6地域）`, done: visited >= 6}
       ];
-      dynamicFact = `こんぺいとうの森から忘れられた夢の遊園地まで、再生した六地域すべてを自らの足で巡って観察記録を揃えた。`;
-      dynamicComparison = `生成・輸送・蓄積・共鳴・記憶・統合という六つの働きは、どれか一つでも欠けると成り立たない見事な連関だった。`;
+      dynamicFact = en
+        ? 'Walked all six restored regions in person, from Konpeito Forest to the Forgotten Dream Park, completing the post-restoration survey.'
+        : 'こんぺいとうの森から忘れられた夢の遊園地まで、再生した六地域すべてを自らの足で巡って観察記録を揃えた。';
+      dynamicComparison = en
+        ? 'Generation, transport, storage, resonance, memory, and harmony form an unbroken circle—remove a single link, and the rhythm falters.'
+        : '生成・輸送・蓄積・共鳴・記憶・統合という六つの働きは、どれか一つでも欠けると成り立たない見事な連関だった。';
       break;
     }
     case 'E03': {
       const phaseCount = agg.postClearPhasesObserved.length;
       const envObsTotal = Object.values(agg.postClearAreaObsCount).reduce((s, n) => s + n, 0);
       const compScore = agg.comparisonCount + Math.max(0, envObsTotal - 6);
-      checks = [
+      checks = en ? [
+        {label: `Observe regions in 2+ different times of day (${Math.min(2, phaseCount)}/2)`, done: phaseCount >= 2},
+        {label: `Comparative & repeat field observations (${Math.min(3, Math.max(compScore, envObsTotal >= 8 ? 3 : compScore))}/3)`, done: compScore >= 3 || envObsTotal >= 8}
+      ] : [
         {label: `異なる2つ以上の時間帯で地域観察（${Math.min(2, phaseCount)}/2時間帯）`, done: phaseCount >= 2},
         {label: `環境条件の比較・追加観察（${Math.min(3, Math.max(compScore, envObsTotal >= 8 ? 3 : compScore))}/3件）`, done: compScore >= 3 || envObsTotal >= 8}
       ];
-      const phaseNames = agg.postClearPhasesObserved.map(i => phases[i]).filter(Boolean);
-      dynamicFact = `${phaseNames.join('・') || '複数の時間帯'}にわたって地域を再観察し、時間帯や訪れる仲間ごとの環境反応を記録した。`;
-      dynamicComparison = `同じ地域でも朝・昼・夜で光や音の質感、野生の気配が移り変わり、環境が生きているように呼吸していた。`;
+      const phaseNames = agg.postClearPhasesObserved.map(i => locPhase(i)).filter(Boolean);
+      dynamicFact = en
+        ? `Re-observed regions across ${phaseNames.join(sep) || 'multiple times of day'}, noting how light and wildlife respond to each hour and visiting companion.`
+        : `${phaseNames.join('・') || '複数の時間帯'}にわたって地域を再観察し、時間帯や訪れる仲間ごとの環境反応を記録した。`;
+      dynamicComparison = en
+        ? 'Even in the very same region, shifting from Day to Dusk to Night transforms the color of light, melody, and wildlife—as though the land itself were breathing.'
+        : '同じ地域でも朝・昼・夜で光や音の質感、野生の気配が移り変わり、環境が生きているように呼吸していた。';
       break;
     }
     case 'M01': {
       const starter = resolveVerifiedInitialPartner(g, simStory, simEnabled);
       const actOk = agg.lineageObsCount >= 1 || agg.careObsCount >= 1 || agg.postClearObsCount >= 1;
-      checks = [
+      checks = en ? [
+        {label: `Record an awakening, care, or workshop observation after clear (${actOk ? 1 : 0}/1)`, done: actOk}
+      ] : [
         {label: `クリア後に誕生・育成・工房観察を記録（${actOk ? 1 : 0}/1件）`, done: actOk}
       ];
-      dynamicFact = starter.verified
-        ? `最初の仲間である${starter.name}との出会いから現在まで、眠っていた玩具が生命として目覚める意味を改めて見つめ直した。`
-        : `はじめの仲間との出会いから現在まで、眠っていた玩具に夢の核が宿り生命として目覚める意味を改めて見つめ直した。`;
-      dynamicComparison = `同じ玩具修復と覚醒の儀式であっても、迎えた日の風景や寄り添う仲間によって一つひとつの誕生はかけがえのない記憶になる。`;
+      dynamicFact = en
+        ? (starter.verified
+            ? `Reflected on what it means for a sleeping toy to awaken as living magic—from the first meeting with ${displayPetName({id: starter.id, name: starter.name})} to today.`
+            : 'Reflected on what it means for a Dream Core to take root in a forgotten toy and awaken it to life.')
+        : (starter.verified
+            ? `最初の仲間である${starter.name}との出会いから現在まで、眠っていた玩具が生命として目覚める意味を改めて見つめ直した。`
+            : 'はじめの仲間との出会いから現在まで、眠っていた玩具に夢の核が宿り生命として目覚める意味を改めて見つめ直した。');
+      dynamicComparison = en
+        ? 'Even with the same restoration ritual, the light of the day and the companions watching beside you make every awakening a singular memory.'
+        : '同じ玩具修復と覚醒の儀式であっても、迎えた日の風景や寄り添う仲間によって一つひとつの誕生はかけがえのない記憶になる。';
       break;
     }
     case 'M02': {
       const continuityCount = agg.postClearObsCount + Math.min(3, albumCount);
       const postObsOk = agg.postClearObsCount >= 3;
-      checks = [
+      checks = en ? [
+        {label: `Accumulate post-clear observations (${Math.min(3, agg.postClearObsCount)}/3)`, done: postObsOk},
+        {label: `Confirm ongoing memories & records (Album & notes ${Math.min(3, continuityCount)}/3)`, done: continuityCount >= 3}
+      ] : [
         {label: `クリア後の実記録を蓄積（${Math.min(3, agg.postClearObsCount)}/3件）`, done: postObsOk},
         {label: `思い出・記録の継続確認（アルバム・記録 ${Math.min(3, continuityCount)}/3件）`, done: continuityCount >= 3}
       ];
       const hasEvo = hasAnyEvolutionHistory(g);
       const hasFuse = hasAnyFusionHistory(g);
-      dynamicFact = `思い出アルバムの${albumCount}件の記録とクリア後の観察をもとに、仲間たちの歩みが途切れず続いていることを確かめた。`;
-      dynamicComparison = hasEvo || hasFuse
-        ? `進化や新しい姿への変化を経た仲間であっても、それまでに積み重ねた名前や思い出は確かに今へと受け継がれている。`
-        : `大きな姿の変化がなくても、日々の探索・育成・交流の一つひとつが思い出アルバムの頁を増やし、確かな連続性を刻んでいる。`;
+      dynamicFact = en
+        ? `Reviewed ${albumCount} Memory Album pages alongside post-clear notes, confirming how every companion’s story continues without breaking.`
+        : `思い出アルバムの${albumCount}件の記録とクリア後の観察をもとに、仲間たちの歩みが途切れず続いていることを確かめた。`;
+      dynamicComparison = en
+        ? (hasEvo || hasFuse
+            ? 'Even when companions evolve or take on new forms, the names and memories gathered along the way live on unmistakably in the present.'
+            : 'Even without dramatic transformations, every expedition, care moment, and quiet exchange adds another page to an unbroken living continuity.')
+        : (hasEvo || hasFuse
+            ? '進化や新しい姿への変化を経た仲間であっても、それまでに積み重ねた名前や思い出は確かに今へと受け継がれている。'
+            : '大きな姿の変化がなくても、日々の探索・育成・交流の一つひとつが思い出アルバムの頁を増やし、確かな連続性を刻んでいる。');
       break;
     }
     case 'M03': {
       const breadthOk = pets.length >= 5 || catalogSpeciesCount >= 12;
       const lineageScore = agg.lineageObsCount + agg.careObsCount + Math.min(2, agg.postClearObsCount);
-      checks = [
+      checks = en ? [
+        {label: `Growing circle of companions (${pets.length}/5 companions or ${catalogSpeciesCount}/12 species)`, done: breadthOk},
+        {label: `Accumulated inheritance, care & observation notes (${Math.min(4, lineageScore)}/4)`, done: lineageScore >= 4}
+      ] : [
         {label: `仲間の広がり（仲間 ${pets.length}/5体 または 図鑑 ${catalogSpeciesCount}/12種）`, done: breadthOk},
         {label: `継承・育成・観察の積み重ね（${Math.min(4, lineageScore)}/4件）`, done: lineageScore >= 4}
       ];
-      dynamicFact = `${pets.length}体の仲間と${catalogSpeciesCount}種の図鑑記録、そしてクリア後の丁寧な育成・観察を通じて、記憶が次代へ渡る姿を整理した。`;
-      dynamicComparison = `ひとつの出会いが次の探索や新しい目覚めを呼び、過去の思い出がそのまま未来の夢の種になっていることが見えてきた。`;
+      dynamicFact = en
+        ? `Synthesized how memories pass forward through ${pets.length} companions, ${catalogSpeciesCount} Grimoire species, and ongoing post-clear care and study.`
+        : `${pets.length}体の仲間と${catalogSpeciesCount}種の図鑑記録、そしてクリア後の丁寧な育成・観察を通じて、記憶が次代へ渡る姿を整理した。`;
+      dynamicComparison = en
+        ? 'Each meeting calls forth the next journey and awakening—past memories quietly becoming the seeds of future dreams.'
+        : 'ひとつの出会いが次の探索や新しい目覚めを呼び、過去の思い出がそのまま未来の夢の種になっていることが見えてきた。';
       break;
     }
     case 'C01': {
       const visited = agg.postClearVisitedAreas.length;
-      checks = [
+      checks = en ? [
+        {label: `Observe Dream Circulation in 2+ regions after clear (${Math.min(2, visited)}/2)`, done: visited >= 2}
+      ] : [
         {label: `クリア後に2地域以上の夢の巡りを観察（${Math.min(2, visited)}/2地域）`, done: visited >= 2}
       ];
-      dynamicFact = `${areaNamesObserved.slice(0, 3).join('・') || '複数の地域'}の再生後観察を通じ、夢の大ぜんまいから各地へユメルが巡り戻っていることを確認した。`;
-      dynamicComparison = `封じ込めることで守っていた過去と比べ、巡り続ける今の夢は少しずつ姿を変えながらも決して枯れない強さを持っている。`;
+      dynamicFact = en
+        ? `Confirmed through post-restoration surveys in ${areaNamesObserved.slice(0, 3).join(sep) || 'multiple regions'} that Yumeru now flows back outward from the Great Dream Mainspring.`
+        : `${areaNamesObserved.slice(0, 3).join('・') || '複数の地域'}の再生後観察を通じ、夢の大ぜんまいから各地へユメルが巡り戻っていることを確認した。`;
+      dynamicComparison = en
+        ? 'Unlike the sealed dreams of the past, living dreams that keep circulating change gently over time—yet never run dry.'
+        : '封じ込めることで守っていた過去と比べ、巡り続ける今の夢は少しずつ姿を変えながらも決して枯れない強さを持っている。';
       break;
     }
     case 'C02': {
       const multiFieldCount = agg.postClearObsCount;
-      checks = [
+      checks = en ? [
+        {label: `Accumulate cross-disciplinary observations (${Math.min(6, multiFieldCount)}/6)`, done: multiFieldCount >= 6}
+      ] : [
         {label: `複数分野にわたるクリア後観察の蓄積（${Math.min(6, multiFieldCount)}/6件）`, done: multiFieldCount >= 6}
       ];
-      dynamicFact = `生命の個性・能力の共鳴・地域の循環を結びつけ、計${multiFieldCount}件のクリア後観察から生命と世界の双方向な関係を見出した。`;
-      dynamicComparison = `世界がトイメルを育てるだけでなく、トイメルたちの日々の暮らしや能力の響き合いもまた、世界の夢を豊かにしている。`;
+      dynamicFact = en
+        ? `Connected individuality, skill resonance, and regional circulation across ${multiFieldCount} post-clear observations to reveal the two-way bond between life and world.`
+        : `生命の個性・能力の共鳴・地域の循環を結びつけ、計${multiFieldCount}件のクリア後観察から生命と世界の双方向な関係を見出した。`;
+      dynamicComparison = en
+        ? 'The world does not merely nurture Toymel—the daily lives and resonating gifts of Toymel enrich the world’s dreams in return.'
+        : '世界がトイメルを育てるだけでなく、トイメルたちの日々の暮らしや能力の響き合いもまた、世界の夢を豊かにしている。';
       break;
     }
     case 'C03': {
       const base12 = STORY_REQUIRED_TASK_IDS.filter(id => id !== 'C03');
       const baseDone = base12.filter(id => completedIds.has(id)).length;
       const obs8 = agg.postClearObsCount >= 8;
-      checks = [
+      checks = en ? [
+        {label: `Complete all 12 core Basic & Applied studies across 6 fields (${baseDone}/12)`, done: baseDone >= base12.length},
+        {label: `Total post-clear observations (${Math.min(8, agg.postClearObsCount)}/8)`, done: obs8}
+      ] : [
         {label: `6分野の基礎・応用研究12課題を完了（${baseDone}/12課題）`, done: baseDone >= base12.length},
         {label: `クリア後観察の総蓄積（${Math.min(8, agg.postClearObsCount)}/8件）`, done: obs8}
       ];
-      dynamicFact = `六つの研究分野すべての基礎・応用成果と、${agg.postClearObsCount}件の観察記録を「小さな生命共生研究書」へと結び上げた。`;
-      dynamicComparison = `祖母セレスティアが残した保存の知恵と、ティティ自身が仲間たちと確かめた循環の知恵が重なり、新しい夢の循環が言葉になった。`;
+      dynamicFact = en
+        ? `Bound all twelve foundational and applied findings across six fields—together with ${agg.postClearObsCount} field observations—into "A Little Treatise on Living Symbiosis."`
+        : `六つの研究分野すべての基礎・応用成果と、${agg.postClearObsCount}件の観察記録を「小さな生命共生研究書」へと結び上げた。`;
+      dynamicComparison = en
+        ? 'Grandmother Celestia’s wisdom of preservation and the living circulation Titi confirmed with her companions came together at last into a single volume.'
+        : '祖母セレスティアが残した保存の知恵と、ティティ自身が仲間たちと確かめた循環の知恵が重なり、新しい夢の循環が言葉になった。';
       break;
     }
   }
@@ -789,14 +939,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
     essayPreview: {
       fact: dynamicFact,
       comparison: dynamicComparison,
-      unknown: task.essayTemplate.unknown,
-      nextInquiry: task.essayTemplate.nextInquiry,
-      evidenceLines: checks.map(c => `${c.done ? '✓' : '・'} ${c.label}`)
+      unknown: locTask.essayTemplate.unknown,
+      nextInquiry: locTask.essayTemplate.nextInquiry,
+      evidenceLines: checks.map(c => `${c.done ? '✓' : '·'} ${c.label}`)
     }
   };
 }
 
 export function evaluateAllResearchTasks(g, ctx = {}) {
+  const en = isEn();
   const rawV33 = g?.story?.v33;
   const v33 = rawV33
     ? (rawV33.version >= V33_SCHEMA_VERSION ? rawV33 : sanitizeV33State(rawV33, g))
@@ -804,10 +955,11 @@ export function evaluateAllResearchTasks(g, ctx = {}) {
   const postGameOpen = isPostGameUnlocked(g);
   const completedIds = new Set(getCompletedTaskIds(v33));
 
-  return ADVANCED_RESEARCH_TASKS.map(task => {
+  return ADVANCED_RESEARCH_TASKS.map(rawTask => {
+    const task = en ? locResearchTask(rawTask) : rawTask;
     const savedRec = v33.tasks?.[task.id];
     const prereqsMet = postGameOpen && task.prerequisites.every(p => completedIds.has(p));
-    const evalRes = buildTaskEvidenceAndProgress(task, g, v33, ctx);
+    const evalRes = buildTaskEvidenceAndProgress(rawTask, g, v33, ctx);
 
     let status = 'locked';
     if (savedRec?.completed) {
@@ -822,7 +974,13 @@ export function evaluateAllResearchTasks(g, ctx = {}) {
       status = 'available';
     }
 
-    const statusLabel = {
+    const statusLabel = en ? {
+      locked: 'Locked',
+      available: 'Available',
+      active: 'Observing',
+      claimable: 'Ready to Record',
+      completed: 'Completed'
+    }[status] : {
       locked: '未解放',
       available: '観察可能',
       active: '観察中',
@@ -841,7 +999,7 @@ export function evaluateAllResearchTasks(g, ctx = {}) {
       totalChecks: evalRes.totalChecks,
       ratio: status === 'completed' ? 1 : evalRes.ratio,
       completedAtDay: savedRec?.completedAtDay ?? null,
-      essay: savedRec?.essaySnapshot || evalRes.essayPreview
+      essay: en ? evalRes.essayPreview : (savedRec?.essaySnapshot || evalRes.essayPreview)
     };
   });
 }
@@ -980,20 +1138,30 @@ export function recordObservation(g, obs = {}, ctx = {}) {
     v33.seenObservationKeys = v33.seenObservationKeys.slice(-400);
   }
 
+  const en = isEn();
   const notices = [];
   const afterTasks = evaluateAllResearchTasks(g, ctx);
   const newlyClaimable = afterTasks.filter(t => t.status === 'claimable' && !beforeClaimable.has(t.id));
   if (newlyClaimable.length === 1) {
-    notices.push(`高度研究「${newlyClaimable[0].title}」の成果をまとめられるようになりました。`);
+    notices.push(en
+      ? `Research findings ready to compile: "${newlyClaimable[0].title}".`
+      : `高度研究「${newlyClaimable[0].title}」の成果をまとめられるようになりました。`);
   } else if (newlyClaimable.length > 1) {
-    notices.push(`高度研究 ${newlyClaimable.length}件の成果をまとめられるようになりました。`);
+    notices.push(en
+      ? `${newlyClaimable.length} advanced research studies are ready to compile.`
+      : `高度研究 ${newlyClaimable.length}件の成果をまとめられるようになりました。`);
   }
 
   const newAchs = evaluateAndGrantAchievements(g, ctx);
   if (newAchs.length === 1) {
-    notices.push(`研究功績「${newAchs[0].title}」を獲得しました。`);
+    const locAch = locAchievement(newAchs[0]);
+    notices.push(en
+      ? `Earned Research Achievement: "${locAch.title}".`
+      : `研究功績「${newAchs[0].title}」を獲得しました。`);
   } else if (newAchs.length > 1) {
-    notices.push(`研究功績を ${newAchs.length}件獲得しました。`);
+    notices.push(en
+      ? `Earned ${newAchs.length} Research Achievements!`
+      : `研究功績を ${newAchs.length}件獲得しました。`);
   }
 
   return {
@@ -1100,6 +1268,7 @@ export function confirmResearchTask(g, taskId, ctx = {}) {
    ========================================================================== */
 
 export function scanObservablePhenomena(g, {simStory = null, simEnabled = false, activePhenomena = []} = {}) {
+  const en = isEn();
   const v33 = g?.story?.v33 || createFreshV33State();
   const candidates = [];
   const seenKeys = new Set();
@@ -1112,15 +1281,16 @@ export function scanObservablePhenomena(g, {simStory = null, simEnabled = false,
     seenKeys.add(key);
     const rec = v33.phenomena[act.id];
     const alreadyObserved = rec?.observedEventIds?.includes(key);
+    const meta = locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[act.id]);
     candidates.push({
       defId: act.id,
-      name: PHENOMENA_ENCYCLOPEDIA_MAP[act.id].name,
+      name: meta.name,
       eventId: key,
       areaId: Number.isInteger(act.areaId) ? act.areaId : null,
       phase: game.phase(g),
       participants: Array.isArray(act.participants) ? act.participants : [],
       skills: [],
-      summary: act.desc || PHENOMENA_ENCYCLOPEDIA_MAP[act.id].desc,
+      summary: en ? meta.desc : (act.desc || meta.desc),
       isLiveActive: true,
       alreadyObserved: Boolean(alreadyObserved),
       isFirstDiscovery: !rec?.discovered
@@ -1148,20 +1318,21 @@ export function scanObservablePhenomena(g, {simStory = null, simEnabled = false,
         const participantNames = [];
         const skillSet = [];
         for (const pt of (ev.participants || [])) {
-          if (pt?.name) participantNames.push(pt.name);
+          if (pt?.name) participantNames.push(displayPetName({id: pt.speciesId, name: pt.name}));
           const sp = pt?.speciesId ? species[pt.speciesId] : null;
           if (sp?.skill && !skillSet.includes(sp.skill)) skillSet.push(sp.skill);
         }
 
+        const meta = locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[defId]);
         candidates.push({
           defId,
-          name: PHENOMENA_ENCYCLOPEDIA_MAP[defId].name,
+          name: meta.name,
           eventId: evKey,
           areaId: Number.isInteger(ev.areaId) ? ev.areaId : null,
           phase: Number.isInteger(ev.phase) ? ev.phase : game.phase(g),
           participants: participantNames,
           skills: skillSet,
-          summary: ev.summary || PHENOMENA_ENCYCLOPEDIA_MAP[defId].desc,
+          summary: en ? meta.desc : (ev.summary || meta.desc),
           isLiveActive: false,
           alreadyObserved: false,
           isFirstDiscovery: !rec?.discovered
@@ -1336,18 +1507,48 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
 }
 
 export function buildPhenomenaEncyclopediaView(g, ctx = {}) {
+  const en = isEn();
   const v33 = g?.story?.v33 || createFreshV33State();
   const observable = scanObservablePhenomena(g, ctx);
-  const entries = PHENOMENA_ENCYCLOPEDIA.map(meta => {
+  const entries = PHENOMENA_ENCYCLOPEDIA.map(rawMeta => {
+    const meta = en ? locPhenomenon(rawMeta) : rawMeta;
     const rec = v33.phenomena[meta.id] || null;
     const discovered = Boolean(rec?.discovered);
     const matchingObservable = observable.filter(c => c.defId === meta.id && !c.alreadyObserved);
+
+    let firstObserved = rec?.firstObserved || null;
+    if (en && firstObserved) {
+      firstObserved = {
+        ...firstObserved,
+        participants: (firstObserved.participants || []).map(n => displayPetName(n)),
+        skills: (firstObserved.skills || []).map(sk => locSkill(sk)),
+        summary: /[\u3040-\u30ff\u4e00-\u9faf]/.test(firstObserved.summary || '')
+          ? meta.desc
+          : (firstObserved.summary || meta.desc)
+      };
+    }
+
+    let comparisons = rec?.comparisons || [];
+    if (en && comparisons.length) {
+      comparisons = comparisons.map(c => {
+        const place = Number.isInteger(c.areaId) && areas[c.areaId] ? locAreaName(c.areaId) : 'Stardust Workshop';
+        const phaseLabel = locPhase(c.phase);
+        const diffLabel = /[\u3040-\u30ff\u4e00-\u9faf]/.test(c.diffLabel || '')
+          ? `${place} (${phaseLabel})`
+          : c.diffLabel;
+        const note = /[\u3040-\u30ff\u4e00-\u9faf]/.test(c.note || '')
+          ? `Re-observed in ${place} (${phaseLabel}) under new conditions and recorded the subtle differences.`
+          : c.note;
+        return {...c, diffLabel, note};
+      });
+    }
+
     return {
       ...meta,
       discovered,
       totalObserved: rec?.totalObserved || 0,
-      firstObserved: rec?.firstObserved || null,
-      comparisons: rec?.comparisons || [],
+      firstObserved,
+      comparisons,
       observableNow: matchingObservable
     };
   });
@@ -1422,7 +1623,7 @@ export function getEquippedTitleLabel(g) {
   const id = g?.story?.v33?.equippedTitleId;
   if (!id || !g?.story?.v33?.achievements?.[id]) return null;
   const ach = RESEARCH_ACHIEVEMENTS.find(a => a.id === id);
-  return ach ? ach.title : null;
+  return ach ? locAchievement(ach).title : null;
 }
 
 /* ==========================================================================
@@ -1430,6 +1631,7 @@ export function getEquippedTitleLabel(g) {
    ========================================================================== */
 
 export function buildLongTermGoals(g, storyEngine, ctx = {}) {
+  const en = isEn();
   const v33 = g?.story?.v33 || createFreshV33State();
   const tasks = evaluateAllResearchTasks(g, ctx);
   const phenom = buildPhenomenaEncyclopediaView(g, ctx);
@@ -1440,10 +1642,14 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   if (claimable.length) {
     goals.push({
       id: `goal_claim_${claimable[0].id}`,
-      category: '高度研究',
-      title: `研究成果「${claimable[0].title}」をまとめる`,
-      detail: `${claimable.length}件の高度研究で成果確認が可能です。`,
-      progressText: `${claimable.length}件 確認可能`,
+      category: en ? 'Advanced Research' : '高度研究',
+      title: en
+        ? `Compile findings for "${claimable[0].title}"`
+        : `研究成果「${claimable[0].title}」をまとめる`,
+      detail: en
+        ? `${claimable.length} advanced research ${claimable.length === 1 ? 'study is' : 'studies are'} ready to record.`
+        : `${claimable.length}件の高度研究で成果確認が可能です。`,
+      progressText: en ? `${claimable.length} Ready` : `${claimable.length}件 確認可能`,
       done: false,
       action: {act: 'storyTab', arg: 'v33_research'}
     });
@@ -1455,9 +1661,13 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
       || tasks.find(t => t.requiredForStory && (t.status === 'active' || t.status === 'available'));
     goals.push({
       id: 'goal_postgame_research',
-      category: '生命共生研究書',
-      title: nextTask ? `高度研究「${nextTask.title}」を進める` : '6分野の高度研究を統合する',
-      detail: `「小さな生命共生研究書」完成まで残り ${remainingStoryTasks.length}課題。`,
+      category: en ? 'Symbiosis Monograph' : '生命共生研究書',
+      title: nextTask
+        ? (en ? `Advance study: "${nextTask.title}"` : `高度研究「${nextTask.title}」を進める`)
+        : (en ? 'Synthesize all 6 research fields' : '6分野の高度研究を統合する'),
+      detail: en
+        ? `${remainingStoryTasks.length} ${remainingStoryTasks.length === 1 ? 'study' : 'studies'} remaining to complete "A Little Treatise on Living Symbiosis."`
+        : `「小さな生命共生研究書」完成まで残り ${remainingStoryTasks.length}課題。`,
       progressText: `${STORY_REQUIRED_TASK_IDS.length - remainingStoryTasks.length} / ${STORY_REQUIRED_TASK_IDS.length}`,
       done: false,
       action: {act: 'storyTab', arg: 'v33_research'}
@@ -1470,10 +1680,14 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
     const missingArea = areas.find(a => !v33.aggregates.postClearVisitedAreas.includes(a.id));
     goals.push({
       id: 'goal_six_regions',
-      category: '地域観察',
-      title: missingArea ? `再生後の「${missingArea.name}」を訪ねて観察する` : '六地域の再生後観察を完了済み',
-      detail: missingArea ? '修復が終わった六つの地域すべてをもう一度巡り、変化を確かめましょう。' : '六地域すべての再生後の姿を記録しました。時間帯を変えた比較観察も楽しめます。',
-      progressText: `${visited6} / 6地域`,
+      category: en ? 'Field Survey' : '地域観察',
+      title: missingArea
+        ? (en ? `Observe restored ${locAreaName(missingArea.id)}` : `再生後の「${missingArea.name}」を訪ねて観察する`)
+        : (en ? 'Observed all six restored regions' : '六地域の再生後観察を完了済み'),
+      detail: missingArea
+        ? (en ? 'Revisit all six restored regions to witness how life thrives after Dream Circulation returns.' : '修復が終わった六つの地域すべてをもう一度巡り、変化を確かめましょう。')
+        : (en ? 'Recorded post-restoration notes for all six regions. Try visiting at different hours for comparisons.' : '六地域すべての再生後の姿を記録しました。時間帯を変えた比較観察も楽しめます。'),
+      progressText: en ? `${visited6} / 6 Regions` : `${visited6} / 6地域`,
       done: visited6 >= 6,
       action: {act: 'nav', arg: 'map'}
     });
@@ -1482,14 +1696,16 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   // 3. Magic phenomena encyclopedia
   goals.push({
     id: 'goal_phenomena',
-    category: '魔法現象図鑑',
+    category: en ? 'Magic Phenomena' : '魔法現象図鑑',
     title: phenom.observableCount > 0
-      ? `観測可能な魔法現象（${phenom.observableCount}件）を記録する`
-      : (phenom.discoveredCount < phenom.total ? 'まだ見ぬ魔法現象を探して観察する' : '全12種の魔法現象を発見済み'),
+      ? (en ? `Record ${phenom.observableCount} observable magic ${phenom.observableCount === 1 ? 'phenomenon' : 'phenomena'}` : `観測可能な魔法現象（${phenom.observableCount}件）を記録する`)
+      : (phenom.discoveredCount < phenom.total
+          ? (en ? 'Seek out undiscovered magic phenomena' : 'まだ見ぬ魔法現象を探して観察する')
+          : (en ? 'Discovered all 12 magic phenomena' : '全12種の魔法現象を発見済み')),
     detail: ctx.simEnabled
-      ? '工房や六地域で起こる魔法現象を観察し、図鑑の頁を満たしていきましょう。'
-      : '自律生活設定を有効にすると、工房や地域で魔法現象と出会えるようになります。',
-    progressText: `${phenom.discoveredCount} / ${phenom.total}種`,
+      ? (en ? 'Observe wondrous magic phenomena in the workshop and six regions to fill your encyclopedia.' : '工房や六地域で起こる魔法現象を観察し、図鑑の頁を満たしていきましょう。')
+      : (en ? 'Enable Autonomous Toymel Life in Settings to encounter magic phenomena in the workshop and regions.' : '自律生活設定を有効にすると、工房や地域で魔法現象と出会えるようになります。'),
+    progressText: en ? `${phenom.discoveredCount} / ${phenom.total}` : `${phenom.discoveredCount} / ${phenom.total}種`,
     done: phenom.discoveredCount >= phenom.total,
     action: {act: 'storyTab', arg: 'v33_phenomena'}
   });
@@ -1499,10 +1715,14 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   const spTotal = Object.keys(species).length;
   goals.push({
     id: 'goal_species_32',
-    category: '博物収集',
-    title: spOwned < spTotal ? '全32種のトイメルを研究図鑑へ集める' : '全32種のトイメル図鑑を完成済み',
-    detail: '玩具の覚醒・進化・夢融合を通じて、ユメリアのすべてのトイメルと出会いましょう。',
-    progressText: `${spOwned} / ${spTotal}種`,
+    category: en ? 'Grimoire' : '博物収集',
+    title: spOwned < spTotal
+      ? (en ? 'Record all 32 Toymel species in your Grimoire' : '全32種のトイメルを研究図鑑へ集める')
+      : (en ? 'Completed all 32 Toymel Grimoire entries' : '全32種のトイメル図鑑を完成済み'),
+    detail: en
+      ? 'Awaken forgotten toys, nurture evolutions, and discover Dream Fusions to meet every Toymel of Yumelia.'
+      : '玩具の覚醒・進化・夢融合を通じて、ユメリアのすべてのトイメルと出会いましょう。',
+    progressText: en ? `${spOwned} / ${spTotal}` : `${spOwned} / ${spTotal}種`,
     done: spOwned >= spTotal,
     action: {act: 'nav', arg: 'book'}
   });
@@ -1512,10 +1732,14 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   if (isPostGameUnlocked(g)) {
     goals.push({
       id: 'goal_all_18',
-      category: '高度研究完全制覇',
-      title: totalDone18 < 18 ? '6分野・全18課題の高度研究を極める' : '全18課題の高度生命共生研究を達成済み',
-      detail: '統合課題（L03・A03・S03・E03・M03）まで含めたすべての研究をまとめましょう。',
-      progressText: `${totalDone18} / 18課題`,
+      category: en ? 'Research Mastery' : '高度研究完全制覇',
+      title: totalDone18 < 18
+        ? (en ? 'Complete all 18 Advanced Research studies' : '6分野・全18課題の高度研究を極める')
+        : (en ? 'Mastered all 18 Advanced Symbiosis studies' : '全18課題の高度生命共生研究を達成済み'),
+      detail: en
+        ? 'Complete every synthesis study (L03, A03, S03, E03, M03, C03) across all six fields.'
+        : '統合課題（L03・A03・S03・E03・M03）まで含めたすべての研究をまとめましょう。',
+      progressText: en ? `${totalDone18} / 18 Studies` : `${totalDone18} / 18課題`,
       done: totalDone18 >= 18,
       action: {act: 'storyTab', arg: 'v33_research'}
     });
@@ -1596,25 +1820,32 @@ export function buildCollectionSummary(g, storyEngine, ctx = {}) {
 }
 
 export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {}) {
+  const en = isEn();
   const v33 = g?.story?.v33 || createFreshV33State();
   const list = [];
 
   // 1. Initial partner milestone (strictly verified — YTL-019 compliant!)
   const starter = resolveVerifiedInitialPartner(g, simStory, simEnabled);
   if (starter.verified) {
+    const sName = displayPetName({id: starter.id, name: starter.name});
+    const sSp = starter.id ? locSpeciesName(starter.id) : starter.speciesName;
     list.push({
       id: 'ms_initial_partner',
       day: starter.day ?? 1,
-      label: `最初の仲間「${starter.name}」の目覚め`,
-      detail: `${starter.speciesName}として星屑工房で最初に目を覚ました記念の記憶。`,
+      label: en ? `Awakening of First Companion: ${sName}` : `最初の仲間「${starter.name}」の目覚め`,
+      detail: en
+        ? `Cherished memory of the very first Toymel (${sSp}) to awaken in Stardust Workshop.`
+        : `${starter.speciesName}として星屑工房で最初に目を覚ました記念の記憶。`,
       assetId: starter.assetId
     });
   } else if (g.stage === 'lab' || (g.pets || []).length > 0) {
     list.push({
       id: 'ms_initial_partner',
       day: null,
-      label: 'はじめの仲間との出会い',
-      detail: '星屑工房で最初に玩具を目覚めさせた日の記録（旧セーブのため個体詳細を控えめに表示しています）。',
+      label: en ? 'First Companion’s Awakening' : 'はじめの仲間との出会い',
+      detail: en
+        ? 'A record of the day you awakened your very first toy in Stardust Workshop (shown briefly for legacy saves).'
+        : '星屑工房で最初に玩具を目覚めさせた日の記録（旧セーブのため個体詳細を控えめに表示しています）。',
       assetId: null
     });
   }
@@ -1622,16 +1853,22 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
   // 2. Restored regions (real areaHistory only)
   const areaHist = g.story?.areaHistory || {};
   for (const areaId of (g.done || [])) {
-    const a = areas[areaId];
-    if (!a) continue;
+    const rawA = areas[areaId];
+    if (!rawA) continue;
+    const a = en ? locArea(areaId) : rawA;
     const h = areaHist[String(areaId)];
+    const repairName = h?.repairUser?.name ? displayPetName({id: h.repairUser.id, name: h.repairUser.name}) : null;
     list.push({
       id: `ms_area_${areaId}`,
       day: h?.restoredAtDay ?? null,
-      label: `${a.name}の環境修復`,
-      detail: h?.repairUser?.name
-        ? `${h.repairUser.name}とともに${a.goal}の調律を完了した。`
-        : `${a.goal}の修復を完了し、夢の巡りを取り戻した。`,
+      label: en ? `Restored ${a.name}` : `${rawA.name}の環境修復`,
+      detail: en
+        ? (repairName
+            ? `Completed tuning the ${a.goal} alongside ${repairName}.`
+            : `Restored the ${a.goal} and brought back the flow of dreams.`)
+        : (h?.repairUser?.name
+            ? `${h.repairUser.name}とともに${rawA.goal}の調律を完了した。`
+            : `${rawA.goal}の修復を完了し、夢の巡りを取り戻した。`),
       assetId: `area-${areaId}`
     });
   }
@@ -1641,12 +1878,31 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
     researchSynthesis: 'item-titi-monograph',
     postGameCulmination: 'event-postgame-future'
   };
+  const v33MilestonesEn = {
+    postGameStart: {
+      label: 'Began Post-Game Symbiosis Research',
+      detail: 'With Dream Circulation restored across all six regions, Titi opened her own advanced research into living magic.'
+    },
+    researchSynthesis: {
+      label: 'Completed Synthesis Study: "A New Circulation of Dreams"',
+      detail: 'United all foundational and applied studies across six fields into Titi’s own treatise on Toymel symbiosis.'
+    },
+    postGameCulmination: {
+      label: 'Reached "Dreams Yet to Be Born"',
+      detail: 'Shelved her finished treatise in the workshop and stepped forward into open-ended observation and new dreams.'
+    },
+    firstPhenomenon: {
+      label: 'First Magic Phenomenon Recorded',
+      detail: 'Observed and logged your very first magic phenomenon into the Phenomena Encyclopedia.'
+    }
+  };
   for (const [k, m] of Object.entries(v33.milestones || {})) {
+    const enOverride = en ? v33MilestonesEn[k] : null;
     list.push({
       id: `ms_v33_${k}`,
       day: m.day ?? null,
-      label: m.label,
-      detail: m.detail,
+      label: enOverride?.label || m.label,
+      detail: enOverride?.detail || m.detail,
       assetId: v33MilestoneAssets[k] || null
     });
   }
@@ -1655,6 +1911,7 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
 }
 
 export function buildFreeObservationSuggestions(g, ctx = {}) {
+  const en = isEn();
   const v33 = g?.story?.v33 || createFreshV33State();
   const suggestions = [];
   const currentPhase = game.phase(g);
@@ -1662,18 +1919,25 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
   // Suggest an unvisited post-clear area or a new phase for a visited area
   const unvisitedArea = areas.find(a => !v33.aggregates.postClearVisitedAreas.includes(a.id));
   if (unvisitedArea) {
+    const locA = en ? locArea(unvisitedArea.id) : unvisitedArea;
     suggestions.push({
       id: `free_area_${unvisitedArea.id}`,
-      title: `再生後の「${unvisitedArea.name}」を観察する`,
-      detail: `まだクリア後に観察していない地域です。${unvisitedArea.subtitle}の変化を確かめましょう。`
+      title: en ? `Observe restored ${locA.name}` : `再生後の「${unvisitedArea.name}」を観察する`,
+      detail: en
+        ? `You haven’t observed this restored region yet. See how ${locA.subtitle} is flourishing.`
+        : `まだクリア後に観察していない地域です。${unvisitedArea.subtitle}の変化を確かめましょう。`
     });
   } else {
     const areaNeedingPhase = areas.find(a => !(v33.aggregates.postClearAreaPhases[String(a.id)] || []).includes(currentPhase));
     if (areaNeedingPhase) {
+      const aName = locAreaName(areaNeedingPhase.id);
+      const pName = locPhase(currentPhase);
       suggestions.push({
         id: `free_phase_${areaNeedingPhase.id}_${currentPhase}`,
-        title: `${phases[currentPhase]}の「${areaNeedingPhase.name}」を比較観察する`,
-        detail: `これまでと異なる時間帯（${phases[currentPhase]}）の空気や野生の気配を比べてみましょう。`
+        title: en ? `Compare ${aName} at ${pName}` : `${phases[currentPhase]}の「${areaNeedingPhase.name}」を比較観察する`,
+        detail: en
+          ? `Visit during a new time of day (${pName}) to compare the light and wild Toymel activity.`
+          : `これまでと異なる時間帯（${phases[currentPhase]}）の空気や野生の気配を比べてみましょう。`
       });
     }
   }
@@ -1683,8 +1947,12 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
   if (unobservedPet) {
     suggestions.push({
       id: `free_pet_${unobservedPet.uid}`,
-      title: `${unobservedPet.name}（${species[unobservedPet.id]?.name}）の新しい一面を観察する`,
-      detail: `まだクリア後の観察記録がない仲間です。探索や工房で様子を書き留めてみましょう。`
+      title: en
+        ? `Observe a new side of ${displayPetName(unobservedPet)} (${locSpeciesName(unobservedPet.id)})`
+        : `${unobservedPet.name}（${species[unobservedPet.id]?.name}）の新しい一面を観察する`,
+      detail: en
+        ? 'This companion doesn’t have a post-clear observation note yet. Bring them along or watch them in the workshop.'
+        : 'まだクリア後の観察記録がない仲間です。探索や工房で様子を書き留めてみましょう。'
     });
   }
 
@@ -1694,7 +1962,9 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
   if (nextPhenom) {
     suggestions.push({
       id: `free_phenom_${nextPhenom.id}`,
-      title: `未発見の魔法現象（${nextPhenom.scopeLabel}）を探してみる`,
+      title: en
+        ? `Look for an undiscovered phenomenon (${nextPhenom.scopeLabel})`
+        : `未発見の魔法現象（${nextPhenom.scopeLabel}）を探してみる`,
       detail: nextPhenom.hint
     });
   }
@@ -1702,8 +1972,12 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
   if (suggestions.length === 0) {
     suggestions.push({
       id: 'free_open_horizon',
-      title: 'お気に入りの仲間と、好きな時間帯のユメリアを気ままに巡る',
-      detail: '決まった目標がなくても、新しい編成や時間帯の組み合わせで自由な観察記録を残せます。'
+      title: en
+        ? 'Wander Yumelia at your own pace with favorite companions'
+        : 'お気に入りの仲間と、好きな時間帯のユメリアを気ままに巡る',
+      detail: en
+        ? 'Even without a checklist, every new party and time of day brings fresh moments worth noting.'
+        : '決まった目標がなくても、新しい編成や時間帯の組み合わせで自由な観察記録を残せます。'
     });
   }
 

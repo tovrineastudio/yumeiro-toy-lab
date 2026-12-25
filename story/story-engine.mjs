@@ -24,9 +24,18 @@ import {
   buildHistoricalReplayCast,
   buildCompactAlbumCast,
   interpolateText,
-  buildEndingMemoryMontage
+  buildEndingMemoryMontage,
+  localizeCastForLang,
+  localizeEndingMontage
 } from './story-cast.mjs';
 import {CHAPTER_MAP, CELESTIA_ARCHIVES} from './story-chapters.mjs';
+import {isEn, locChapter, locArchive} from '../i18n/index.mjs';
+import {
+  localizeStep,
+  localizeEventMeta,
+  localizePortraitName,
+  localizeLocationLabel
+} from '../i18n/stories/index.mjs';
 
 /* ==========================================================================
    GENERIC DATA-DRIVEN SCENARIO ENGINE (Ver.3.1 — Stage 20)
@@ -548,6 +557,7 @@ export class StoryEngine {
     this.stageVisual = {
       bg: defaultBg,
       bgLabel: ev.locationLabel || (CHAPTER_MAP[ev.chapterId]?.stageName ?? ''),
+      bgLabelStep: null,
       portraitLeft: null,
       portraitRight: null,
       petLeft: null,
@@ -748,7 +758,10 @@ export class StoryEngine {
     if (!step) return;
     if (step.type === 'bg') {
       this.stageVisual.bg = step.asset || this.stageVisual.bg;
-      if (step.label !== undefined) this.stageVisual.bgLabel = step.label;
+      if (step.label !== undefined) {
+        this.stageVisual.bgLabel = step.label;
+        this.stageVisual.bgLabelStep = step;
+      }
       if (step.mood !== undefined) this.stageVisual.mood = step.mood;
     } else if (step.type === 'portrait') {
       const slot = step.slot === 'right' ? 'portraitRight' : 'portraitLeft';
@@ -757,7 +770,9 @@ export class StoryEngine {
     } else if (step.type === 'pet') {
       const slot = step.slot === 'left' ? 'petLeft' : 'petRight';
       const resolved = step.asset ? this._resolveActorAsset(step.asset) : null;
-      this.stageVisual[slot] = resolved ? {asset: resolved, label: interpolateText(step.label || '', this.cast)} : null;
+      this.stageVisual[slot] = resolved
+        ? {asset: resolved, label: interpolateText(step.label || '', this.cast), rawLabel: step.label || '', rawStep: step}
+        : null;
     } else if (step.type === 'fx') {
       this.stageVisual.fx = step.effect || null;
     } else if (step.type === 'prop') {
@@ -871,7 +886,10 @@ export class StoryEngine {
       if (PRESENTABLE_TYPES.has(step.type)) {
         // Inline visual overrides allowed directly on dialogue steps for concise authoring
         if (step.bg) this.stageVisual.bg = step.bg;
-        if (step.bgLabel !== undefined) this.stageVisual.bgLabel = step.bgLabel;
+        if (step.bgLabel !== undefined) {
+          this.stageVisual.bgLabel = step.bgLabel;
+          this.stageVisual.bgLabelStep = step;
+        }
         if (step.portrait !== undefined) {
           this.stageVisual.portraitLeft = step.portrait ? {asset: this._resolveActorAsset(step.portrait), name: step.speaker || '', echo: Boolean(step.echo)} : null;
         }
@@ -880,7 +898,9 @@ export class StoryEngine {
         }
         if (step.pet !== undefined) {
           const resolvedPet = step.pet ? this._resolveActorAsset(step.pet) : null;
-          this.stageVisual.petRight = resolvedPet ? {asset: resolvedPet, label: interpolateText(step.petLabel || '', this.cast)} : null;
+          this.stageVisual.petRight = resolvedPet
+            ? {asset: resolvedPet, label: interpolateText(step.petLabel || '', this.cast), rawLabel: step.petLabel || '', rawStep: step}
+            : null;
         }
         if (step.prop !== undefined) {
           this.stageVisual.prop = step.prop ? this._resolveActorAsset(step.prop) : null;
@@ -950,6 +970,8 @@ export class StoryEngine {
     if (!text && !title) return;
     this.backlog.push({
       stepId: step.id || `s_${this.stepIndex}`,
+      eventId: this.activeEvent?.id || null,
+      rawStep: step,
       type: step.type,
       speaker,
       title,
@@ -993,6 +1015,9 @@ export class StoryEngine {
 
     this.backlog.push({
       stepId: `${choiceKey}:${opt.id}`,
+      eventId: this.activeEvent?.id || null,
+      rawStep: step,
+      choiceOptId: opt.id,
       type: 'choice_picked',
       speaker: '選択',
       title: '',
@@ -1293,8 +1318,14 @@ export class StoryEngine {
       };
     }
 
-    const step = this.currentStep;
-    const chapter = CHAPTER_MAP[this.activeEvent.chapterId] ?? null;
+    const en = isEn();
+    const eventId = this.activeEvent.id;
+    const locCast = en ? localizeCastForLang(this.cast) : this.cast;
+    const rawStep = this.currentStep;
+    const step = en ? localizeStep(eventId, rawStep) : rawStep;
+    const rawChapter = CHAPTER_MAP[this.activeEvent.chapterId] ?? null;
+    const chapter = rawChapter ? locChapter(rawChapter) : null;
+    const locMeta = localizeEventMeta(this.activeEvent);
     const totalPresentable = this.activeEvent.steps.filter(s => PRESENTABLE_TYPES.has(s.type)).length;
     const currentPresentableIdx = this.activeEvent.steps
       .slice(0, this.stepIndex + 1)
@@ -1303,30 +1334,104 @@ export class StoryEngine {
     const options = step.type === 'choice'
       ? (step.options ?? [])
           .filter(o => !o.when || this._evalStepCondition(o.when))
-          .map(o => ({id: o.id, label: interpolateText(o.label, this.cast), hint: o.hint ? interpolateText(o.hint, this.cast) : ''}))
+          .map(o => ({id: o.id, label: interpolateText(o.label, locCast), hint: o.hint ? interpolateText(o.hint, locCast) : ''}))
       : [];
+
+    // Project visual labels dynamically for instant ja/en switching
+    let bgLabel = this.stageVisual.bgLabel;
+    if (en) {
+      if (this.stageVisual.bgLabelStep) {
+        const locBgStep = localizeStep(eventId, this.stageVisual.bgLabelStep);
+        bgLabel = locBgStep.bgLabel ?? locBgStep.label ?? locMeta.locationLabel ?? chapter?.stageName ?? localizeLocationLabel(bgLabel);
+      } else {
+        bgLabel = locMeta.locationLabel || chapter?.stageName || localizeLocationLabel(bgLabel);
+      }
+    }
+
+    const projectPet = (slotObj) => {
+      if (!slotObj) return null;
+      if (!en) return {asset: slotObj.asset, label: slotObj.label};
+      let rawTpl = slotObj.rawLabel ?? slotObj.label ?? '';
+      if (slotObj.rawStep) {
+        const ls = localizeStep(eventId, slotObj.rawStep);
+        if (ls.type === 'pet' && ls.label !== undefined) rawTpl = ls.label;
+      }
+      return {asset: slotObj.asset, label: interpolateText(rawTpl, locCast)};
+    };
+
+    const projectPortrait = (pObj) => {
+      if (!pObj) return null;
+      return {
+        ...pObj,
+        name: en ? localizePortraitName(pObj.name) : pObj.name
+      };
+    };
+
+    const visual = {
+      ...this.stageVisual,
+      bgLabel,
+      portraitLeft: projectPortrait(this.stageVisual.portraitLeft),
+      portraitRight: projectPortrait(this.stageVisual.portraitRight),
+      petLeft: projectPet(this.stageVisual.petLeft),
+      petRight: projectPet(this.stageVisual.petRight)
+    };
+
+    const montage = step.type === 'memoryMontage'
+      ? (en ? localizeEndingMontage(this.montageData) : this.montageData)
+      : null;
+
+    const backlog = this.backlog.map(b => {
+      if (!en) {
+        return {stepId: b.stepId, type: b.type, speaker: b.speaker, title: b.title, text: b.text};
+      }
+      if (b.type === 'choice_picked' && b.rawStep) {
+        const locChStep = localizeStep(b.eventId || eventId, b.rawStep);
+        const pickedOpt = (locChStep.options || []).find(o => o.id === b.choiceOptId);
+        return {
+          stepId: b.stepId,
+          type: b.type,
+          speaker: 'Choice',
+          title: '',
+          text: interpolateText(pickedOpt?.label || b.text, locCast)
+        };
+      }
+      if (b.rawStep) {
+        const ls = localizeStep(b.eventId || eventId, b.rawStep);
+        const mData = ls.type === 'memoryMontage' ? localizeEndingMontage(this.montageData) : null;
+        return {
+          stepId: b.stepId,
+          type: b.type,
+          speaker: ls.speaker ? interpolateText(ls.speaker, locCast) : '',
+          title: ls.title ? interpolateText(ls.title, locCast) : '',
+          text: ls.type === 'memoryMontage'
+            ? (mData?.cards?.map(c => `[${c.title}] ${c.caption}`).join('\n') || '')
+            : interpolateText(ls.text || '', locCast)
+        };
+      }
+      return {stepId: b.stepId, type: b.type, speaker: b.speaker, title: b.title, text: b.text};
+    });
 
     return {
       active: true,
       status: this.status,
       mode: this.mode,
-      eventId: this.activeEvent.id,
-      eventTitle: this.activeEvent.title,
+      eventId,
+      eventTitle: locMeta.title,
       chapterId: this.activeEvent.chapterId,
       chapterCode: chapter?.code ?? '',
       chapterTitle: chapter?.title ?? '',
       stepId: step.id ?? `s_${this.stepIndex}`,
       stepType: step.type,
-      speaker: step.speaker ? interpolateText(step.speaker, this.cast) : '',
-      title: step.title ? interpolateText(step.title, this.cast) : '',
-      text: interpolateText(step.text || '', this.cast),
-      subtext: step.subtext ? interpolateText(step.subtext, this.cast) : '',
+      speaker: step.speaker ? interpolateText(step.speaker, locCast) : '',
+      title: step.title ? interpolateText(step.title, locCast) : '',
+      text: interpolateText(step.text || '', locCast),
+      subtext: step.subtext ? interpolateText(step.subtext, locCast) : '',
       options,
       pageNumber: Math.max(1, currentPresentableIdx),
       totalPages: Math.max(1, totalPresentable),
-      visual: {...this.stageVisual},
-      montage: step.type === 'memoryMontage' ? this.montageData : null,
-      backlog: [...this.backlog],
+      visual,
+      montage,
+      backlog,
       fastForward: this.fastForward,
       autoMode: this.autoMode,
       isReadBefore: Boolean(this.g?.story?.readEvents?.[this.activeEvent.id])
@@ -1344,9 +1449,12 @@ export class StoryEngine {
       storyState: ensureStoryState(this.g),
       simEnabled: this.simEnabled
     };
-    return CELESTIA_ARCHIVES.map(arc => ({
-      ...arc,
-      unlocked: evaluateCondition(arc.unlockCondition, ctx)
-    }));
+    return CELESTIA_ARCHIVES.map(rawArc => {
+      const arc = locArchive(rawArc);
+      return {
+        ...arc,
+        unlocked: evaluateCondition(rawArc.unlockCondition, ctx)
+      };
+    });
   }
 }

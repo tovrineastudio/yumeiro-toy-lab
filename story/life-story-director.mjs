@@ -8,9 +8,12 @@ import {
 import {
   normalizeRelationshipRecord,
   interpolateText,
-  resolveStoryCast
+  resolveStoryCast,
+  localizeCastForLang
 } from './story-cast.mjs';
 import {findReadyEmergentStories, stableHash} from './emergent-narrator.mjs';
+import {isEn, displayPetName, locSpeciesName, locSocialLabel} from '../i18n/index.mjs';
+import {localizeEventMeta} from '../i18n/stories/index.mjs';
 
 /* ==========================================================================
    VER.3.2 — LIFE-STORY DIRECTOR (OPTIONAL NON-INTRUSIVE ORCHESTRATOR)
@@ -46,6 +49,21 @@ export const CATEGORY_LABELS = Object.freeze({
   ecology: '地域の生態系',
   emergent: '創発のひとこま'
 });
+
+const CATEGORY_LABELS_EN = Object.freeze({
+  postgame: 'Post-Game Research',
+  species: 'Species Story',
+  individual: 'Individual Story',
+  friendship: 'Friendship',
+  bond: 'Bond with Titi',
+  daily: 'Workshop Daily',
+  ecology: 'Regional Ecology',
+  emergent: 'Emergent Moment'
+});
+
+export function getCategoryLabel(cat) {
+  return isEn() ? (CATEGORY_LABELS_EN[cat] || CATEGORY_LABELS[cat] || cat) : (CATEGORY_LABELS[cat] || cat);
+}
 
 function hasPendingMainStory(engine, screen) {
   if (!engine || !engine.g) return false;
@@ -142,6 +160,8 @@ export function getAvailableLifeStories(engine, {
     });
   };
 
+  const en = isEn();
+
   // 0) Ver.3.3 Post-Game Stories (ready optional post-game episodes)
   if (includePostGame) {
     const pgEvents = allEvents.filter(e => e.chapterId && e.chapterId.startsWith('pg_arc'));
@@ -151,12 +171,13 @@ export function getAvailableLifeStories(engine, {
       if (Array.isArray(ev.requires) && !ev.requires.every(reqId => isStoryCompleted(g, reqId))) continue;
       const payload = Number.isInteger(ev.areaId) ? {areaId: ev.areaId} : {};
       if (!testCond(ev, 'manual', payload)) continue;
+      const meta = localizeEventMeta(ev);
       results.push({
         event: ev,
         category: 'postgame',
-        categoryLabel: CATEGORY_LABELS.postgame,
-        title: ev.title,
-        subtitle: ev.locationLabel || 'クリア後の研究物語',
+        categoryLabel: getCategoryLabel('postgame'),
+        title: meta.title,
+        subtitle: meta.locationLabel || getCategoryLabel('postgame'),
         petAsset: null,
         priority: ev.priority ?? 32,
         triggerPayload: payload
@@ -171,12 +192,15 @@ export function getAvailableLifeStories(engine, {
     for (const ev of speciesEvents) {
       if (ev.speciesId !== pet.id) continue;
       if (!testCond(ev, 'life_species', petCtx)) continue;
+      const meta = localizeEventMeta(ev);
+      const pName = displayPetName(pet);
+      const spName = locSpeciesName(pet.id);
       results.push({
         event: ev,
         category: 'species',
-        categoryLabel: CATEGORY_LABELS.species,
-        title: ev.title,
-        subtitle: `${pet.name}（${species[pet.id]?.name ?? ''}）`,
+        categoryLabel: getCategoryLabel('species'),
+        title: meta.title,
+        subtitle: en ? `${pName} (${spName})` : `${pName}（${spName}）`,
         petAsset: species[pet.id]?.assetId ?? null,
         priority: ev.priority ?? 26,
         triggerPayload: petCtx
@@ -193,13 +217,17 @@ export function getAvailableLifeStories(engine, {
       const payload = {focusPair: pair, focusPetUid: pair.uidA};
       for (const ev of friendEvents) {
         if (!testCond(ev, 'life_friendship', payload)) continue;
-        const cast = resolveStoryCast(g, {simStory, simEnabled, triggerPayload: payload});
+        const cast = localizeCastForLang(resolveStoryCast(g, {simStory, simEnabled, triggerPayload: payload}));
+        const meta = localizeEventMeta(ev);
+        const nameA = displayPetName(pair.petA);
+        const nameB = displayPetName(pair.petB);
+        const lbl = en ? locSocialLabel(pair.label) : pair.label;
         results.push({
           event: ev,
           category: 'friendship',
-          categoryLabel: CATEGORY_LABELS.friendship,
-          title: interpolateText(ev.title, cast),
-          subtitle: `${pair.petA.name} ＆ ${pair.petB.name}（${pair.label}）`,
+          categoryLabel: getCategoryLabel('friendship'),
+          title: interpolateText(meta.title, cast),
+          subtitle: en ? `${nameA} & ${nameB} (${lbl})` : `${nameA} ＆ ${nameB}（${lbl}）`,
           petAsset: pair.petA.assetId,
           priority: ev.priority ?? 25,
           triggerPayload: payload
@@ -216,12 +244,14 @@ export function getAvailableLifeStories(engine, {
       const petCtx = buildPetTriggerContext(g, pet, simStory, simEnabled);
       for (const ev of bondEvents) {
         if (!testCond(ev, 'life_bond', petCtx)) continue;
+        const meta = localizeEventMeta(ev);
+        const pName = displayPetName(pet);
         results.push({
           event: ev,
           category: 'bond',
-          categoryLabel: CATEGORY_LABELS.bond,
-          title: ev.title,
-          subtitle: `${pet.name}とのきずな`,
+          categoryLabel: getCategoryLabel('bond'),
+          title: meta.title,
+          subtitle: en ? `Bond with ${pName}` : `${pName}とのきずな`,
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 25,
           triggerPayload: petCtx
@@ -238,12 +268,14 @@ export function getAvailableLifeStories(engine, {
       const petCtx = buildPetTriggerContext(g, pet, simStory, simEnabled);
       for (const ev of indEvents) {
         if (!testCond(ev, 'life_individual', petCtx)) continue;
+        const meta = localizeEventMeta(ev);
+        const pName = displayPetName(pet);
         results.push({
           event: ev,
           category: 'individual',
-          categoryLabel: CATEGORY_LABELS.individual,
-          title: ev.title,
-          subtitle: `${pet.name}の個性と歩み`,
+          categoryLabel: getCategoryLabel('individual'),
+          title: meta.title,
+          subtitle: en ? `${pName}’s Personality & Journey` : `${pName}の個性と歩み`,
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 24,
           triggerPayload: petCtx
@@ -258,14 +290,17 @@ export function getAvailableLifeStories(engine, {
     const readyEmergent = findReadyEmergentStories(g, simStory, simEnabled, {includeArchived: true, limit: 3});
     for (const inst of readyEmergent) {
       if (!testCond(inst.template, 'life_emergent', inst.triggerPayload)) continue;
-      const cast = resolveStoryCast(g, {simStory, simEnabled, areaId: inst.areaId, triggerPayload: inst.triggerPayload});
+      const cast = localizeCastForLang(resolveStoryCast(g, {simStory, simEnabled, areaId: inst.areaId, triggerPayload: inst.triggerPayload}));
+      const meta = localizeEventMeta(inst.template);
       const focusPet = Number.isInteger(inst.focusPetUid) ? pets.find(p => p.uid === inst.focusPetUid) : null;
       results.push({
         event: inst.template,
         category: 'emergent',
-        categoryLabel: CATEGORY_LABELS.emergent,
-        title: interpolateText(inst.template.title, cast),
-        subtitle: inst.triggerPayload.emergentContext.placeName,
+        categoryLabel: getCategoryLabel('emergent'),
+        title: interpolateText(meta.title, cast),
+        subtitle: en
+          ? (inst.triggerPayload.emergentContext.en?.placeName || inst.triggerPayload.emergentContext.placeName)
+          : inst.triggerPayload.emergentContext.placeName,
         petAsset: focusPet ? (species[focusPet.id]?.assetId ?? null) : null,
         priority: inst.template.priority ?? 23,
         triggerPayload: inst.triggerPayload
@@ -282,12 +317,13 @@ export function getAvailableLifeStories(engine, {
     if (screen === 'map' && resolvedArea !== null && ev.areaId !== resolvedArea) continue;
     const payload = {areaId: ev.areaId};
     if (!testCond(ev, 'life_ecology', payload)) continue;
+    const meta = localizeEventMeta(ev);
     results.push({
       event: ev,
       category: 'ecology',
-      categoryLabel: CATEGORY_LABELS.ecology,
-      title: ev.title,
-      subtitle: ev.locationLabel || '地域の生態系',
+      categoryLabel: getCategoryLabel('ecology'),
+      title: meta.title,
+      subtitle: meta.locationLabel || getCategoryLabel('ecology'),
       petAsset: null,
       priority: ev.conditions?.simRegionState?.activePhenomenon ? 24 : (ev.priority ?? 22),
       triggerPayload: payload
@@ -317,12 +353,14 @@ export function getAvailableLifeStories(engine, {
     );
     if (matchingDaily.length > 0) {
       const pick = matchingDaily[stableHash(`pick:${g.step ?? 0}:${chosenPet.uid}`) % matchingDaily.length];
+      const meta = localizeEventMeta(pick);
+      const pName = displayPetName(chosenPet);
       results.push({
         event: pick,
         category: 'daily',
-        categoryLabel: CATEGORY_LABELS.daily,
-        title: pick.title,
-        subtitle: `${chosenPet.name}との工房の日常`,
+        categoryLabel: getCategoryLabel('daily'),
+        title: meta.title,
+        subtitle: en ? `Workshop Moment with ${pName}` : `${pName}との工房の日常`,
         petAsset: species[chosenPet.id]?.assetId ?? null,
         priority: pick.priority ?? 18,
         triggerPayload: petCtx
@@ -364,14 +402,15 @@ export function getAmbientWorkshopNote(engine) {
   if (!matching.length) return null;
 
   const pick = matching[stableHash(`ambEv:${g.step ?? 0}:${pet.uid}`) % matching.length];
-  const cast = resolveStoryCast(g, {simStory, simEnabled, triggerPayload: petCtx});
+  const cast = localizeCastForLang(resolveStoryCast(g, {simStory, simEnabled, triggerPayload: petCtx}));
+  const meta = localizeEventMeta(pick);
   return {
     event: pick,
     petUid: pet.uid,
-    petName: pet.name,
+    petName: displayPetName(pet),
     petAsset: species[pet.id]?.assetId ?? null,
-    title: pick.title,
-    text: interpolateText(pick.ambientLine || pick.summary, cast),
+    title: meta.title,
+    text: interpolateText(meta.ambientLine || meta.summary, cast),
     triggerPayload: petCtx
   };
 }
