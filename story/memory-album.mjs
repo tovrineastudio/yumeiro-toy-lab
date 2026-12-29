@@ -2,7 +2,8 @@ import {areas, species} from '../data.mjs';
 import {buildHistoricalReplayCast, localizeCastForLang, interpolateText} from './story-cast.mjs';
 import {RESEARCH_TASK_MAP, RESEARCH_FIELDS, PHENOMENA_ENCYCLOPEDIA_MAP} from './v33-research-data.mjs';
 import {
-  isEn,
+  getLang,
+  pick,
   displayPetName,
   locSpeciesName,
   locAreaName,
@@ -55,8 +56,37 @@ const ALBUM_CATEGORIES_EN = Object.freeze({
   emergent: 'Phenomena'
 });
 
+const ALBUM_CATEGORIES_ES = Object.freeze({
+  all: 'Todo',
+  milestone: 'Hitos',
+  research: 'Estudios',
+  species: 'Especies',
+  individual: 'Individuo',
+  friendship: 'Amistad',
+  bond: 'Vínculo',
+  daily: 'Día a día',
+  ecology: 'Ecología',
+  emergent: 'Fenómenos'
+});
+
+const ALBUM_CATEGORIES_PT_BR = Object.freeze({
+  all: 'Tudo',
+  milestone: 'Marcos',
+  research: 'Pesquisa',
+  species: 'Espécies',
+  individual: 'Indivíduo',
+  friendship: 'Amizade',
+  bond: 'Vínculo',
+  daily: 'Dia a dia',
+  ecology: 'Ecologia',
+  emergent: 'Fenômenos'
+});
+
 export function getAlbumCategoryLabel(id) {
-  if (isEn()) return ALBUM_CATEGORIES_EN[id] || 'Memory';
+  const lang = getLang();
+  if (lang === 'en') return ALBUM_CATEGORIES_EN[id] || 'Memory';
+  if (lang === 'es') return ALBUM_CATEGORIES_ES[id] || 'Recuerdo';
+  if (lang === 'pt-BR') return ALBUM_CATEGORIES_PT_BR[id] || 'Memória';
   return ALBUM_CATEGORIES.find(c => c.id === id)?.label || '思い出';
 }
 
@@ -78,11 +108,12 @@ const MILESTONE_EVENT_IDS = new Set([
 function normalizeParticipant(p) {
   if (!p || typeof p !== 'object') return null;
   const sp = p.id && species[p.id] ? species[p.id] : null;
+  const isJa = getLang() === 'ja';
   return {
     uid: Number.isInteger(p.uid) ? p.uid : null,
     id: p.id ?? null,
     name: displayPetName({id: p.id, name: p.name || sp?.name, customName: p.customName}),
-    speciesName: p.id ? locSpeciesName(p.id) : (isEn() ? 'Toymel' : (p.speciesName || 'トイメル')),
+    speciesName: p.id ? locSpeciesName(p.id) : (isJa ? (p.speciesName || 'トイメル') : 'Toymel'),
     assetId: p.assetId ?? sp?.assetId ?? null
   };
 }
@@ -139,7 +170,9 @@ function buildMainMilestoneEntries(g, engine, simStory, simEnabled, existingEven
 function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
   const out = [];
   if (!simEnabled || !simStory?.queryPersistentEvents) return out;
-  const en = isEn();
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
   try {
     const evs = simStory.queryPersistentEvents({
       type: ['pet:evolved', 'pet:fused', 'phenomenon:lab', 'phenomenon:region'],
@@ -152,7 +185,7 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
       const areaId = Number.isInteger(ev.areaId) ? ev.areaId : null;
       const place = (areaId !== null && areas[areaId])
         ? locAreaName(areaId)
-        : (en ? 'Stardust Workshop' : '星屑工房');
+        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar');
       const participants = Array.isArray(ev.participants)
         ? ev.participants.map(pt => normalizeParticipant({
             uid: pt.uid,
@@ -167,18 +200,39 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
         ? locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[phenId])
         : null;
       const title = ev.type === 'pet:fused'
-        ? (en ? 'Birth through Dream Fusion' : '夢融合の誕生')
+        ? P('夢融合の誕生', 'Birth through Dream Fusion', 'Nacimiento por Fusión Onírica', 'Nascimento por Fusão Onírica')
         : (ev.type === 'pet:evolved'
-          ? (en ? 'Record of Growth & Evolution' : '成長と進化の記録')
-          : (phenMeta?.name || ev.outcome?.phenomenonName || (en ? `Magic Phenomenon in ${place}` : `${place}の魔法現象`)));
+          ? P('成長と進化の記録', 'Record of Growth & Evolution', 'Registro de crecimiento y evolución', 'Registro de crescimento e evolução')
+          : (phenMeta?.name || ev.outcome?.phenomenonName || P(
+              `${place}の魔法現象`,
+              `Magic Phenomenon in ${place}`,
+              `Fenómeno mágico en ${place}`,
+              `Fenômeno mágico em ${place}`
+            )));
       const hasUsableJaSummary = typeof ev.summary === 'string' && ev.summary.trim()
         && !ev.summary.startsWith('旧セーブの記憶記録から復元された出来事');
-      const summary = en
+      const actor = participants[0]?.name || P('仲間', 'A companion', 'Un compañero', 'Um companheiro');
+      const summary = !isJa
         ? (ev.type === 'pet:fused'
-          ? `A brand-new Toymel life awakened through Dream Fusion in ${place}.`
+          ? P(
+              '',
+              `A brand-new Toymel life awakened through Dream Fusion in ${place}.`,
+              `Una nueva vida Toymel despertó por Fusión Onírica en ${place}.`,
+              `Uma nova vida Toymel despertou por Fusão Onírica em ${place}.`
+            )
           : (ev.type === 'pet:evolved'
-            ? `${participants[0]?.name || 'A companion'} grew into a new evolved form in ${place}.`
-            : (phenMeta?.desc || `A memorable milestone unfolded in ${place}.`)))
+            ? P(
+                '',
+                `${actor} grew into a new evolved form in ${place}.`,
+                `${actor} creció hacia una nueva forma evolucionada en ${place}.`,
+                `${actor} cresceu para uma nova forma evoluída em ${place}.`
+              )
+            : (phenMeta?.desc || P(
+                '',
+                `A memorable milestone unfolded in ${place}.`,
+                `Un momento memorable tuvo lugar en ${place}.`,
+                `Um marco memorável aconteceu em ${place}.`
+              ))))
         : (hasUsableJaSummary ? ev.summary.trim() : `${place}で確かな節目の出来事が記録された。`);
 
       out.push({
@@ -208,13 +262,15 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
     ? raw.participants.map(p => normalizeParticipant(p)).filter(Boolean)
     : [];
 
-  if (!isEn()) {
+  const lang = getLang();
+  if (lang === 'ja') {
     return {
       title: raw.title,
       summary: raw.summary || '',
       participants
     };
   }
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
 
   let title = raw.title;
   let summary = raw.summary || '';
@@ -223,7 +279,8 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
     const ev = engine.getEvent(raw.eventId);
     const locMeta = localizeEventMeta(ev);
     const cast = localizeCastForLang(
-      raw.replayCast || buildHistoricalReplayCast(g, ev, {simStory, simEnabled})
+      raw.replayCast || buildHistoricalReplayCast(g, ev, {simStory, simEnabled}),
+      lang
     );
     title = interpolateText(locMeta.title, cast);
     summary = interpolateText(locMeta.albumSummary || locMeta.summary || '', cast);
@@ -234,17 +291,40 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
       const locTask = locResearchTask(task);
       const field = RESEARCH_FIELDS.find(f => f.id === task.fieldId);
       const locField = field ? locResearchField(field) : null;
-      title = `Research Findings: ${locTask.title}`;
-      summary = `Compiled observations in ${locField?.name || 'Advanced Research'}. ${locTask.purpose}`;
+      const fieldName = locField?.name || P('高度研究', 'Advanced Research', 'Estudios Avanzados', 'Pesquisa Avançada');
+      title = P(
+        raw.title,
+        `Research Findings: ${locTask.title}`,
+        `Resultados del estudio: ${locTask.title}`,
+        `Resultados da pesquisa: ${locTask.title}`
+      );
+      summary = P(
+        raw.summary || '',
+        `Compiled observations in ${fieldName}. ${locTask.purpose}`,
+        `Observaciones reunidas en ${fieldName}. ${locTask.purpose}`,
+        `Observações reunidas em ${fieldName}. ${locTask.purpose}`
+      );
     }
   } else if (typeof raw.dedupeKey === 'string' && raw.dedupeKey.startsWith('v33_phenom_')) {
     const phenId = raw.dedupeKey.slice('v33_phenom_'.length);
     const meta = PHENOMENA_ENCYCLOPEDIA_MAP[phenId];
     if (meta) {
       const locP = locPhenomenon(meta);
-      const place = Number.isInteger(raw.areaId) && areas[raw.areaId] ? locAreaName(raw.areaId) : 'Stardust Workshop';
-      title = `Special Observation: ${locP.name}`;
-      summary = `Observed and recorded the magic phenomenon "${locP.name}" for the first time in ${place}.`;
+      const place = Number.isInteger(raw.areaId) && areas[raw.areaId]
+        ? locAreaName(raw.areaId)
+        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar');
+      title = P(
+        raw.title,
+        `Special Observation: ${locP.name}`,
+        `Observación especial: ${locP.name}`,
+        `Observação especial: ${locP.name}`
+      );
+      summary = P(
+        raw.summary || '',
+        `Observed and recorded the magic phenomenon "${locP.name}" for the first time in ${place}.`,
+        `Se observó y registró por primera vez el fenómeno mágico «${locP.name}» en ${place}.`,
+        `O fenômeno mágico “${locP.name}” foi observado e registrado pela primeira vez em ${place}.`
+      );
     }
   }
 

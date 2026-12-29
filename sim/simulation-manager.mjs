@@ -58,7 +58,7 @@ import {
   enforceSaveSizeBudget,
 } from './simulation-save.mjs';
 import {
-  isEn,
+  getLang,
   t,
   displayPetName,
   locEmotion,
@@ -858,10 +858,11 @@ export class SimulationManager {
           : '';
       }
 
+      const lang = getLang();
       const emoEl = el.querySelector('.sim-emotion-badge');
       if (emoEl && a.emotion) {
-        const emoLabel = isEn() ? locEmotion(a.emotion.id || a.emotion.label, 'en') : a.emotion.label;
-        const actLabel = isEn() ? locSimAction(a.currentAction?.type, 'en') : (ACTION_LABELS[a.currentAction?.type] || '');
+        const emoLabel = lang !== 'ja' ? locEmotion(a.emotion.id || a.emotion.label, lang) : a.emotion.label;
+        const actLabel = lang !== 'ja' ? locSimAction(a.currentAction?.type, lang) : (ACTION_LABELS[a.currentAction?.type] || '');
         const nextTitle = `${emoLabel} · ${actLabel}`;
         if (emoEl.dataset.emo !== a.emotion.id || emoEl.title !== nextTitle) {
           emoEl.dataset.emo = a.emotion.id;
@@ -879,7 +880,8 @@ export class SimulationManager {
       const active = this.phenomena.getActive('lab')[0];
       if (active) {
         phenPill.hidden = false;
-        const phenName = isEn() ? locPhenomenon({ id: active.defId, name: active.name }, 'en').name : active.name;
+        const lang = getLang();
+        const phenName = lang !== 'ja' ? locPhenomenon({ id: active.defId, name: active.name }, lang).name : active.name;
         phenPill.textContent = `✦ ${phenName}`;
       } else {
         phenPill.hidden = true;
@@ -911,8 +913,9 @@ export class SimulationManager {
     if (!this.stageRoot || !ph) return;
     const banner = this.stageRoot.querySelector('.sim-region-phen-live');
     if (banner) {
-      if (isEn()) {
-        const lp = locPhenomenon({ id: ph.defId, name: ph.name, desc: ph.desc }, 'en');
+      const lang = getLang();
+      if (lang !== 'ja') {
+        const lp = locPhenomenon({ id: ph.defId, name: ph.name, desc: ph.desc }, lang);
         banner.textContent = t('exp.phenomLive', { name: lp.name, desc: lp.desc });
       } else {
         banner.textContent = `発生中：${ph.name} — ${ph.desc}`;
@@ -946,7 +949,8 @@ export class SimulationManager {
     addExperience(agent.experience, 'titi', 'titi', 1);
     recordMemory(agent.memory, { kind: 'titi_interact', day, phase, objectId: 'titi_spot', mood: 'happy' });
 
-    const petDisplayName = isEn() ? displayPetName(pet, 'en') : pet.name;
+    const lang = getLang();
+    const petDisplayName = lang !== 'ja' ? displayPetName(pet, lang) : pet.name;
     let reactionLine = '';
     let emo = 'happy';
     let particle = 'heart';
@@ -954,33 +958,53 @@ export class SimulationManager {
     if (agent.fsmState === FSM.SLEEPING) {
       emo = 'cozy';
       particle = 'sparkle';
-      reactionLine = isEn()
-        ? `${petDisplayName} rubbed its sleepy eyes and offered a gentle, reassured smile at Titi’s voice.`
-        : `${pet.name}は目をこすりながら、ティティの声に安心してふわりと微笑んだ。`;
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は目をこすりながら、ティティの声に安心してふわりと微笑んだ。`
+        : lang === 'es'
+          ? `${petDisplayName} se frotó los ojos soñolientos y sonrió con calma al oír la voz de Titi.`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} esfregou os olhinhos sonolentos e sorriu tranquilo ao ouvir a voz de Titi.`
+            : `${petDisplayName} rubbed its sleepy eyes and offered a gentle, reassured smile at Titi’s voice.`;
     } else if (p.caution > 0.66 && pet.bond < 10) {
       emo = 'shy';
       particle = 'sparkle';
-      reactionLine = isEn()
-        ? `${petDisplayName} looked over shyly, watching with quiet curiosity.`
-        : `${pet.name}は少し照れながら、そっとこちらを見つめている。`;
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は少し照れながら、そっとこちらを見つめている。`
+        : lang === 'es'
+          ? `${petDisplayName} miró con timidez, observando con suave curiosidad.`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} olhou um pouco tímido, observando com curiosidade tranquila.`
+            : `${petDisplayName} looked over shyly, watching with quiet curiosity.`;
     } else if (sp?.skill === '歌唱') {
       emo = 'happy';
       particle = 'note';
-      reactionLine = isEn()
-        ? `${petDisplayName} answered your call with a sweet little melody!`
-        : `${pet.name}は呼びかけに応えて、ちいさな音色を奏でてくれた！`;
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は呼びかけに応えて、ちいさな音色を奏でてくれた！`
+        : lang === 'es'
+          ? `¡${petDisplayName} respondió a tu llamada con una dulce melodía!`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} respondeu ao seu chamado com uma pequena melodia doce!`
+            : `${petDisplayName} answered your call with a sweet little melody!`;
     } else if (sp?.skill === '発光') {
       emo = 'excited';
       particle = 'sparkle';
-      reactionLine = isEn()
-        ? `${petDisplayName} sparkled happily with a warm, gentle glow!`
-        : `${pet.name}は嬉しそうに淡い光をきらめかせて応えてくれた！`;
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は嬉しそうに淡い光をきらめかせて応えてくれた！`
+        : lang === 'es'
+          ? `¡${petDisplayName} centelleó feliz con un brillo cálido y suave!`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} cintilou feliz com um brilho quentinho e suave!`
+            : `${petDisplayName} sparkled happily with a warm, gentle glow!`;
     } else if (p.affection > 0.6 || pet.bond >= 12) {
       emo = 'cozy';
       particle = 'heart';
-      reactionLine = isEn()
-        ? `${petDisplayName} gave a joyful little hop and came trotting closer to Titi!`
-        : `${pet.name}は嬉しそうに跳ねて、ティティのそばへ寄り添おうとしている！`;
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は嬉しそうに跳ねて、ティティのそばへ寄り添おうとしている！`
+        : lang === 'es'
+          ? `¡${petDisplayName} dio un saltito alegre y se acercó troteando junto a Titi!`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} deu um saltinho alegre e veio trotando para perto de Titi!`
+            : `${petDisplayName} gave a joyful little hop and came trotting closer to Titi!`;
       if (!agent.isBelljarResident) {
         interruptAgent(agent, this.envManager, this.socialGraph, simTime, 'titi_call');
         const dest = clampToWalkable(284, 360, agent.locomotion?.canAirHover);
@@ -993,10 +1017,14 @@ export class SimulationManager {
     } else {
       emo = 'excited';
       particle = 'sparkle';
-      const emoLbl = isEn() ? locEmotion(agent.emotion?.id || agent.emotion?.label, 'en') : (agent.emotion?.label || '穏やか');
-      reactionLine = isEn()
-        ? `${petDisplayName} turned eagerly to share its mood (${emoLbl}).`
-        : `${pet.name}は元気よく振り返って、今の気持ち（${agent.emotion?.label || '穏やか'}）を伝えてくれた。`;
+      const emoLbl = lang !== 'ja' ? locEmotion(agent.emotion?.id || agent.emotion?.label, lang) : (agent.emotion?.label || '穏やか');
+      reactionLine = lang === 'ja'
+        ? `${pet.name}は元気よく振り返って、今の気持ち（${agent.emotion?.label || '穏やか'}）を伝えてくれた。`
+        : lang === 'es'
+          ? `${petDisplayName} se giró animado para compartir su estado de ánimo (${emoLbl}).`
+          : lang === 'pt-BR'
+            ? `${petDisplayName} virou animado para partilhar como está se sentindo (${emoLbl}).`
+            : `${petDisplayName} turned eagerly to share its mood (${emoLbl}).`;
     }
 
     // Surface subtle episodic memory recollection cue if recently recalled (YTL-005)
@@ -1016,8 +1044,8 @@ export class SimulationManager {
       { source: 'player', agents: [pet.uid], simTime, dedupKey: `greetpet:${pet.uid}`, dedupWindowSec: 1.0 }
     );
     this.markDirty();
-    const actLabel = recallCue || (isEn()
-      ? locSimAction(agent.currentAction?.type || 'idle', 'en')
+    const actLabel = recallCue || (lang !== 'ja'
+      ? locSimAction(agent.currentAction?.type || 'idle', lang)
       : (ACTION_LABELS[agent.currentAction?.type] || '穏やかに過ごしている'));
     return {
       pet,

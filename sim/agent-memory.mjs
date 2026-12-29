@@ -7,7 +7,8 @@
 import { areas, species, toys, materials, contests } from '../data.mjs';
 import { SIM_LIMITS, UTILITY_WEIGHTS } from './simulation-config.mjs';
 import {
-  isEn,
+  getLang,
+  pick,
   displayPetName,
   locAreaName,
   locSpeciesName,
@@ -335,9 +336,9 @@ export function deriveFavorites(expStore, objectNameMap = {}, actionNameMap = {}
   const topAct = pickTop(expStore?.actions);
   return {
     favoriteSpotId: topObj?.key || null,
-    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : (isEn() ? 'Still discovering' : 'まだ探し中'),
+    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : pick('まだ探し中', 'Still discovering', 'Aún explorando', 'Ainda explorando'),
     favoriteActionId: topAct?.key || null,
-    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : (isEn() ? 'Wandering freely' : '気ままに過ごす'),
+    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : pick('気ままに過ごす', 'Wandering freely', 'Paseando a su ritmo', 'Caminhando no próprio ritmo'),
     titiBondingCount: expStore?.titiCount || 0,
   };
 }
@@ -375,15 +376,104 @@ const PHENOMENON_LABEL_FALLBACK = {
  */
 export function formatMemoryText(mem, petsByUid = null) {
   if (!mem) return '';
-  if (isEn()) {
+  const lang = getLang();
+  if (lang !== 'ja') {
     const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
-    const friendName = friendPet ? displayPetName(friendPet, 'en') : (mem.otherName ? displayPetName(mem.otherName, 'en') : 'a companion');
-    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, 'en') : 'Yumelia';
-    const objName = mem.objectId ? locObjectName(mem.objectId, 'en') : 'the workshop';
+    const defaultFriend = lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
+    const friendName = friendPet ? displayPetName(friendPet, lang) : (mem.otherName ? displayPetName(mem.otherName, lang) : defaultFriend);
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : 'Yumelia';
+    const defaultObj = lang === 'es' ? 'el taller' : lang === 'pt-BR' ? 'a oficina' : 'the workshop';
+    const objName = mem.objectId ? locObjectName(mem.objectId, lang) : defaultObj;
+    const defaultLight = lang === 'es' ? 'una luz maravillosa' : lang === 'pt-BR' ? 'uma luz encantadora' : 'a wondrous light';
+    const fusionLight = lang === 'es' ? 'la luz de nacimiento de la Fusión Onírica' : lang === 'pt-BR' ? 'a luz de nascimento da Fusão Onírica' : 'the Dream Fusion birthlight';
     const phenName = mem.phenomenonId
-      ? (locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || mem.extra || 'a wondrous light' }, 'en').name)
-      : (mem.extra === '夢融合の誕生光' ? 'the Dream Fusion birthlight' : (mem.extra || 'a wondrous light'));
-    const dayTag = `Day ${mem.day}`;
+      ? (locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || mem.extra || defaultLight }, lang).name)
+      : (mem.extra === '夢融合の誕生光' ? fusionLight : (mem.extra || defaultLight));
+    const dayTag = lang === 'es' ? `Día ${mem.day}` : lang === 'pt-BR' ? `Dia ${mem.day}` : `Day ${mem.day}`;
+
+    if (lang === 'es') {
+      switch (mem.kind) {
+        case 'awaken': return `${dayTag}: Despertó en la mesa mágica con un sueño vivo.`;
+        case 'fusion_birth': {
+          const donors = mem.extra ? mem.extra.split('と').map((n) => displayPetName(n, 'es')).join(' y ') : 'dos sueños';
+          return `${dayTag}: Nació de la resonancia compartida entre ${donors}.`;
+        }
+        case 'evolve': return `${dayTag}: Evolucionó en ${species[mem.extra] ? locSpeciesName(mem.extra, 'es') : 'una nueva forma'}.`;
+        case 'first_area': return `${dayTag}: Visitó ${areaName} por primera vez.`;
+        case 'area_visit': return `${dayTag}: Exploró ${areaName} en compañía.`;
+        case 'area_restored': return `${dayTag}: Presenció la restauración de ${areaName}.`;
+        case 'region_skill': return `${dayTag}: ${mem.skill ? `${locSkill(mem.skill, 'es')} resonó en ${areaName}` : `Compartió una resonancia viva en ${areaName}`}.`;
+        case 'toy_found': return `${dayTag}: Halló ${toys[mem.extra] ? locToyName(mem.extra, 'es') : 'un juguete dormido'} en ${areaName}.`;
+        case 'material_found': return `${dayTag}: Reunió ${materials[mem.extra] ? locMaterialName(mem.extra, 'es') : 'materiales'} en ${areaName}.`;
+        case 'first_friend': return `${dayTag}: Intercambió su primer saludo cálido con ${friendName}.`;
+        case 'social_milestone': return `${dayTag}: Estrechó lazos con ${friendName} hasta ser «${locSocialLabel(mem.extra, 'es') || 'Almas afines'}».`;
+        case 'social_play': return `${dayTag}: Jugó alegremente junto a ${friendName}.`;
+        case 'social_rest': return `${dayTag}: Descansó a gusto con ${friendName} cerca de ${objName}.`;
+        case 'social_greet': return `${dayTag}: Charlaba con cariño junto a ${friendName}.`;
+        case 'titi_interact': return `${dayTag}: Respondió a la llamada de Titi con un trino feliz.`;
+        case 'training': return `${dayTag}: Pasó un buen rato con Titi en ${locCareActionLabel(mem.extra || 'お手入れ', 'es')}.`;
+        case 'phenomenon':
+        case 'rare_phenomenon':
+          return mem.otherUid
+            ? `${dayTag}: Contempló ${phenName} al lado de ${friendName}.`
+            : `${dayTag}: Contempló maravillado ${phenName}.`;
+        case 'object_interact': return `${dayTag}: Disfrutó un momento sereno en ${objName}.`;
+        case 'contest': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'es') : null;
+          return `${dayTag}: Subió al escenario en ${c ? c.name : 'el concurso'}.`;
+        }
+        case 'contest_win': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'es') : null;
+          return `${dayTag}: Recibió aplausos y honores en ${c ? c.name : 'el concurso'}.`;
+        }
+        case 'wildlife_meet': return `${dayTag}: Compartió un saludo sereno con un ${species[mem.extra] ? locSpeciesName(mem.extra, 'es') : 'Toymel'} silvestre en ${areaName}.`;
+        default: return `${dayTag}: Pasó un instante apacible en el taller.`;
+      }
+    }
+
+    if (lang === 'pt-BR') {
+      switch (mem.kind) {
+        case 'awaken': return `${dayTag}: Despertou na bancada arcana com um sonho vivo.`;
+        case 'fusion_birth': {
+          const donors = mem.extra ? mem.extra.split('と').map((n) => displayPetName(n, 'pt-BR')).join(' e ') : 'dois sonhos';
+          return `${dayTag}: Nasceu da ressonância compartilhada entre ${donors}.`;
+        }
+        case 'evolve': return `${dayTag}: Evoluiu para ${species[mem.extra] ? locSpeciesName(mem.extra, 'pt-BR') : 'uma nova forma'}.`;
+        case 'first_area': return `${dayTag}: Visitou ${areaName} pela primeira vez.`;
+        case 'area_visit': return `${dayTag}: Explorou ${areaName} em boa companhia.`;
+        case 'area_restored': return `${dayTag}: Testemunhou a restauração de ${areaName}.`;
+        case 'region_skill': return `${dayTag}: ${mem.skill ? `${locSkill(mem.skill, 'pt-BR')} ressoou por ${areaName}` : `Partilhou uma ressonância viva em ${areaName}`}.`;
+        case 'toy_found': return `${dayTag}: Encontrou ${toys[mem.extra] ? locToyName(mem.extra, 'pt-BR') : 'um brinquedo adormecido'} em ${areaName}.`;
+        case 'material_found': return `${dayTag}: Coletou ${materials[mem.extra] ? locMaterialName(mem.extra, 'pt-BR') : 'materiais'} em ${areaName}.`;
+        case 'first_friend': return `${dayTag}: Trocou seu primeiro cumprimento gentil com ${friendName}.`;
+        case 'social_milestone': return `${dayTag}: Aproximou-se de ${friendName} a ponto de serem “${locSocialLabel(mem.extra, 'pt-BR') || 'Almas afinadas'}”.`;
+        case 'social_play': return `${dayTag}: Brincou alegremente ao lado de ${friendName}.`;
+        case 'social_rest': return `${dayTag}: Descansou aconchegado com ${friendName} perto de ${objName}.`;
+        case 'social_greet': return `${dayTag}: Conversou com carinho com ${friendName}.`;
+        case 'titi_interact': return `${dayTag}: Respondeu ao chamado de Titi com um som feliz.`;
+        case 'training': return `${dayTag}: Passou um tempo com Titi em ${locCareActionLabel(mem.extra || 'お手入れ', 'pt-BR')}.`;
+        case 'phenomenon':
+        case 'rare_phenomenon':
+          return mem.otherUid
+            ? `${dayTag}: Admiraram ${phenName} lado a lado com ${friendName}.`
+            : `${dayTag}: Encantou-se admirando ${phenName}.`;
+        case 'object_interact': return `${dayTag}: Aproveitou um instante sereno em ${objName}.`;
+        case 'contest': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'pt-BR') : null;
+          return `${dayTag}: Subiu ao palco em ${c ? c.name : 'no concurso'}.`;
+        }
+        case 'contest_win': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'pt-BR') : null;
+          return `${dayTag}: Recebeu aplausos e destaque em ${c ? c.name : 'no concurso'}.`;
+        }
+        case 'wildlife_meet': return `${dayTag}: Trocou um cumprimento gentil com um ${species[mem.extra] ? locSpeciesName(mem.extra, 'pt-BR') : 'Toymel'} silvestre em ${areaName}.`;
+        default: return `${dayTag}: Passou um instante tranquilo na oficina.`;
+      }
+    }
 
     switch (mem.kind) {
       case 'awaken':
@@ -518,14 +608,31 @@ export function formatMemoryText(mem, petsByUid = null) {
  */
 export function formatMemoryCue(mem, petsByUid = null) {
   if (!mem) return '';
-  if (isEn()) {
+  const lang = getLang();
+  if (lang !== 'ja') {
     const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
-    const friendName = friendPet ? displayPetName(friendPet, 'en') : (mem.otherName ? displayPetName(mem.otherName, 'en') : 'a companion');
-    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, 'en') : 'Yumelia';
-    const objName = mem.objectId ? locObjectName(mem.objectId, 'en') : '';
+    const defaultFriend = lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
+    const friendName = friendPet ? displayPetName(friendPet, lang) : (mem.otherName ? displayPetName(mem.otherName, lang) : defaultFriend);
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : 'Yumelia';
+    const objName = mem.objectId ? locObjectName(mem.objectId, lang) : '';
     const phenName = mem.phenomenonId
-      ? locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || '' }, 'en').name
+      ? locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || '' }, lang).name
       : '';
+
+    if (lang === 'es') {
+      if (mem.kind === 'region_skill' || mem.kind === 'area_restored') return `Recordando con cariño ${areaName}`;
+      if (mem.kind === 'first_friend' || mem.kind === 'social_milestone') return `Pensando con afecto en ${friendName}`;
+      if (phenName) return `Evocando el brillo de ${phenName}`;
+      if (objName) return `Atraído por un grato recuerdo junto a ${objName}`;
+      return 'Evocando con calma un cálido recuerdo';
+    }
+    if (lang === 'pt-BR') {
+      if (mem.kind === 'region_skill' || mem.kind === 'area_restored') return `Lembrando com carinho de ${areaName}`;
+      if (mem.kind === 'first_friend' || mem.kind === 'social_milestone') return `Pensando com afeto em ${friendName}`;
+      if (phenName) return `Recordando o brilho de ${phenName}`;
+      if (objName) return `Atraído por uma doce lembrança perto de ${objName}`;
+      return 'Recordando baixinho uma memória acolhedora';
+    }
 
     if (mem.kind === 'region_skill' || mem.kind === 'area_restored') {
       return `Fondly remembering ${areaName}`;

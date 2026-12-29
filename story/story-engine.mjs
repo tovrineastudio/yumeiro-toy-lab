@@ -29,7 +29,7 @@ import {
   localizeEndingMontage
 } from './story-cast.mjs';
 import {CHAPTER_MAP, CELESTIA_ARCHIVES} from './story-chapters.mjs';
-import {isEn, locChapter, locArchive} from '../i18n/index.mjs';
+import {getLang, pick, locChapter, locArchive} from '../i18n/index.mjs';
 import {
   localizeStep,
   localizeEventMeta,
@@ -1318,11 +1318,12 @@ export class StoryEngine {
       };
     }
 
-    const en = isEn();
+    const lang = getLang();
+    const isJa = lang === 'ja';
     const eventId = this.activeEvent.id;
-    const locCast = en ? localizeCastForLang(this.cast) : this.cast;
+    const locCast = isJa ? this.cast : localizeCastForLang(this.cast, lang);
     const rawStep = this.currentStep;
-    const step = en ? localizeStep(eventId, rawStep) : rawStep;
+    const step = isJa ? rawStep : localizeStep(eventId, rawStep, lang);
     const rawChapter = CHAPTER_MAP[this.activeEvent.chapterId] ?? null;
     const chapter = rawChapter ? locChapter(rawChapter) : null;
     const locMeta = localizeEventMeta(this.activeEvent);
@@ -1337,23 +1338,23 @@ export class StoryEngine {
           .map(o => ({id: o.id, label: interpolateText(o.label, locCast), hint: o.hint ? interpolateText(o.hint, locCast) : ''}))
       : [];
 
-    // Project visual labels dynamically for instant ja/en switching
+    // Project visual labels dynamically for instant multi-language switching
     let bgLabel = this.stageVisual.bgLabel;
-    if (en) {
+    if (!isJa) {
       if (this.stageVisual.bgLabelStep) {
-        const locBgStep = localizeStep(eventId, this.stageVisual.bgLabelStep);
-        bgLabel = locBgStep.bgLabel ?? locBgStep.label ?? locMeta.locationLabel ?? chapter?.stageName ?? localizeLocationLabel(bgLabel);
+        const locBgStep = localizeStep(eventId, this.stageVisual.bgLabelStep, lang);
+        bgLabel = locBgStep.bgLabel ?? locBgStep.label ?? locMeta.locationLabel ?? chapter?.stageName ?? localizeLocationLabel(bgLabel, lang);
       } else {
-        bgLabel = locMeta.locationLabel || chapter?.stageName || localizeLocationLabel(bgLabel);
+        bgLabel = locMeta.locationLabel || chapter?.stageName || localizeLocationLabel(bgLabel, lang);
       }
     }
 
     const projectPet = (slotObj) => {
       if (!slotObj) return null;
-      if (!en) return {asset: slotObj.asset, label: slotObj.label};
+      if (isJa) return {asset: slotObj.asset, label: slotObj.label};
       let rawTpl = slotObj.rawLabel ?? slotObj.label ?? '';
       if (slotObj.rawStep) {
-        const ls = localizeStep(eventId, slotObj.rawStep);
+        const ls = localizeStep(eventId, slotObj.rawStep, lang);
         if (ls.type === 'pet' && ls.label !== undefined) rawTpl = ls.label;
       }
       return {asset: slotObj.asset, label: interpolateText(rawTpl, locCast)};
@@ -1363,7 +1364,7 @@ export class StoryEngine {
       if (!pObj) return null;
       return {
         ...pObj,
-        name: en ? localizePortraitName(pObj.name) : pObj.name
+        name: isJa ? pObj.name : localizePortraitName(pObj.name, lang)
       };
     };
 
@@ -1377,27 +1378,28 @@ export class StoryEngine {
     };
 
     const montage = step.type === 'memoryMontage'
-      ? (en ? localizeEndingMontage(this.montageData) : this.montageData)
+      ? (isJa ? this.montageData : localizeEndingMontage(this.montageData, lang))
       : null;
 
+    const choiceSpeaker = pick('選択', 'Choice', 'Elección', 'Escolha', lang);
     const backlog = this.backlog.map(b => {
-      if (!en) {
+      if (isJa) {
         return {stepId: b.stepId, type: b.type, speaker: b.speaker, title: b.title, text: b.text};
       }
       if (b.type === 'choice_picked' && b.rawStep) {
-        const locChStep = localizeStep(b.eventId || eventId, b.rawStep);
+        const locChStep = localizeStep(b.eventId || eventId, b.rawStep, lang);
         const pickedOpt = (locChStep.options || []).find(o => o.id === b.choiceOptId);
         return {
           stepId: b.stepId,
           type: b.type,
-          speaker: 'Choice',
+          speaker: choiceSpeaker,
           title: '',
           text: interpolateText(pickedOpt?.label || b.text, locCast)
         };
       }
       if (b.rawStep) {
-        const ls = localizeStep(b.eventId || eventId, b.rawStep);
-        const mData = ls.type === 'memoryMontage' ? localizeEndingMontage(this.montageData) : null;
+        const ls = localizeStep(b.eventId || eventId, b.rawStep, lang);
+        const mData = ls.type === 'memoryMontage' ? localizeEndingMontage(this.montageData, lang) : null;
         return {
           stepId: b.stepId,
           type: b.type,

@@ -131,6 +131,108 @@ const TONE_VARIANTS_EN = Object.freeze({
   default: 'Living each day together is what weaves our truest stories.'
 });
 
+const TRAIT_LEAD_VARIANTS_ES = Object.freeze({
+  curiosity: [
+    'Junto a {{actor}}, cuyos ojos brillaban al explorar cada detalle, se abrió una pequeña escena inesperada.',
+    'Siguiendo la mirada curiosa de {{actor}}, un instante cálido cobró vida en silencio.'
+  ],
+  sociability: [
+    'Alrededor de {{actor}}, feliz por la compañía de todos, se extendió un círculo acogedor.',
+    'La alegría con la que {{actor}} saludaba a sus amigos iluminó todo el ambiente.'
+  ],
+  activity: [
+    'El ritmo vivaz de {{actor}} al recorrer el taller trajo una brisa fresca a la jornada.',
+    'Al compás de los pasos alegres de {{actor}}, llegó un momento lleno de encanto.'
+  ],
+  caution: [
+    'Observando el entorno con calma, {{actor}} fue quien primero notó un cambio sutil.',
+    'Fue una escena serena que solo alguien tan atento como {{actor}} podía descubrir.'
+  ],
+  affection: [
+    'Al lado de {{actor}}, acurrucado con confianza junto a Titi y sus amigos, brotó un momento tierno.',
+    'La paz con la que {{actor}} se recostó dejó un resplandor suave por todo el taller.'
+  ],
+  focus: [
+    'La serena concentración de {{actor}}, entregado por entero a lo que observaba, dio su pequeño fruto.',
+    'Ante la mirada firme y tranquila de {{actor}}, se reveló un instante precioso.'
+  ],
+  sensitivity: [
+    'Al percibir el menor temblor del aire, {{actor}} respondió con delicadeza cristalina.',
+    'La sensibilidad de {{actor}} recogió un susurro amable del mundo que lo rodeaba.'
+  ],
+  independence: [
+    'Disfrutando el día a su propio ritmo, {{actor}} atrajo un instante lleno de naturalidad.',
+    'Al moverse con tanta libertad y calma, {{actor}} dio paso a una escena espontánea.'
+  ],
+  default: [
+    'Entre los días compartidos en el taller y Yumelia, quedó grabado un recuerdo junto a {{actor}}.',
+    'Como una página espontánea de cada día, brotó un momento cálido junto a {{actor}}.'
+  ]
+});
+
+const TONE_VARIANTS_ES = Object.freeze({
+  curiosity: 'Como disfrutas cada paisaje nuevo, los descubrimientos nunca se agotan.',
+  sociability: 'La alegría de resonar con alguien más brilla de verdad ante nuestros ojos.',
+  activity: 'Cada paso vivaz tuyo trae una brisa alegre a todo el taller.',
+  caution: 'Notar pequeños gestos así nace de mirar el mundo con tanto cuidado.',
+  affection: 'Tener un lugar seguro donde descansar juntos es el mejor regalo de todos.',
+  focus: 'Me recordaste lo hermoso que es dedicar todo el corazón a un solo instante.',
+  sensitivity: 'Percibir los susurros más pequeños hace este mundo mucho más rico.',
+  independence: 'Porque eres libre de seguir tu propio paso, florecen momentos tan genuinos.',
+  default: 'Vivir cada día juntos es lo que teje nuestras historias más verdaderas.'
+});
+
+const TRAIT_LEAD_VARIANTS_PT_BR = Object.freeze({
+  curiosity: [
+    'Ao lado de {{actor}}, com olhos cintilando ao explorar cada detalhe, nasceu uma pequena cena inesperada.',
+    'Seguindo o olhar curioso de {{actor}}, um instante gentil ganhou vida em silêncio.'
+  ],
+  sociability: [
+    'Ao redor de {{actor}}, feliz com a presença dos amigos, abriu-se um círculo acolhedor.',
+    'A leveza com que {{actor}} cumprimentava os companheiros iluminou todo o ambiente.'
+  ],
+  activity: [
+    'O ritmo animado de {{actor}} percorrendo a oficina trouxe uma brisa fresca ao dia.',
+    'Acompanhando os passos vivos de {{actor}}, surgiu um momento cheio de alegria.'
+  ],
+  caution: [
+    'Observando ao redor com cuidado calmo, {{actor}} foi o primeiro a notar uma mudança sutil.',
+    'Foi uma cena tranquila que só alguém tão atento quanto {{actor}} conseguiria perceber.'
+  ],
+  affection: [
+    'Perto de {{actor}}, aconchegado com confiança junto a Titi e aos amigos, floresceu um momento terno.',
+    'O sossego de {{actor}} descansando por perto espalhou um brilho macio pela oficina.'
+  ],
+  focus: [
+    'A concentração calma de {{actor}}, totalmente entregue ao que observava, rendeu um pequeno fruto.',
+    'Diante do olhar firme e sereno de {{actor}}, revelou-se uma cena encantadora.'
+  ],
+  sensitivity: [
+    'Percebendo o menor tremor no ar, {{actor}} respondeu com delicadeza cristalina.',
+    'A sensibilidade de {{actor}} colheu um sussurro gentil do mundo ao redor.'
+  ],
+  independence: [
+    'Aproveitando o dia no próprio ritmo sem pressa, {{actor}} atraiu um instante encantador.',
+    'Por caminhar com tanta liberdade serena, {{actor}} abriu caminho para uma cena natural.'
+  ],
+  default: [
+    'Entre os dias vividos na oficina e em Yumelia, gravou-se uma lembrança ao lado de {{actor}}.',
+    'Como uma página espontânea do dia a dia, nasceu um momento aquecido junto a {{actor}}.'
+  ]
+});
+
+const TONE_VARIANTS_PT_BR = Object.freeze({
+  curiosity: 'Porque você se encanta com cada nova paisagem, nossas descobertas nunca terminam.',
+  sociability: 'A alegria de ressoar com alguém realmente brilha onde podemos ver.',
+  activity: 'Cada passo animado seu traz uma brisa leve para toda a oficina.',
+  caution: 'Perceber pequenas gentilezas assim vem de observar o mundo com tanto cuidado.',
+  affection: 'Ter um lugar seguro onde descansar juntinhos é o melhor presente de todos.',
+  focus: 'Você me lembrou outra vez como é bonito entregar o coração inteiro a um instante.',
+  sensitivity: 'Conseguir ouvir os menores sussurros deixa este mundo inteiro muito mais rico.',
+  independence: 'Porque você é livre para seguir seu próprio passo, florescem momentos tão sinceros.',
+  default: 'Viver cada dia juntos é o que tece as nossas histórias mais verdadeiras.'
+});
+
 const EVENT_TYPE_PRIORITY = Object.freeze({
   'phenomenon:lab': 100,
   'phenomenon:region': 98,
@@ -315,45 +417,105 @@ export function composeEmergentStoryInstance(g, simStory, simEnabled, rawEvent) 
   const toneLine = TONE_VARIANTS[dominantTrait] || TONE_VARIANTS.default;
   const summary = cleanSummary(ev, placeName, phenomenonId ? phenomenonName : null, isArchived);
 
-  // Build parallel English projection so live language toggling works cleanly mid-story
-  const placeNameEn = areaId !== null ? locAreaName(areaId, 'en') : 'Stardust Workshop';
-  const phenomenonNameEn = phenomenonId
-    ? (locPhenomenon({id: phenomenonId, name: phenomenonName}, 'en')?.name || phenomenonName)
-    : 'Dream Resonance';
-  const actorNamesEn = participants.length
-    ? participants.map(p => displayPetName({id: p.id, name: p.name}, 'en')).join(' and ')
-    : 'Companions';
-  const leadPoolEn = TRAIT_LEAD_VARIANTS_EN[dominantTrait] || TRAIT_LEAD_VARIANTS_EN.default;
-  const leadRawEn = leadPoolEn[stableHash(`${ev.eventId}:lead`) % leadPoolEn.length];
-  const leadLineEn = leadRawEn.replace(/\{\{actor\}\}/g, actorNamesEn);
-  const causeLineEn = isArchived
-    ? 'Though the finer details now rest concisely in the archive, the true record remains safely here.'
-    : (hasCausalChain
-      ? 'Looking back, an earlier everyday moment quietly set this chain of events in motion.'
-      : 'Natural moments in the workshop and along the trail wove gently together into this scene.');
-  const toneLineEn = TONE_VARIANTS_EN[dominantTrait] || TONE_VARIANTS_EN.default;
-  const summaryEn = (() => {
-    const raw = typeof ev?.summary === 'string' ? ev.summary.trim() : '';
-    if (raw && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(raw)) {
-      return /[.!?]$/.test(raw) ? raw : `${raw}.`;
-    }
-    if (phenomenonId) {
-      return `The magical phenomenon “${phenomenonNameEn}” was observed in ${placeNameEn}.`;
-    }
-    if (ev.type === 'pet:awakened') return `${actorNamesEn} awakened in ${placeNameEn}.`;
-    if (ev.type === 'pet:evolved') return `${actorNamesEn} evolved into a new form in ${placeNameEn}.`;
-    if (ev.type === 'pet:fused') return `A brand-new Toymel, ${actorNamesEn}, was born through Dream Fusion in ${placeNameEn}.`;
-    if (ev.type === 'social:first_meeting') return `${actorNamesEn} met for the first time in ${placeNameEn}.`;
-    if (ev.type === 'social:milestone') return `${actorNamesEn} deepened their bond in ${placeNameEn}.`;
-    if (ev.type === 'region:first_visit') return `${actorNamesEn} set foot in ${placeNameEn} for the first time.`;
-    if (ev.type === 'region:restored') return `The flow of dreams was restored to ${placeNameEn} alongside ${actorNamesEn}.`;
-    if (ev.type === 'region:skill_reaction') return `The nature of ${placeNameEn} resonated with ${actorNamesEn}’s ability.`;
-    if (ev.type === 'expedition:toy_found') return `A sleeping antique toy was discovered in ${placeNameEn}.`;
-    if (ev.type === 'expedition:wildlife_meet') return `Wild Toymel were peacefully observed in ${placeNameEn}.`;
-    if (ev.type === 'contest:won') return `${actorNamesEn} shone warmly on the showcase stage.`;
-    if (isArchived) return `A true record from ${placeNameEn} rests safely in the archive.`;
-    return `An unforgettable moment unfolded in ${placeNameEn}.`;
-  })();
+  // Build parallel EN / ES / PT-BR projections so live 4-language toggling works cleanly mid-story
+  const buildProjection = (lang) => {
+    const place = areaId !== null
+      ? locAreaName(areaId, lang)
+      : (lang === 'es' ? 'Taller Estelar' : lang === 'pt-BR' ? 'Oficina Estelar' : 'Stardust Workshop');
+    const phen = phenomenonId
+      ? (locPhenomenon({id: phenomenonId, name: phenomenonName}, lang)?.name || phenomenonName)
+      : (lang === 'es' ? 'Resonancia de Sueño' : lang === 'pt-BR' ? 'Ressonância de Sonho' : 'Dream Resonance');
+    const joinWord = lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' and ';
+    const fallbackActors = lang === 'es' ? 'Compañeros' : lang === 'pt-BR' ? 'Companheiros' : 'Companions';
+    const actors = participants.length
+      ? participants.map(p => displayPetName({id: p.id, name: p.name}, lang)).join(joinWord)
+      : fallbackActors;
+    const leadMap = lang === 'es' ? TRAIT_LEAD_VARIANTS_ES : lang === 'pt-BR' ? TRAIT_LEAD_VARIANTS_PT_BR : TRAIT_LEAD_VARIANTS_EN;
+    const toneMap = lang === 'es' ? TONE_VARIANTS_ES : lang === 'pt-BR' ? TONE_VARIANTS_PT_BR : TONE_VARIANTS_EN;
+    const lPool = leadMap[dominantTrait] || leadMap.default;
+    const lLine = lPool[stableHash(`${ev.eventId}:lead`) % lPool.length].replace(/\{\{actor\}\}/g, actors);
+    const tLine = toneMap[dominantTrait] || toneMap.default;
+    const cLine = lang === 'es'
+      ? (isArchived
+          ? 'Aunque los detalles reposan brevemente en el archivo, el registro fiel sigue a salvo aquí.'
+          : hasCausalChain
+            ? 'Mirando atrás, un pequeño gesto cotidiano anterior dio origen en calma a este momento.'
+            : 'Instantes naturales del taller y de la ruta se entrelazaron suavemente en esta escena.')
+      : lang === 'pt-BR'
+        ? (isArchived
+            ? 'Embora os detalhes repousem de forma breve no arquivo, o registro fiel continua a salvo aqui.'
+            : hasCausalChain
+              ? 'Olhando para trás, um pequeno momento anterior do dia a dia iniciou em silêncio esta cena.'
+              : 'Instantes naturais da oficina e da trilha se entrelaçaram suavemente neste momento.')
+        : (isArchived
+            ? 'Though the finer details now rest concisely in the archive, the true record remains safely here.'
+            : hasCausalChain
+              ? 'Looking back, an earlier everyday moment quietly set this chain of events in motion.'
+              : 'Natural moments in the workshop and along the trail wove gently together into this scene.');
+    const sum = (() => {
+      if (phenomenonId) {
+        if (lang === 'es') return `El fenómeno mágico «${phen}» fue observado en ${place}.`;
+        if (lang === 'pt-BR') return `O fenômeno mágico “${phen}” foi observado em ${place}.`;
+        return `The magical phenomenon “${phen}” was observed in ${place}.`;
+      }
+      if (lang === 'es') {
+        if (ev.type === 'pet:awakened') return `${actors} despertó en ${place}.`;
+        if (ev.type === 'pet:evolved') return `${actors} evolucionó a una nueva forma en ${place}.`;
+        if (ev.type === 'pet:fused') return `Un nuevo Toymel, ${actors}, nació mediante Fusión Onírica en ${place}.`;
+        if (ev.type === 'social:first_meeting') return `${actors} se conocieron por primera vez en ${place}.`;
+        if (ev.type === 'social:milestone') return `${actors} estrecharon su vínculo en ${place}.`;
+        if (ev.type === 'region:first_visit') return `${actors} visitó ${place} por primera vez.`;
+        if (ev.type === 'region:restored') return `El flujo de sueños volvió a ${place} junto a ${actors}.`;
+        if (ev.type === 'region:skill_reaction') return `La naturaleza de ${place} resonó con el don de ${actors}.`;
+        if (ev.type === 'expedition:toy_found') return `Se descubrió un juguete antiguo dormido en ${place}.`;
+        if (ev.type === 'expedition:wildlife_meet') return `Se observaron Toymel silvestres en calma en ${place}.`;
+        if (ev.type === 'contest:won') return `${actors} brilló con calidez en el escenario.`;
+        if (isArchived) return `Un registro fiel de ${place} permanece a salvo en el archivo.`;
+        return `Un momento inolvidable ocurrió en ${place}.`;
+      }
+      if (lang === 'pt-BR') {
+        if (ev.type === 'pet:awakened') return `${actors} despertou em ${place}.`;
+        if (ev.type === 'pet:evolved') return `${actors} evoluiu para uma nova forma em ${place}.`;
+        if (ev.type === 'pet:fused') return `Um novo Toymel, ${actors}, nasceu pela Fusão Onírica em ${place}.`;
+        if (ev.type === 'social:first_meeting') return `${actors} se encontraram pela primeira vez em ${place}.`;
+        if (ev.type === 'social:milestone') return `${actors} aprofundaram seu laço em ${place}.`;
+        if (ev.type === 'region:first_visit') return `${actors} pisou em ${place} pela primeira vez.`;
+        if (ev.type === 'region:restored') return `O fluxo dos sonhos voltou a ${place} ao lado de ${actors}.`;
+        if (ev.type === 'region:skill_reaction') return `A natureza de ${place} ressoou com o dom de ${actors}.`;
+        if (ev.type === 'expedition:toy_found') return `Um brinquedo antigo adormecido foi descoberto em ${place}.`;
+        if (ev.type === 'expedition:wildlife_meet') return `Toymel silvestres foram observados em paz em ${place}.`;
+        if (ev.type === 'contest:won') return `${actors} brilhou com carinho no palco.`;
+        if (isArchived) return `Um registro fiel de ${place} repousa seguro no arquivo.`;
+        return `Um momento inesquecível aconteceu em ${place}.`;
+      }
+      const raw = typeof ev?.summary === 'string' ? ev.summary.trim() : '';
+      if (raw && !/[\u3040-\u30ff\u4e00-\u9faf]/.test(raw)) {
+        return /[.!?]$/.test(raw) ? raw : `${raw}.`;
+      }
+      if (ev.type === 'pet:awakened') return `${actors} awakened in ${place}.`;
+      if (ev.type === 'pet:evolved') return `${actors} evolved into a new form in ${place}.`;
+      if (ev.type === 'pet:fused') return `A brand-new Toymel, ${actors}, was born through Dream Fusion in ${place}.`;
+      if (ev.type === 'social:first_meeting') return `${actors} met for the first time in ${place}.`;
+      if (ev.type === 'social:milestone') return `${actors} deepened their bond in ${place}.`;
+      if (ev.type === 'region:first_visit') return `${actors} set foot in ${place} for the first time.`;
+      if (ev.type === 'region:restored') return `The flow of dreams was restored to ${place} alongside ${actors}.`;
+      if (ev.type === 'region:skill_reaction') return `The nature of ${place} resonated with ${actors}’s ability.`;
+      if (ev.type === 'expedition:toy_found') return `A sleeping antique toy was discovered in ${place}.`;
+      if (ev.type === 'expedition:wildlife_meet') return `Wild Toymel were peacefully observed in ${place}.`;
+      if (ev.type === 'contest:won') return `${actors} shone warmly on the showcase stage.`;
+      if (isArchived) return `A true record from ${place} rests safely in the archive.`;
+      return `An unforgettable moment unfolded in ${place}.`;
+    })();
+    return {
+      placeName: place,
+      phenomenonName: phen,
+      actorNames: actors,
+      leadLine: lLine,
+      causeLine: cLine,
+      toneLine: tLine,
+      summary: sum
+    };
+  };
 
   return {
     template,
@@ -386,15 +548,9 @@ export function composeEmergentStoryInstance(g, simStory, simEnabled, rawEvent) 
         causeLine,
         toneLine,
         summary,
-        en: {
-          placeName: placeNameEn,
-          phenomenonName: phenomenonNameEn,
-          actorNames: actorNamesEn,
-          leadLine: leadLineEn,
-          causeLine: causeLineEn,
-          toneLine: toneLineEn,
-          summary: summaryEn
-        }
+        en: buildProjection('en'),
+        es: buildProjection('es'),
+        'pt-BR': buildProjection('pt-BR')
       }
     }
   };

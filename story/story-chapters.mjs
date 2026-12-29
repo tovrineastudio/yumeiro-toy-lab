@@ -3,7 +3,7 @@ import {regionalResearch} from '../research.mjs';
 import * as game from '../game.mjs';
 import {POSTGAME_CHAPTERS, V33_POSTGAME_FINAL_EVENT_ID} from './v33-research-data.mjs';
 import {isPostGameUnlocked, getCompletedResearchCount, isMajorResearchReadyForArc6} from './v33-research-engine.mjs';
-import {isEn, locArea, locAreaName, locChapter, locNodeName, locResearchRecord} from '../i18n/index.mjs';
+import {getLang, pick, locArea, locAreaName, locChapter, locNodeName, locResearchRecord} from '../i18n/index.mjs';
 
 /* ==========================================================================
    MAIN STORY 8-CHAPTER MANAGER & CELESTIA ARCHIVE INDEX (Ver.3.1)
@@ -307,23 +307,51 @@ export function getCurrentChapter(g) {
 }
 
 export function getCurrentStoryObjective(g) {
-  const en = isEn();
-  const wrap = (ch) => (en ? locChapter(ch) : ch);
-  if (!g) return {chapter: wrap(CHAPTERS[0]), label: en ? 'Begin the Story' : '物語をはじめましょう', detail: ''};
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const wrap = (ch) => (isJa ? ch : locChapter(ch));
+  if (!g) {
+    return {
+      chapter: wrap(CHAPTERS[0]),
+      label: P('物語をはじめましょう', 'Begin the Story', 'Comienza la historia', 'Comece a história'),
+      detail: ''
+    };
+  }
   const ch = getCurrentChapter(g);
 
   if (g.stage === 'opening') {
     return {
       chapter: wrap(ch),
-      label: en ? 'Open the Door to Stardust Workshop' : '星屑工房の扉を開く',
-      detail: en ? 'Visit the workshop with the Enchanted Heart Key from your grandmother.' : '祖母から受け継いだ鍵で研究所へ向かいます。'
+      label: P(
+        '星屑工房の扉を開く',
+        'Open the Door to Stardust Workshop',
+        'Abre la puerta del Taller Estelar',
+        'Abra a porta da Oficina Estelar'
+      ),
+      detail: P(
+        '祖母から受け継いだ鍵で研究所へ向かいます。',
+        'Visit the workshop with the Enchanted Heart Key from your grandmother.',
+        'Visita el taller con la Llave Corazón Mágica que te dejó tu abuela.',
+        'Visite a oficina com a Chave Coração Mágica deixada por sua avó.'
+      )
     };
   }
   if (g.stage === 'choose') {
     return {
       chapter: wrap(ch),
-      label: en ? 'Choose Your First Sleeping Toy' : '最初の眠った玩具を選ぶ',
-      detail: en ? 'Select one of the three sleeping toys to restore first.' : '三つの眠った玩具から、最初に修復する一つを選びましょう。'
+      label: P(
+        '最初の眠った玩具を選ぶ',
+        'Choose Your First Sleeping Toy',
+        'Elige tu primer juguete dormido',
+        'Escolha seu primeiro brinquedo adormecido'
+      ),
+      detail: P(
+        '三つの眠った玩具から、最初に修復する一つを選びましょう。',
+        'Select one of the three sleeping toys to restore first.',
+        'Elige cuál de los tres juguetes dormidos restaurar primero.',
+        'Escolha qual dos três brinquedos adormecidos restaurar primeiro.'
+      )
     };
   }
   if (g.stage === 'tutorial') {
@@ -331,11 +359,31 @@ export function getCurrentStoryObjective(g) {
     return {
       chapter: wrap(ch),
       label: fixed
-        ? (en ? 'Awaken at the Magic Workbench' : '魔法の研究台で覚醒させる')
-        : (en ? 'Restore Your First Toy' : '最初の玩具を修復する'),
+        ? P(
+            '魔法の研究台で覚醒させる',
+            'Awaken at the Magic Workbench',
+            'Despierta en la mesa mágica',
+            'Desperte na bancada mágica'
+          )
+        : P(
+            '最初の玩具を修復する',
+            'Restore Your First Toy',
+            'Restaura tu primer juguete',
+            'Restaure seu primeiro brinquedo'
+          ),
       detail: fixed
-        ? (en ? 'Place materials in the slots and turn the Enchanted Heart Key.' : '素材をスロットに置いて魔法鍵を回しましょう。')
-        : (en ? 'Use the materials on the workbench to mend the toy you chose.' : '研究台にある素材で、選んだ玩具の傷を直します。')
+        ? P(
+            '素材をスロットに置いて魔法鍵を回しましょう。',
+            'Place materials in the slots and turn the Enchanted Heart Key.',
+            'Coloca materiales en las ranuras y gira la Llave Corazón Mágica.',
+            'Coloque materiais nos espaços e gire a Chave Coração Mágica.'
+          )
+        : P(
+            '研究台にある素材で、選んだ玩具の傷を直します。',
+            'Use the materials on the workbench to mend the toy you chose.',
+            'Usa los materiales de la mesa para reparar el juguete que elegiste.',
+            'Use os materiais da bancada para reparar o brinquedo escolhido.'
+          )
     };
   }
 
@@ -346,80 +394,139 @@ export function getCurrentStoryObjective(g) {
       if (finalDone) {
         return {
           chapter: wrap(POSTGAME_CHAPTERS[5]),
-          label: en
-            ? `Researching Dreams Yet to Be Born (${doneResearch}/18 Studies)`
-            : `これから生まれる夢の研究（高度研究 ${doneResearch}/18）`,
-          detail: en
-            ? 'Enjoy free observation, the Phenomena Encyclopedia, all 32 Toymel species, and daily life at your own pace.'
-            : '自由観察・魔法現象図鑑・全32種収集・仲間との暮らしをマイペースに楽しめます。'
+          label: P(
+            `これから生まれる夢の研究（高度研究 ${doneResearch}/18）`,
+            `Researching Dreams Yet to Be Born (${doneResearch}/18 Studies)`,
+            `Estudio de sueños por nacer (${doneResearch}/18 estudios)`,
+            `Pesquisando sonhos por nascer (${doneResearch}/18 estudos)`
+          ),
+          detail: P(
+            '自由観察・魔法現象図鑑・全32種収集・仲間との暮らしをマイペースに楽しめます。',
+            'Enjoy free observation, the Phenomena Encyclopedia, all 32 Toymel species, and daily life at your own pace.',
+            'Disfruta a tu ritmo de la observación libre, los fenómenos, las 32 especies y la vida diaria.',
+            'Aproveite no seu ritmo a observação livre, o Guia de Fenômenos, as 32 espécies e o dia a dia.'
+          )
         };
       }
       if (isMajorResearchReadyForArc6(g)) {
         return {
           chapter: wrap(POSTGAME_CHAPTERS[5]),
-          label: en
-            ? 'Open “A Little Treatise on Living Symbiosis” in the Journal'
-            : '物語・日誌で「小さな生命共生研究書」を開く',
-          detail: en
-            ? 'Your synthesis research is complete. Arc 6, “My Dream Research,” is ready to read.'
-            : '統合研究が揃いました。第六話群「わたしの夢の研究」を進められます。'
+          label: P(
+            '物語・日誌で「小さな生命共生研究書」を開く',
+            'Open “A Little Treatise on Living Symbiosis” in the Journal',
+            'Abre «Pequeño Tratado de Convivencia» en el diario',
+            'Abra “Pequeno Tratado de Convivência” no diário'
+          ),
+          detail: P(
+            '統合研究が揃いました。第六話群「わたしの夢の研究」を進められます。',
+            'Your synthesis research is complete. Arc 6, “My Dream Research,” is ready to read.',
+            'Tu investigación integrada está lista. Ya puedes leer el Arco 6, «Mi estudio de los sueños».',
+            'Sua pesquisa integrada está pronta. Já é possível ler o Arco 6, “Minha pesquisa dos sonhos”.'
+          )
         };
       }
       return {
         chapter: wrap(POSTGAME_CHAPTERS[0]),
-        label: en
-          ? `Continue Post-Game Advanced Research (${doneResearch}/18)`
-          : `クリア後の高度研究を進める（${doneResearch}/18課題）`,
-        detail: en
-          ? 'Expand your own research through revisiting all six regions, living with Toymel, and observing magical phenomena.'
-          : '六地域の再観察、仲間との暮らし、魔法現象図鑑を通じて自分の研究を広げましょう。'
+        label: P(
+          `クリア後の高度研究を進める（${doneResearch}/18課題）`,
+          `Continue Post-Game Advanced Research (${doneResearch}/18)`,
+          `Avanza en los estudios avanzados (${doneResearch}/18)`,
+          `Avance nos estudos avançados (${doneResearch}/18)`
+        ),
+        detail: P(
+          '六地域の再観察、仲間との暮らし、魔法現象図鑑を通じて自分の研究を広げましょう。',
+          'Expand your own research through revisiting all six regions, living with Toymel, and observing magical phenomena.',
+          'Amplía tu estudio revisando las seis regiones, conviviendo con los Toymel y observando fenómenos.',
+          'Amplie sua pesquisa revisitando as seis regiões, convivendo com os Toymel e observando fenômenos.'
+        )
       };
     }
     return {
       chapter: wrap(ch),
-      label: en ? 'Witness the Renewed World and Journal' : '再生された世界と研究日誌を見届ける',
-      detail: en
-        ? 'With the cycle of dreams restored, Titi’s new chapter begins.'
-        : '夢の循環が戻った世界で、ティティの新しい歩みが始まります。'
+      label: P(
+        '再生された世界と研究日誌を見届ける',
+        'Witness the Renewed World and Journal',
+        'Contempla el mundo renovado y el diario',
+        'Contemple o mundo renovado e o diário'
+      ),
+      detail: P(
+        '夢の循環が戻った世界で、ティティの新しい歩みが始まります。',
+        'With the cycle of dreams restored, Titi’s new chapter begins.',
+        'Con el Ciclo de Sueños restaurado, comienza la nueva etapa de Titi.',
+        'Com o Ciclo dos Sonhos restaurado, começa a nova jornada de Titi.'
+      )
     };
   }
 
   const areaId = ch.areaId;
   if (Number.isInteger(areaId)) {
     const a = areas[areaId];
-    const aLoc = en ? locArea(areaId) : a;
+    const aLoc = isJa ? a : locArea(areaId);
     const records = game.worldResearch(g, areaId);
     const missing = records.filter(r => !r.saved);
     if (missing.length > 0) {
+      const areaName = locAreaName(areaId);
+      const doneN = records.length - missing.length;
+      const missingStr = isJa
+        ? missing.map(r => r.name).join('・')
+        : missing.map(r => locResearchRecord(r.id, r.name)).join(', ');
       return {
         chapter: wrap(ch),
-        label: en
-          ? `Conduct Regional Research in ${locAreaName(areaId)} (${records.length - missing.length}/${records.length})`
-          : `${a.name}で地域研究を進める（${records.length - missing.length}/${records.length}）`,
-        detail: en
-          ? `Remaining: ${missing.map(r => locResearchRecord(r.id, r.name)).join(', ')}`
-          : `未記録：${missing.map(r => r.name).join('・')}`
+        label: P(
+          `${a.name}で地域研究を進める（${doneN}/${records.length}）`,
+          `Conduct Regional Research in ${areaName} (${doneN}/${records.length})`,
+          `Realiza estudios regionales en ${areaName} (${doneN}/${records.length})`,
+          `Realize estudos regionais em ${areaName} (${doneN}/${records.length})`
+        ),
+        detail: P(
+          `未記録：${missingStr}`,
+          `Remaining: ${missingStr}`,
+          `Pendientes: ${missingStr}`,
+          `Restantes: ${missingStr}`
+        )
       };
     }
     if (g.trip?.index === areaId && g.trip.goal) {
+      const areaName = locAreaName(areaId);
       return {
         chapter: wrap(ch),
-        label: en
-          ? `Return to the Workshop from ${locAreaName(areaId)} to Confirm Restoration`
-          : `${a.name}から研究所へ帰還して修復を確定する`,
-        detail: en
-          ? 'Returning safely confirms the environmental restoration and completes the chapter.'
-          : '通常帰還すると環境修復と章の完了が確定します。'
+        label: P(
+          `${a.name}から研究所へ帰還して修復を確定する`,
+          `Return to the Workshop from ${areaName} to Confirm Restoration`,
+          `Regresa al taller desde ${areaName} para confirmar la restauración`,
+          `Retorne à oficina de ${areaName} para confirmar a restauração`
+        ),
+        detail: P(
+          '通常帰還すると環境修復と章の完了が確定します。',
+          'Returning safely confirms the environmental restoration and completes the chapter.',
+          'Al volver a salvo se confirmará la restauración ambiental y se completará el capítulo.',
+          'Voltar em segurança confirma a restauração ambiental e conclui o capítulo.'
+        )
       };
     }
+    const areaName = locAreaName(areaId);
+    const goalNode = locNodeName(areaId, 'goal');
     return {
       chapter: wrap(ch),
-      label: en
-        ? `Restore “${locNodeName(areaId, 'goal')}” in ${locAreaName(areaId)} & Return`
-        : `${a.name}の「${a.nodes.goal.name}」を修復して帰還する`,
+      label: P(
+        `${a.name}の「${a.nodes.goal.name}」を修復して帰還する`,
+        `Restore “${goalNode}” in ${areaName} & Return`,
+        `Restaura «${goalNode}» en ${areaName} y regresa`,
+        `Restaure “${goalNode}” em ${areaName} e retorne`
+      ),
       detail: a.nodes.goal.only === 2
-        ? (en ? 'Set out at Night with the needed materials and companion abilities.' : '夜の時間帯に出発し、必要な素材と能力で修復しましょう。')
-        : (en ? `Goal: ${aLoc.goal}` : `目標：${a.goal}`)
+        ? P(
+            '夜の時間帯に出発し、必要な素材と能力で修復しましょう。',
+            'Set out at Night with the needed materials and companion abilities.',
+            'Sal de noche con los materiales y habilidades de compañeros necesarios.',
+            'Saia à noite com os materiais e habilidades dos companheiros necessários.'
+          )
+        : P(
+            `目標：${a.goal}`,
+            `Goal: ${aLoc.goal}`,
+            `Meta: ${aLoc.goal}`,
+            `Meta: ${aLoc.goal}`
+          )
     };
   }
 

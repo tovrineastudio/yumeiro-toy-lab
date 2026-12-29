@@ -1,9 +1,9 @@
 /* ==========================================================================
-   YUMEIRO TOY LAB — CORE LOCALIZATION ENGINE (Ver.4.1 — ja / en / es)
+   YUMEIRO TOY LAB — CORE LOCALIZATION ENGINE (Ver.4.1 — ja / en / es / pt-BR)
    - Zero external APIs / 100% offline-capable.
-   - Persists language choice ('ja' | 'en' | 'es') in localStorage without
-     altering save keys (`yumeiro-toy-lab-v1`) or untouched Ver.2.1 core files.
-   - Preserves user-chosen custom Toymel names untouched across all languages.
+   - Persists language choice ('ja' | 'en' | 'es' | 'pt-BR') in localStorage
+     without altering save keys (`yumeiro-toy-lab-v1`) or untouched Ver.2.1 core files.
+   - Preserves user-chosen custom Toymel names untouched across all 4 languages.
    - Provides domain overlays for species, toys, materials, regions, nodes,
      research records, missions, contests, titles, simulation labels, and
      untouched `game.mjs` messages.
@@ -44,12 +44,30 @@ import {
   PHENOMENA_ES,
   ACHIEVEMENTS_ES
 } from './data-es.mjs';
+import {
+  SPECIES_DATA_PT_BR,
+  SPECIES_LORE_PT_BR,
+  TOY_DATA_PT_BR,
+  MATERIAL_DATA_PT_BR,
+  AREA_DATA_PT_BR,
+  MISSIONS_PT_BR,
+  CHAPTERS_PT_BR,
+  CELESTIA_ARCHIVES_PT_BR,
+  STORY_ASSET_ALT_PT_BR,
+  RESEARCH_FIELDS_PT_BR,
+  TIER_LABELS_PT_BR,
+  ADVANCED_RESEARCH_TASKS_PT_BR,
+  PHENOMENA_PT_BR,
+  ACHIEVEMENTS_PT_BR
+} from './data-pt-br.mjs';
 import {SIM_EN} from './sim-en.mjs';
 import {SIM_ES} from './sim-es.mjs';
+import {SIM_PT_BR} from './sim-pt-br.mjs';
 import {UI_STRINGS} from './ui-en.mjs';
 import {UI_STRINGS_ES} from './ui-es.mjs';
+import {UI_STRINGS_PT_BR} from './ui-pt-br.mjs';
 
-export const SUPPORTED_LANGS = Object.freeze(['ja', 'en', 'es']);
+export const SUPPORTED_LANGS = Object.freeze(['ja', 'en', 'es', 'pt-BR']);
 export const DEFAULT_LANG = 'ja';
 export const LANG_STORAGE_KEY = 'yumeiro-toy-lab-lang-v1';
 
@@ -80,6 +98,10 @@ export function isEs(lang = currentLang) {
   return lang === 'es';
 }
 
+export function isPtBr(lang = currentLang) {
+  return lang === 'pt-BR';
+}
+
 export function isJa(lang = currentLang) {
   return lang === 'ja';
 }
@@ -94,10 +116,11 @@ export function syncDocumentLocale(lang = currentLang) {
   if (typeof document === 'undefined') return;
   const html = document.documentElement;
   if (html) {
-    html.lang = lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'ja';
+    html.lang = lang === 'en' ? 'en' : lang === 'es' ? 'es' : lang === 'pt-BR' ? 'pt-BR' : 'ja';
     html.classList.toggle('lang-ja', lang === 'ja');
     html.classList.toggle('lang-en', lang === 'en');
     html.classList.toggle('lang-es', lang === 'es');
+    html.classList.toggle('lang-pt-br', lang === 'pt-BR');
   }
   const titleText = t('app.htmlTitle', {}, lang);
   if (titleText && titleText !== 'app.htmlTitle') {
@@ -155,7 +178,9 @@ export function plural(count, singular, pluralForm = `${singular}s`) {
 
 export function t(key, vars = {}, lang = currentLang) {
   let raw;
-  if (lang === 'es') {
+  if (lang === 'pt-BR') {
+    raw = UI_STRINGS_PT_BR[key] ?? UI_STRINGS[key]?.en ?? UI_STRINGS[key]?.ja ?? key;
+  } else if (lang === 'es') {
     raw = UI_STRINGS_ES[key] ?? UI_STRINGS[key]?.en ?? UI_STRINGS[key]?.ja ?? key;
   } else if (lang === 'en') {
     const entry = UI_STRINGS[key];
@@ -168,24 +193,45 @@ export function t(key, vars = {}, lang = currentLang) {
 }
 
 /**
- * Pick Japanese, English, or Spanish inline text with safe fallback.
- * Supports both:
- *   pick(jaText, enText, lang)           // legacy 3-arg where 3rd is 'ja'|'en'|'es'
- *   pick(jaText, enText, esText, lang?)  // trilingual 3- or 4-arg
+ * Pick Japanese, English, Spanish, or Brazilian Portuguese inline text with safe fallback.
+ * Supports:
+ *   pick(ja, en)                         // 2-arg
+ *   pick(ja, en, lang)                   // 3-arg legacy when 3rd is a supported lang code
+ *   pick(ja, en, es, lang?)              // 3- or 4-arg when 4th is a supported lang code
+ *   pick(ja, en, es, ptBr, lang?)        // full 4- or 5-arg
  */
-export function pick(jaText, enText, esTextOrLang, maybeLang) {
+export function pick(jaText, enText, arg3, arg4, arg5) {
   let esText;
-  let lang;
-  if (maybeLang !== undefined) {
-    esText = esTextOrLang;
-    lang = maybeLang;
-  } else if (esTextOrLang === 'ja' || esTextOrLang === 'en' || esTextOrLang === 'es') {
-    esText = undefined;
-    lang = esTextOrLang;
-  } else {
-    esText = esTextOrLang;
-    lang = currentLang;
+  let ptBrText;
+  let lang = currentLang;
+
+  if (arg5 !== undefined) {
+    esText = arg3;
+    ptBrText = arg4;
+    lang = arg5;
+  } else if (arg4 !== undefined) {
+    if (SUPPORTED_LANGS.includes(arg4)) {
+      esText = arg3;
+      ptBrText = undefined;
+      lang = arg4;
+    } else {
+      esText = arg3;
+      ptBrText = arg4;
+      lang = currentLang;
+    }
+  } else if (arg3 !== undefined) {
+    if (SUPPORTED_LANGS.includes(arg3)) {
+      esText = undefined;
+      ptBrText = undefined;
+      lang = arg3;
+    } else {
+      esText = arg3;
+      ptBrText = undefined;
+      lang = currentLang;
+    }
   }
+
+  if (lang === 'pt-BR') return ptBrText ?? enText ?? jaText ?? '';
   if (lang === 'es') return esText ?? enText ?? jaText ?? '';
   if (lang === 'en') return enText ?? jaText ?? '';
   return jaText ?? enText ?? '';
@@ -195,28 +241,34 @@ export function pick(jaText, enText, esTextOrLang, maybeLang) {
    DOMAIN LOCALIZATION HELPERS (Zero mutation to Ver.2.1 core files)
    ========================================================================== */
 
+function pickMap(lang, enMap, esMap, ptBrMap) {
+  if (lang === 'pt-BR') return ptBrMap;
+  if (lang === 'es') return esMap;
+  return enMap;
+}
+
 export function locAttr(jaAttr, lang = currentLang) {
   if (lang === 'ja') return jaAttr ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.attributesEs[jaAttr] || OFFICIAL_GLOSSARY.attributes[jaAttr] || jaAttr || '';
-  return OFFICIAL_GLOSSARY.attributes[jaAttr] || jaAttr || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.attributes, OFFICIAL_GLOSSARY.attributesEs, OFFICIAL_GLOSSARY.attributesPtBr);
+  return m[jaAttr] || OFFICIAL_GLOSSARY.attributes[jaAttr] || jaAttr || '';
 }
 
 export function locSkill(jaSkill, lang = currentLang) {
   if (lang === 'ja') return jaSkill ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.skillsEs[jaSkill] || OFFICIAL_GLOSSARY.skills[jaSkill] || jaSkill || '';
-  return OFFICIAL_GLOSSARY.skills[jaSkill] || jaSkill || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.skills, OFFICIAL_GLOSSARY.skillsEs, OFFICIAL_GLOSSARY.skillsPtBr);
+  return m[jaSkill] || OFFICIAL_GLOSSARY.skills[jaSkill] || jaSkill || '';
 }
 
 export function locStat(jaStat, lang = currentLang) {
   if (lang === 'ja') return jaStat ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.statsEs[jaStat] || OFFICIAL_GLOSSARY.stats[jaStat] || jaStat || '';
-  return OFFICIAL_GLOSSARY.stats[jaStat] || jaStat || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.stats, OFFICIAL_GLOSSARY.statsEs, OFFICIAL_GLOSSARY.statsPtBr);
+  return m[jaStat] || OFFICIAL_GLOSSARY.stats[jaStat] || jaStat || '';
 }
 
 export function locGrowthType(jaGrowth, lang = currentLang) {
   if (lang === 'ja') return jaGrowth ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.growthTypesEs[jaGrowth] || OFFICIAL_GLOSSARY.growthTypes[jaGrowth] || jaGrowth || '';
-  return OFFICIAL_GLOSSARY.growthTypes[jaGrowth] || jaGrowth || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.growthTypes, OFFICIAL_GLOSSARY.growthTypesEs, OFFICIAL_GLOSSARY.growthTypesPtBr);
+  return m[jaGrowth] || OFFICIAL_GLOSSARY.growthTypes[jaGrowth] || jaGrowth || '';
 }
 
 export function locPhase(phaseKey, lang = currentLang) {
@@ -224,28 +276,27 @@ export function locPhase(phaseKey, lang = currentLang) {
     if (typeof phaseKey === 'number') return ['昼', '夕方', '夜'][phaseKey] ?? '昼';
     return phaseKey ?? '昼';
   }
-  if (lang === 'es') {
-    return OFFICIAL_GLOSSARY.phasesEs[phaseKey] || OFFICIAL_GLOSSARY.phases[phaseKey] || String(phaseKey ?? 'Día');
-  }
-  return OFFICIAL_GLOSSARY.phases[phaseKey] || String(phaseKey ?? 'Day');
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.phases, OFFICIAL_GLOSSARY.phasesEs, OFFICIAL_GLOSSARY.phasesPtBr);
+  const fallback = lang === 'pt-BR' ? 'Dia' : lang === 'es' ? 'Día' : 'Day';
+  return m[phaseKey] || OFFICIAL_GLOSSARY.phases[phaseKey] || String(phaseKey ?? fallback);
 }
 
 export function locNodeType(jaType, lang = currentLang) {
   if (lang === 'ja') return jaType ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.nodeTypesEs[jaType] || OFFICIAL_GLOSSARY.nodeTypes[jaType] || jaType || '';
-  return OFFICIAL_GLOSSARY.nodeTypes[jaType] || jaType || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.nodeTypes, OFFICIAL_GLOSSARY.nodeTypesEs, OFFICIAL_GLOSSARY.nodeTypesPtBr);
+  return m[jaType] || OFFICIAL_GLOSSARY.nodeTypes[jaType] || jaType || '';
 }
 
 export function locMaterialType(jaType, lang = currentLang) {
   if (lang === 'ja') return jaType ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.materialTypesEs[jaType] || OFFICIAL_GLOSSARY.materialTypes[jaType] || jaType || '';
-  return OFFICIAL_GLOSSARY.materialTypes[jaType] || jaType || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.materialTypes, OFFICIAL_GLOSSARY.materialTypesEs, OFFICIAL_GLOSSARY.materialTypesPtBr);
+  return m[jaType] || OFFICIAL_GLOSSARY.materialTypes[jaType] || jaType || '';
 }
 
 export function locToyFamily(jaFamily, lang = currentLang) {
   if (lang === 'ja') return jaFamily ?? '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.toyFamiliesEs[jaFamily] || OFFICIAL_GLOSSARY.toyFamilies[jaFamily] || jaFamily || '';
-  return OFFICIAL_GLOSSARY.toyFamilies[jaFamily] || jaFamily || '';
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.toyFamilies, OFFICIAL_GLOSSARY.toyFamiliesEs, OFFICIAL_GLOSSARY.toyFamiliesPtBr);
+  return m[jaFamily] || OFFICIAL_GLOSSARY.toyFamilies[jaFamily] || jaFamily || '';
 }
 
 export function locToyTendency(jaTendency, lang = currentLang) {
@@ -256,12 +307,14 @@ export function locToyTendency(jaTendency, lang = currentLang) {
 export function locSpeciesName(id, lang = currentLang) {
   const sp = species[id];
   if (lang === 'ja') return sp?.name || id || '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.species[id]?.es || OFFICIAL_GLOSSARY.species[id]?.en || sp?.englishName || sp?.name || id || '';
-  return OFFICIAL_GLOSSARY.species[id]?.en || sp?.englishName || sp?.name || id || '';
+  const g = OFFICIAL_GLOSSARY.species[id];
+  if (lang === 'pt-BR') return g?.ptBr || g?.en || sp?.englishName || sp?.name || id || '';
+  if (lang === 'es') return g?.es || g?.en || sp?.englishName || sp?.name || id || '';
+  return g?.en || sp?.englishName || sp?.name || id || '';
 }
 
 /**
- * Display a Toymel individual's name safely across ja / en / es:
+ * Display a Toymel individual's name safely across ja / en / es / pt-BR:
  * - NEVER translates, alters, or romanizes user-chosen custom names.
  * - Only displays the species' localized default name when the stored name
  *   matches a canonical species default AND `customName` is not explicitly true.
@@ -271,40 +324,36 @@ const ALL_SPECIES_DEFAULT_LATIN_TO_ID = new Map();
 for (const [id, v] of Object.entries(OFFICIAL_GLOSSARY.species)) {
   if (v.en) ALL_SPECIES_DEFAULT_LATIN_TO_ID.set(v.en, id);
   if (v.es) ALL_SPECIES_DEFAULT_LATIN_TO_ID.set(v.es, id);
+  if (v.ptBr) ALL_SPECIES_DEFAULT_LATIN_TO_ID.set(v.ptBr, id);
 }
 const ALL_SPECIES_DEFAULT_JA_TO_ID = new Map(
   Object.entries(species).map(([id, s]) => [s.name, id])
 );
 
 export function displayPetName(pet, lang = currentLang) {
-  const fallback = lang === 'es' ? 'Compañero' : lang === 'en' ? 'Companion' : '仲間';
+  const fallback = lang === 'pt-BR' ? 'Companheiro' : lang === 'es' ? 'Compañero' : lang === 'en' ? 'Companion' : '仲間';
   if (!pet) return fallback;
   const rawName = typeof pet === 'string' ? pet : pet.name;
   const speciesId = typeof pet === 'object' ? (pet.id || pet.speciesId) : null;
   if (!rawName) return speciesId ? locSpeciesName(speciesId, lang) : fallback;
 
-  // Explicit custom name flag -> always preserve verbatim across all 3 languages
+  // Explicit custom name flag -> always preserve verbatim across all 4 languages
   if (typeof pet === 'object' && pet.customName === true) return rawName;
 
   if (lang !== 'ja') {
-    // If stored name matches current species' exact JP default, show current species localized default
     if (speciesId && species[speciesId]?.name === rawName) {
       return locSpeciesName(speciesId, lang);
     }
-    // If stored name matches a known pre-evolution species' exact JP default (e.g. evolved pet still named 'ポルル')
     if (ALL_SPECIES_DEFAULT_JA.has(rawName)) {
       const matchedId = ALL_SPECIES_DEFAULT_JA_TO_ID.get(rawName);
       if (matchedId) return locSpeciesName(matchedId, lang);
     }
-    // If stored name matches canonical Latin default (e.g. awakened in EN, viewed in ES), map to current lang default
     const matchedLatinId = ALL_SPECIES_DEFAULT_LATIN_TO_ID.get(rawName);
     if (matchedLatinId && species[matchedLatinId]) {
       return locSpeciesName(matchedLatinId, lang);
     }
-    // Otherwise it's a user custom name -> preserve verbatim!
     return rawName;
   } else {
-    // Switching back to JP: if stored name is an exact EN/ES default name, map back to JP default
     const matchedLatinId = ALL_SPECIES_DEFAULT_LATIN_TO_ID.get(rawName);
     if (matchedLatinId && (!speciesId || matchedLatinId === speciesId || species[matchedLatinId])) {
       return species[matchedLatinId]?.name || rawName;
@@ -317,7 +366,7 @@ export function locSpecies(id, lang = currentLang) {
   const sp = species[id];
   if (!sp) return null;
   if (lang === 'ja') return sp;
-  const loc = lang === 'es' ? (SPECIES_DATA_ES[id] || SPECIES_DATA_EN[id] || {}) : (SPECIES_DATA_EN[id] || {});
+  const loc = pickMap(lang, SPECIES_DATA_EN, SPECIES_DATA_ES, SPECIES_DATA_PT_BR)[id] || SPECIES_DATA_EN[id] || {};
   return {
     ...sp,
     name: locSpeciesName(id, lang),
@@ -334,7 +383,7 @@ export function locSpecies(id, lang = currentLang) {
 
 export function locSpeciesLore(id, fallbackJa, lang = currentLang) {
   if (lang === 'ja') return fallbackJa;
-  const loc = lang === 'es' ? (SPECIES_LORE_ES[id] || SPECIES_LORE_EN[id]) : SPECIES_LORE_EN[id];
+  const loc = pickMap(lang, SPECIES_LORE_EN, SPECIES_LORE_ES, SPECIES_LORE_PT_BR)[id] || SPECIES_LORE_EN[id];
   if (!loc) return fallbackJa;
   return {
     ...fallbackJa,
@@ -350,15 +399,17 @@ export function locSpeciesLore(id, fallbackJa, lang = currentLang) {
 export function locToyName(id, lang = currentLang) {
   const item = toys[id];
   if (lang === 'ja') return item?.name || id || '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.toys[id]?.es || OFFICIAL_GLOSSARY.toys[id]?.en || item?.name || id || '';
-  return OFFICIAL_GLOSSARY.toys[id]?.en || item?.name || id || '';
+  const g = OFFICIAL_GLOSSARY.toys[id];
+  if (lang === 'pt-BR') return g?.ptBr || g?.en || item?.name || id || '';
+  if (lang === 'es') return g?.es || g?.en || item?.name || id || '';
+  return g?.en || item?.name || id || '';
 }
 
 export function locToy(id, lang = currentLang) {
   const item = toys[id];
   if (!item) return null;
   if (lang === 'ja') return item;
-  const loc = lang === 'es' ? (TOY_DATA_ES[id] || TOY_DATA_EN[id] || {}) : (TOY_DATA_EN[id] || {});
+  const loc = pickMap(lang, TOY_DATA_EN, TOY_DATA_ES, TOY_DATA_PT_BR)[id] || TOY_DATA_EN[id] || {};
   return {
     ...item,
     name: locToyName(id, lang),
@@ -372,15 +423,17 @@ export function locToy(id, lang = currentLang) {
 export function locMaterialName(id, lang = currentLang) {
   const m = materials[id];
   if (lang === 'ja') return m?.name || id || '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.materials[id]?.es || OFFICIAL_GLOSSARY.materials[id]?.en || m?.name || id || '';
-  return OFFICIAL_GLOSSARY.materials[id]?.en || m?.name || id || '';
+  const g = OFFICIAL_GLOSSARY.materials[id];
+  if (lang === 'pt-BR') return g?.ptBr || g?.en || m?.name || id || '';
+  if (lang === 'es') return g?.es || g?.en || m?.name || id || '';
+  return g?.en || m?.name || id || '';
 }
 
 export function locMaterial(id, lang = currentLang) {
   const m = materials[id];
   if (!m) return null;
   if (lang === 'ja') return m;
-  const loc = lang === 'es' ? (MATERIAL_DATA_ES[id] || MATERIAL_DATA_EN[id] || {}) : (MATERIAL_DATA_EN[id] || {});
+  const loc = pickMap(lang, MATERIAL_DATA_EN, MATERIAL_DATA_ES, MATERIAL_DATA_PT_BR)[id] || MATERIAL_DATA_EN[id] || {};
   return {
     ...m,
     name: locMaterialName(id, lang),
@@ -393,33 +446,36 @@ export function locMaterial(id, lang = currentLang) {
 export function locAreaName(index, lang = currentLang) {
   const a = areas[index];
   if (lang === 'ja') return a?.name || '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.areas[index]?.es || OFFICIAL_GLOSSARY.areas[index]?.en || a?.name || '';
-  return OFFICIAL_GLOSSARY.areas[index]?.en || a?.name || '';
+  const g = OFFICIAL_GLOSSARY.areas[index];
+  if (lang === 'pt-BR') return g?.ptBr || g?.en || a?.name || '';
+  if (lang === 'es') return g?.es || g?.en || a?.name || '';
+  return g?.en || a?.name || '';
 }
 
 export function locNodeName(areaIndex, nodeId, lang = currentLang) {
   const n = areas[areaIndex]?.nodes?.[nodeId];
   if (lang === 'ja') return n?.name || nodeId || '';
-  if (lang === 'es') return OFFICIAL_GLOSSARY.areas[areaIndex]?.nodesEs?.[nodeId] || OFFICIAL_GLOSSARY.areas[areaIndex]?.nodes?.[nodeId] || n?.name || nodeId || '';
-  return OFFICIAL_GLOSSARY.areas[areaIndex]?.nodes?.[nodeId] || n?.name || nodeId || '';
+  const g = OFFICIAL_GLOSSARY.areas[areaIndex];
+  if (lang === 'pt-BR') return g?.nodesPtBr?.[nodeId] || g?.nodes?.[nodeId] || n?.name || nodeId || '';
+  if (lang === 'es') return g?.nodesEs?.[nodeId] || g?.nodes?.[nodeId] || n?.name || nodeId || '';
+  return g?.nodes?.[nodeId] || n?.name || nodeId || '';
 }
 
 export function locNodeDesc(areaIndex, nodeId, lang = currentLang) {
   const n = areas[areaIndex]?.nodes?.[nodeId];
   if (lang === 'ja') return n?.desc || '';
-  if (lang === 'es') return AREA_DATA_ES[areaIndex]?.nodes?.[nodeId] || AREA_DATA_EN[areaIndex]?.nodes?.[nodeId] || n?.desc || '';
-  return AREA_DATA_EN[areaIndex]?.nodes?.[nodeId] || n?.desc || '';
+  const loc = pickMap(lang, AREA_DATA_EN, AREA_DATA_ES, AREA_DATA_PT_BR)[areaIndex];
+  return loc?.nodes?.[nodeId] || AREA_DATA_EN[areaIndex]?.nodes?.[nodeId] || n?.desc || '';
 }
 
 export function locArea(index, lang = currentLang) {
   const a = areas[index];
   if (!a) return null;
   if (lang === 'ja') return a;
-  const loc = lang === 'es' ? (AREA_DATA_ES[index] || AREA_DATA_EN[index] || {}) : (AREA_DATA_EN[index] || {});
-  const gArea = OFFICIAL_GLOSSARY.areas[index] || {};
+  const loc = pickMap(lang, AREA_DATA_EN, AREA_DATA_ES, AREA_DATA_PT_BR)[index] || AREA_DATA_EN[index] || {};
   return {
     ...a,
-    name: (lang === 'es' ? gArea.es : gArea.en) || gArea.en || a.name,
+    name: locAreaName(index, lang),
     subtitle: loc.subtitle || a.subtitle,
     goal: loc.goal || a.goal,
     line: loc.line || a.line,
@@ -428,21 +484,23 @@ export function locArea(index, lang = currentLang) {
 }
 
 export function locResearchRecord(recordId, fallbackJa = '', lang = currentLang) {
-  if (lang === 'ja') return fallbackJa || OFFICIAL_GLOSSARY.regionalRecords[recordId]?.ja || recordId;
-  if (lang === 'es') return OFFICIAL_GLOSSARY.regionalRecords[recordId]?.es || OFFICIAL_GLOSSARY.regionalRecords[recordId]?.en || fallbackJa || recordId;
-  return OFFICIAL_GLOSSARY.regionalRecords[recordId]?.en || fallbackJa || recordId;
+  const g = OFFICIAL_GLOSSARY.regionalRecords[recordId];
+  if (lang === 'ja') return fallbackJa || g?.ja || recordId;
+  if (lang === 'pt-BR') return g?.ptBr || g?.en || fallbackJa || recordId;
+  if (lang === 'es') return g?.es || g?.en || fallbackJa || recordId;
+  return g?.en || fallbackJa || recordId;
 }
 
 export function locMaintenance(areaIndex, fallbackJa = '', lang = currentLang) {
   if (lang === 'ja') return fallbackJa;
-  if (lang === 'es') return AREA_DATA_ES[areaIndex]?.maintenance || AREA_DATA_EN[areaIndex]?.maintenance || fallbackJa;
-  return AREA_DATA_EN[areaIndex]?.maintenance || fallbackJa;
+  const loc = pickMap(lang, AREA_DATA_EN, AREA_DATA_ES, AREA_DATA_PT_BR)[areaIndex];
+  return loc?.maintenance || AREA_DATA_EN[areaIndex]?.maintenance || fallbackJa;
 }
 
 export function locMission(m, lang = currentLang) {
   if (!m) return null;
   if (lang === 'ja') return m;
-  const loc = lang === 'es' ? (MISSIONS_ES[m.id] || MISSIONS_EN[m.id]) : MISSIONS_EN[m.id];
+  const loc = pickMap(lang, MISSIONS_EN, MISSIONS_ES, MISSIONS_PT_BR)[m.id] || MISSIONS_EN[m.id];
   if (!loc) return m;
   return { ...m, title: loc.title, desc: loc.desc };
 }
@@ -451,9 +509,10 @@ export function locContest(c, index, lang = currentLang) {
   if (!c) return null;
   if (lang === 'ja') return c;
   const g = OFFICIAL_GLOSSARY.contests[index];
+  const name = lang === 'pt-BR' ? (g?.ptBr || g?.en) : lang === 'es' ? (g?.es || g?.en) : g?.en;
   return {
     ...c,
-    name: (lang === 'es' ? g?.es : g?.en) || g?.en || c.name,
+    name: name || c.name,
     title: locTitle(c.title, lang),
     advanced: c.advanced ? { ...c.advanced, title: locTitle(c.advanced.title, lang) } : c.advanced
   };
@@ -462,56 +521,55 @@ export function locContest(c, index, lang = currentLang) {
 export function locTitle(jaTitle, lang = currentLang) {
   if (!jaTitle) return '';
   if (lang === 'ja') return jaTitle;
-  if (lang === 'es') return OFFICIAL_GLOSSARY.titlesEs[jaTitle] || OFFICIAL_GLOSSARY.titles[jaTitle] || jaTitle;
-  return OFFICIAL_GLOSSARY.titles[jaTitle] || jaTitle;
+  const m = pickMap(lang, OFFICIAL_GLOSSARY.titles, OFFICIAL_GLOSSARY.titlesEs, OFFICIAL_GLOSSARY.titlesPtBr);
+  return m[jaTitle] || OFFICIAL_GLOSSARY.titles[jaTitle] || jaTitle;
 }
 
 export function locChapter(ch, lang = currentLang) {
   if (!ch) return null;
   if (lang === 'ja') return ch;
-  const loc = lang === 'es' ? (CHAPTERS_ES[ch.id] || CHAPTERS_EN[ch.id]) : CHAPTERS_EN[ch.id];
+  const loc = pickMap(lang, CHAPTERS_EN, CHAPTERS_ES, CHAPTERS_PT_BR)[ch.id] || CHAPTERS_EN[ch.id];
   return loc ? { ...ch, ...loc } : ch;
 }
 
 export function locArchive(arc, lang = currentLang) {
   if (!arc) return null;
   if (lang === 'ja') return arc;
-  const loc = lang === 'es' ? (CELESTIA_ARCHIVES_ES[arc.id] || CELESTIA_ARCHIVES_EN[arc.id]) : CELESTIA_ARCHIVES_EN[arc.id];
+  const loc = pickMap(lang, CELESTIA_ARCHIVES_EN, CELESTIA_ARCHIVES_ES, CELESTIA_ARCHIVES_PT_BR)[arc.id] || CELESTIA_ARCHIVES_EN[arc.id];
   return loc ? { ...arc, ...loc } : arc;
 }
 
 export function locStoryAssetAlt(assetId, fallbackJa = '', lang = currentLang) {
   if (lang === 'ja') return fallbackJa;
-  if (lang === 'es') return STORY_ASSET_ALT_ES[assetId] || STORY_ASSET_ALT_EN[assetId] || fallbackJa;
-  return STORY_ASSET_ALT_EN[assetId] || fallbackJa;
+  const m = pickMap(lang, STORY_ASSET_ALT_EN, STORY_ASSET_ALT_ES, STORY_ASSET_ALT_PT_BR);
+  return m[assetId] || STORY_ASSET_ALT_EN[assetId] || fallbackJa;
 }
 
 export function locResearchField(field, lang = currentLang) {
   if (!field) return null;
   if (lang === 'ja') return field;
-  const loc = lang === 'es' ? (RESEARCH_FIELDS_ES[field.id] || RESEARCH_FIELDS_EN[field.id]) : RESEARCH_FIELDS_EN[field.id];
+  const loc = pickMap(lang, RESEARCH_FIELDS_EN, RESEARCH_FIELDS_ES, RESEARCH_FIELDS_PT_BR)[field.id] || RESEARCH_FIELDS_EN[field.id];
   return loc ? { ...field, ...loc } : field;
 }
 
 export function locTierLabel(tier, fallbackJa = '', lang = currentLang) {
   if (lang === 'ja') return fallbackJa;
-  if (lang === 'es') return TIER_LABELS_ES[tier] || TIER_LABELS_EN[tier] || fallbackJa;
-  return TIER_LABELS_EN[tier] || fallbackJa;
+  const m = pickMap(lang, TIER_LABELS_EN, TIER_LABELS_ES, TIER_LABELS_PT_BR);
+  return m[tier] || TIER_LABELS_EN[tier] || fallbackJa;
 }
 
 export function locResearchTask(task, lang = currentLang) {
   if (!task) return null;
   if (lang === 'ja') return task;
-  const loc = lang === 'es'
-    ? (ADVANCED_RESEARCH_TASKS_ES[task.id] || ADVANCED_RESEARCH_TASKS_EN[task.id])
-    : ADVANCED_RESEARCH_TASKS_EN[task.id];
+  const loc = pickMap(lang, ADVANCED_RESEARCH_TASKS_EN, ADVANCED_RESEARCH_TASKS_ES, ADVANCED_RESEARCH_TASKS_PT_BR)[task.id]
+    || ADVANCED_RESEARCH_TASKS_EN[task.id];
   return loc ? { ...task, ...loc } : task;
 }
 
 export function locPhenomenon(p, lang = currentLang) {
   if (!p) return null;
   if (lang === 'ja') return p;
-  const loc = lang === 'es' ? (PHENOMENA_ES[p.id] || PHENOMENA_EN[p.id]) : PHENOMENA_EN[p.id];
+  const loc = pickMap(lang, PHENOMENA_EN, PHENOMENA_ES, PHENOMENA_PT_BR)[p.id] || PHENOMENA_EN[p.id];
   if (!loc) return p;
   return {
     ...p,
@@ -532,7 +590,7 @@ export function locPhenomenon(p, lang = currentLang) {
 export function locAchievement(ach, lang = currentLang) {
   if (!ach) return null;
   if (lang === 'ja') return ach;
-  const loc = lang === 'es' ? (ACHIEVEMENTS_ES[ach.id] || ACHIEVEMENTS_EN[ach.id]) : ACHIEVEMENTS_EN[ach.id];
+  const loc = pickMap(lang, ACHIEVEMENTS_EN, ACHIEVEMENTS_ES, ACHIEVEMENTS_PT_BR)[ach.id] || ACHIEVEMENTS_EN[ach.id];
   return loc ? { ...ach, ...loc } : ach;
 }
 
@@ -542,31 +600,32 @@ export function locAchievement(ach, lang = currentLang) {
 
 export function locEmotion(emotionIdOrJa, lang = currentLang) {
   if (lang === 'ja') return emotionIdOrJa || '穏やか';
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
-  return sim.emotions[emotionIdOrJa] || sim.emotionByJa[emotionIdOrJa] || emotionIdOrJa || (lang === 'es' ? 'Sereno' : 'Calm');
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
+  const fallback = lang === 'pt-BR' ? 'Sereno' : lang === 'es' ? 'Sereno' : 'Calm';
+  return sim.emotions[emotionIdOrJa] || sim.emotionByJa[emotionIdOrJa] || emotionIdOrJa || fallback;
 }
 
 export function locSimAction(actionTypeOrJa, lang = currentLang) {
   if (lang === 'ja') return actionTypeOrJa || '';
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
   return sim.actions[actionTypeOrJa] || sim.actionByJa[actionTypeOrJa] || actionTypeOrJa || '';
 }
 
 export function locSocialLabel(jaLabel, lang = currentLang) {
   if (lang === 'ja') return jaLabel || '';
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
   return sim.socialLabels[jaLabel] || jaLabel || '';
 }
 
 export function locObjectName(idOrJa, lang = currentLang) {
   if (lang === 'ja') return idOrJa || '';
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
   return sim.objects[idOrJa] || sim.objectByJa[idOrJa] || idOrJa || '';
 }
 
 export function locPersonalitySummary(summary, lang = currentLang) {
   if (!summary || lang === 'ja') return summary;
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
   const top = sim.personalityTags[summary.primary];
   return {
     ...summary,
@@ -579,7 +638,7 @@ export function locPersonalitySummary(summary, lang = currentLang) {
 
 export function locCareActionLabel(jaLabel, lang = currentLang) {
   if (lang === 'ja') return jaLabel || '';
-  const sim = lang === 'es' ? SIM_ES : SIM_EN;
+  const sim = pickMap(lang, SIM_EN, SIM_ES, SIM_PT_BR);
   return sim.careActionLabels[jaLabel] || jaLabel || '';
 }
 
@@ -597,31 +656,32 @@ export function locMaterialSources(id, lang = currentLang) {
         sources.push(lang === 'ja' ? `${aName}・${nName}` : `${aName} · ${nName}`);
       } else if (Object.values(n.phaseRewards ?? {}).some(goods => id in goods)) {
         sources.push(
-          lang === 'es' ? `${aName} · ${nName} (Noche)`
-            : lang === 'en' ? `${aName} · ${nName} (Night)`
-              : `${aName}・${nName}（夜）`
+          lang === 'pt-BR' ? `${aName} · ${nName} (Noite)`
+            : lang === 'es' ? `${aName} · ${nName} (Noche)`
+              : lang === 'en' ? `${aName} · ${nName} (Night)`
+                : `${aName}・${nName}（夜）`
         );
       }
     }
   }
-  if (craft.some(c => c.out === id)) sources.push(pick('研究所の素材加工', 'Workshop Material Crafting', 'Creación en el taller', lang));
-  if (missions.some(m => id in m.reward)) sources.push(pick('研究課題の報酬', 'Research Request Reward', 'Recompensa de encargo', lang));
-  if (contests.some(c => id in c.reward || id in c.advanced.reward)) sources.push(pick('コンテストの初回報酬', 'First-Time Contest Reward', 'Premio inicial de concurso', lang));
+  if (craft.some(c => c.out === id)) sources.push(pick('研究所の素材加工', 'Workshop Material Crafting', 'Creación en el taller', 'Criação na oficina', lang));
+  if (missions.some(m => id in m.reward)) sources.push(pick('研究課題の報酬', 'Research Request Reward', 'Recompensa de encargo', 'Recompensa de pedido', lang));
+  if (contests.some(c => id in c.reward || id in c.advanced.reward)) sources.push(pick('コンテストの初回報酬', 'First-Time Contest Reward', 'Premio inicial de concurso', 'Prêmio inicial de concurso', lang));
   return sources;
 }
 
 export function locMaterialUses(id, lang = currentLang) {
   const uses = [];
-  if (Object.values(toys).some(t => id in t.repair)) uses.push(pick('玩具修復', 'Toy Restoration', 'Restauración', lang));
-  if (Object.values(awakening).some(r => id in r.cost)) uses.push(pick('通常覚醒', 'Awakening', 'Despertar', lang));
-  if (evolution.some(r => id in r.cost)) uses.push(pick('進化', 'Evolution', 'Evolución', lang));
-  if (fusion.some(r => id in r.cost)) uses.push(pick('夢融合', 'Dream Fusion', 'Fusión Onírica', lang));
-  if (craft.some(c => id in c.cost)) uses.push(pick('素材加工', 'Material Crafting', 'Creación', lang));
+  if (Object.values(toys).some(t => id in t.repair)) uses.push(pick('玩具修復', 'Toy Restoration', 'Restauración', 'Restauração', lang));
+  if (Object.values(awakening).some(r => id in r.cost)) uses.push(pick('通常覚醒', 'Awakening', 'Despertar', 'Despertar', lang));
+  if (evolution.some(r => id in r.cost)) uses.push(pick('進化', 'Evolution', 'Evolución', 'Evolução', lang));
+  if (fusion.some(r => id in r.cost)) uses.push(pick('夢融合', 'Dream Fusion', 'Fusión Onírica', 'Fusão Onírica', lang));
+  if (craft.some(c => id in c.cost)) uses.push(pick('素材加工', 'Material Crafting', 'Creación', 'Criação', lang));
   if (Object.values(trainingMaterials).some(items => items.includes(id)) || Object.values(species).some(s => s.favorite === id)) {
-    uses.push(pick('育成', 'Care & Training', 'Cuidado', lang));
+    uses.push(pick('育成', 'Care & Training', 'Cuidado', 'Cuidado', lang));
   }
   if (areas.some(a => Object.values(a.nodes).some(n => id in (n.cost ?? {}) || id in (n.permit ?? {})))) {
-    uses.push(pick('探索・環境修復', 'Exploration & Restoration', 'Exploración y restauración', lang));
+    uses.push(pick('探索・環境修復', 'Exploration & Restoration', 'Exploración y restauración', 'Exploração e restauração', lang));
   }
   return uses;
 }
@@ -629,7 +689,7 @@ export function locMaterialUses(id, lang = currentLang) {
 export function locToySources(id, lang = currentLang) {
   const sources = [];
   if (starters.some(s => species[s].toy === id)) {
-    sources.push(pick('初期選択・森の研究課題', 'Initial Choice · Forest Request', 'Elección inicial · Encargo del bosque', lang));
+    sources.push(pick('初期選択・森の研究課題', 'Initial Choice · Forest Request', 'Elección inicial · Encargo del bosque', 'Escolha inicial · Pedido da floresta', lang));
   }
   for (const a of areas) {
     const n = a.nodes.toy;
@@ -639,20 +699,21 @@ export function locToySources(id, lang = currentLang) {
       sources.push(lang === 'ja' ? `${aName}・${nName}` : `${aName} · ${nName}`);
     } else if (n.afterClearToys?.includes(id)) {
       sources.push(
-        lang === 'es' ? `${aName} · ${nName} (Tras restaurar)`
-          : lang === 'en' ? `${aName} · ${nName} (After Restoration)`
-            : `${aName}・${nName}（環境修復後）`
+        lang === 'pt-BR' ? `${aName} · ${nName} (Após restaurar)`
+          : lang === 'es' ? `${aName} · ${nName} (Tras restaurar)`
+            : lang === 'en' ? `${aName} · ${nName} (After Restoration)`
+              : `${aName}・${nName}（環境修復後）`
       );
     }
   }
-  if (contests.some(c => c.toy === id)) sources.push(pick('コンテストの初回報酬', 'First-Time Contest Reward', 'Premio inicial de concurso', lang));
+  if (contests.some(c => c.toy === id)) sources.push(pick('コンテストの初回報酬', 'First-Time Contest Reward', 'Premio inicial de concurso', 'Prêmio inicial de concurso', lang));
   return sources;
 }
 
 /* ==========================================================================
-   UNTOUCHED `game.mjs` STRING TRANSLATOR (EN & ES)
+   UNTOUCHED `game.mjs` STRING TRANSLATOR (EN / ES / PT-BR)
    Translates every reason/status/condition/choice/notice returned by game.mjs
-   when in English or Spanish mode, preserving 100% SHA-256 integrity of game.mjs.
+   while preserving 100% SHA-256 integrity of untouched Ver.2.1 core files.
    ========================================================================== */
 
 const EXACT_GAME_MSG_EN = Object.freeze({
@@ -749,50 +810,106 @@ const EXACT_GAME_MSG_ES = Object.freeze({
     'Se migró tu partida al estudio regional conservando tus registros de restauración y compañeros.'
 });
 
+const EXACT_GAME_MSG_PT_BR = Object.freeze({
+  '原型玩具が一致しません': 'Requer outro brinquedo-protótipo.',
+  'チュートリアル中': 'Siga primeiro o guia da oficina.',
+  '修復が必要です': 'Este brinquedo precisa ser restaurado primeiro.',
+  '夜の研究所で覚醒': 'Desperta na oficina à Noite.',
+  '覚醒済み': 'Desperto',
+  '未発見': 'Não descoberto',
+  '条件判明': 'Condição vista',
+  '候補判明': 'Candidato',
+  '修復済み': 'Restaurado',
+  '破損玩具を所持': 'Sem restaurar',
+  '未所持': 'Não obtido',
+  '修復準備完了': 'Pronto',
+  '調査中': 'Em pesquisa',
+  '未訪問': 'Não visitado',
+  '育成できません': 'Não é possível cuidar agora.',
+  '先に休息してください': 'Deixe este companheiro descansar primeiro.',
+  'この個体には使えない素材です': 'Este material não serve para este companheiro.',
+  '育成による変化がありません': 'Esta opção não traz mais ganhos.',
+  '別々のトイメルを２体選んでください': 'Escolha 2 Toymel diferentes.',
+  '必要属性の組み合わせが異なります': 'Requer outra dupla de atributos.',
+  '研究所で休息して夜にしてください': 'Descanse na oficina até a Noite.',
+  '対応する修復済みの原型玩具が必要です': 'Requer o brinquedo-protótipo restaurado correspondente.',
+  '現在地からつながる地点を選んでください': 'Escolha um ponto ligado à sua posição atual.',
+  '機構を調べる': 'Investigar mecanismo',
+  '休息する': 'Descansar aqui',
+  '環境を修復する': 'Restaurar marco',
+  '手で集める': 'Coletar à mão',
+  '宝箱を開く': 'Abrir baú',
+  '静かに観察する': 'Observar em silêncio',
+  '地形を調べて進む': 'Explorar e avançar',
+  '道具を使う': 'Usar apoio',
+  '研究所で休息して夜に出発してください': 'Descanse na oficina e parta à Noite.',
+  '夜に出発してください': 'Requer partir à Noite.',
+  '行動力が不足しています': 'Pontos de Ação (PA) insuficientes.',
+  '行動力を1以上残して修復してください': 'Mantenha ao menos 1 PA para restaurar.',
+  'このセーブデータは読み込めません。': 'Não foi possível carregar este arquivo salvo.',
+  '旧版の探索を終了し、取得済みの素材と玩具を保護しました。未確定の環境修復は再挑戦できます。':
+    'Uma expedição anterior foi encerrada em segurança preservando materiais e brinquedos. Restaurações pendentes podem ser tentadas novamente.',
+  '旧版の個体、持ち物、受取履歴を移行しました。玩具と観察の循環は先頭から始まります。':
+    'Seus companheiros, bolsa e histórico de recompensas de uma versão anterior foram migrados.',
+  '探索途中の旧セーブを移行しました。確保済みの素材と玩具を研究所へ持ち帰り、未確定の修復は再挑戦できます。':
+    'Uma expedição em andamento foi migrada trazendo seus achados em segurança para a oficina.',
+  '地域研究と有効探索に対応したセーブへ移行しました。従来の修復記録と個体の探索履歴を保持しました。':
+    'Seu progresso foi migrado para a pesquisa regional mantendo todos os registros de restauração e histórico dos companheiros.'
+});
+
 const AREA_JA_TO_IDX = new Map(areas.map((a, i) => [a.name, i]));
 const MAT_JA_TO_ID = new Map(Object.entries(materials).map(([id, m]) => [m.name, id]));
 const REC_JA_TO_ID = new Map(Object.entries(OFFICIAL_GLOSSARY.regionalRecords).map(([id, r]) => [r.ja, id]));
 const NODE_JA_TO_EN = new Map();
 const NODE_JA_TO_ES = new Map();
+const NODE_JA_TO_PT_BR = new Map();
 for (const a of areas) {
   for (const [nid, n] of Object.entries(a.nodes)) {
     NODE_JA_TO_EN.set(n.name, OFFICIAL_GLOSSARY.areas[a.id]?.nodes?.[nid] || n.name);
     NODE_JA_TO_ES.set(n.name, OFFICIAL_GLOSSARY.areas[a.id]?.nodesEs?.[nid] || OFFICIAL_GLOSSARY.areas[a.id]?.nodes?.[nid] || n.name);
+    NODE_JA_TO_PT_BR.set(n.name, OFFICIAL_GLOSSARY.areas[a.id]?.nodesPtBr?.[nid] || OFFICIAL_GLOSSARY.areas[a.id]?.nodes?.[nid] || n.name);
   }
 }
 
 export function locGameMessage(str, lang = currentLang) {
   if (!str || lang === 'ja') return str ?? '';
-  const isSpanish = lang === 'es';
-  const exactMap = isSpanish ? EXACT_GAME_MSG_ES : EXACT_GAME_MSG_EN;
-  const nodeMap = isSpanish ? NODE_JA_TO_ES : NODE_JA_TO_EN;
-  const areaData = isSpanish ? AREA_DATA_ES : AREA_DATA_EN;
+  const exactMap = pickMap(lang, EXACT_GAME_MSG_EN, EXACT_GAME_MSG_ES, EXACT_GAME_MSG_PT_BR);
+  const nodeMap = pickMap(lang, NODE_JA_TO_EN, NODE_JA_TO_ES, NODE_JA_TO_PT_BR);
+  const areaData = pickMap(lang, AREA_DATA_EN, AREA_DATA_ES, AREA_DATA_PT_BR);
   if (exactMap[str]) return exactMap[str];
 
-  // Dynamic patterns from game.mjs
   let m;
   if ((m = str.match(/^研究ランク (\d+) で解放$/))) {
-    return isSpanish ? `Se desbloquea en Rango ${m[1]}.` : `Unlocks at Research Rank ${m[1]}.`;
+    if (lang === 'pt-BR') return `Desbloqueia no Nível ${m[1]}.`;
+    return lang === 'es' ? `Se desbloquea en Rango ${m[1]}.` : `Unlocks at Research Rank ${m[1]}.`;
   }
   if ((m = str.match(/^研究ランク (\d+) が必要$/))) {
-    return isSpanish ? `Requiere Rango ${m[1]}.` : `Requires Research Rank ${m[1]}.`;
+    if (lang === 'pt-BR') return `Requer Nível ${m[1]}.`;
+    return lang === 'es' ? `Requiere Rango ${m[1]}.` : `Requires Research Rank ${m[1]}.`;
   }
   if ((m = str.match(/^(.+)の修復が必要です$/))) {
     const names = m[1].split('・').map(n => AREA_JA_TO_IDX.has(n) ? locAreaName(AREA_JA_TO_IDX.get(n), lang) : n);
-    return isSpanish ? `Requiere restaurar ${names.join(' y ')}.` : `Requires restoring ${names.join(' & ')}.`;
+    if (lang === 'pt-BR') return `Requer restaurar ${names.join(' e ')}.`;
+    return lang === 'es' ? `Requiere restaurar ${names.join(' y ')}.` : `Requires restoring ${names.join(' & ')}.`;
   }
   if ((m = str.match(/^(.+) が1個必要です$/))) {
     const matId = MAT_JA_TO_ID.get(m[1]);
     const matName = matId ? locMaterialName(matId, lang) : m[1];
-    return isSpanish ? `Requiere 1 ${matName}.` : `Requires 1 ${matName}.`;
+    if (lang === 'pt-BR') return `Requer 1 ${matName}.`;
+    return lang === 'es' ? `Requiere 1 ${matName}.` : `Requires 1 ${matName}.`;
   }
   if ((m = str.match(/^両方の個体にLv\.(\d+)・親密度(\d+) が必要です$/))) {
-    return isSpanish
+    if (lang === 'pt-BR') return `Ambos precisam de Nv.${m[1]} e Vínculo ${m[2]}.`;
+    return lang === 'es'
       ? `Ambos necesitan Nv.${m[1]} y Vínculo ${m[2]}.`
       : `Both companions need Lv. ${m[1]} and Bond ${m[2]}.`;
   }
   if ((m = str.match(/^R(\d+)・Lv\.(\d+)・親密度(\d+)・有効探索(\d+)回・([^\s\d]+)(\d+)( が必要)?$/))) {
-    if (isSpanish) {
+    if (lang === 'pt-BR') {
+      const base = `N${m[1]} · Nv.${m[2]} · Vínculo ${m[3]} · ${m[4]} Exp. · ${locStat(m[5], 'pt-BR')} ${m[6]}`;
+      return m[7] ? `Requer ${base}` : base;
+    }
+    if (lang === 'es') {
       const base = `R${m[1]} · Nv.${m[2]} · Vínculo ${m[3]} · ${m[4]} Exp. · ${locStat(m[5], 'es')} ${m[6]}`;
       return m[7] ? `Requiere ${base}` : base;
     }
@@ -801,42 +918,57 @@ export function locGameMessage(str, lang = currentLang) {
   }
   if ((m = str.match(/^(.+)を調査すると通れます$/))) {
     const nodeName = nodeMap.get(m[1]) || m[1];
-    return isSpanish ? `Investiga ${nodeName} para abrir el paso.` : `Inspect ${nodeName} to open the path.`;
+    if (lang === 'pt-BR') return `Investigue ${nodeName} para abrir passagem.`;
+    return lang === 'es' ? `Investiga ${nodeName} para abrir el paso.` : `Inspect ${nodeName} to open the path.`;
   }
   if ((m = str.match(/^同じ探索で「(.+)」を起動してください$/))) {
     const nodes = m[1].split('」「').map(n => nodeMap.get(n) || n);
-    return isSpanish
+    if (lang === 'pt-BR') return `Ative ${nodes.join(' e ')} nesta mesma expedição.`;
+    return lang === 'es'
       ? `Activa ${nodes.join(' y ')} en esta misma expedición.`
       : `Activate ${nodes.join(' & ')} during this expedition first.`;
   }
   if ((m = str.match(/^必要な研究：(.+)$/))) {
     const recs = m[1].split('・').map(n => REC_JA_TO_ID.has(n) ? locResearchRecord(REC_JA_TO_ID.get(n), n, lang) : n);
-    return isSpanish ? `Estudio requerido: ${recs.join(', ')}` : `Required Research: ${recs.join(', ')}`;
+    if (lang === 'pt-BR') return `Pesquisa necessária: ${recs.join(', ')}`;
+    return lang === 'es' ? `Estudio requerido: ${recs.join(', ')}` : `Required Research: ${recs.join(', ')}`;
   }
   if ((m = str.match(/^先に(.+)を取得してください$/))) {
     const recs = m[1].split('・').map(n => REC_JA_TO_ID.has(n) ? locResearchRecord(REC_JA_TO_ID.get(n), n, lang) : n);
-    return isSpanish ? `Registra antes ${recs.join(' y ')}.` : `Record ${recs.join(' & ')} first.`;
+    if (lang === 'pt-BR') return `Registre antes ${recs.join(' e ')}.`;
+    return lang === 'es' ? `Registra antes ${recs.join(' y ')}.` : `Record ${recs.join(' & ')} first.`;
   }
   if ((m = str.match(/^(.+)の疲労が上限です$/))) {
     const pName = displayPetName(m[1], lang);
-    return isSpanish ? `${pName} necesita descansar.` : `${pName} is too tired right now.`;
+    if (lang === 'pt-BR') return `${pName} precisa descansar.`;
+    return lang === 'es' ? `${pName} necesita descansar.` : `${pName} is too tired right now.`;
   }
   if ((m = str.match(/^(.+)の(体力|力|知性|魔力|魅力)(\d+)以上が必要です$/))) {
     const pName = displayPetName(m[1], lang);
     const statName = locStat(m[2], lang);
-    return isSpanish ? `${pName} requiere ${statName} ${m[3]}+.` : `${pName} needs ${statName} ${m[3]}+.`;
+    if (lang === 'pt-BR') return `${pName} precisa de ${statName} ${m[3]}+.`;
+    return lang === 'es' ? `${pName} requiere ${statName} ${m[3]}+.` : `${pName} needs ${statName} ${m[3]}+.`;
   }
   if (str.includes('★3以上の素材です') || str.includes('収集・初回修復に必要な在庫が不足します')) {
     const parts = [];
-    if (str.includes('★3以上の素材です')) parts.push(isSpanish ? 'Material raro ★3+' : '★3+ rare material');
-    if (str.includes('収集・初回修復に必要な在庫が不足します')) parts.push(isSpanish ? 'Stock justo para restaurar' : 'Low stock needed for initial restoration');
+    if (str.includes('★3以上の素材です')) {
+      parts.push(lang === 'pt-BR' ? 'Material raro ★3+' : lang === 'es' ? 'Material raro ★3+' : '★3+ rare material');
+    }
+    if (str.includes('収集・初回修復に必要な在庫が不足します')) {
+      parts.push(
+        lang === 'pt-BR' ? 'Estoque justo para restaurar'
+          : lang === 'es' ? 'Stock justo para restaurar'
+            : 'Low stock needed for initial restoration'
+      );
+    }
     return parts.join('. ') + '.';
   }
-  // Specialist / pair survey labels: 専門調査 ／ ポルル（発光 6/4） ／ 夢の綿
   if ((m = str.match(/^(複合調査|専門調査) ／ (.+)$/))) {
-    const kind = isSpanish
-      ? (m[1] === '複合調査' ? 'Estudio doble' : 'Estudio experto')
-      : (m[1] === '複合調査' ? 'Paired Survey' : 'Specialist Survey');
+    const kind = lang === 'pt-BR'
+      ? (m[1] === '複合調査' ? 'Estudo em dupla' : 'Estudo especialista')
+      : lang === 'es'
+        ? (m[1] === '複合調査' ? 'Estudio doble' : 'Estudio experto')
+        : (m[1] === '複合調査' ? 'Paired Survey' : 'Specialist Survey');
     const segs = m[2].split(' ／ ');
     const petsPart = segs[0].split('＋').map(seg => {
       const pm = seg.match(/^(.+)（([^ ]+) (\d+)\/(\d+)）$/);
@@ -846,7 +978,6 @@ export function locGameMessage(str, lang = currentLang) {
     const matPart = segs[1] ? ` · ${MAT_JA_TO_ID.has(segs[1]) ? locMaterialName(MAT_JA_TO_ID.get(segs[1]), lang) : segs[1]}` : '';
     return `${kind} · ${petsPart}${matPart}`;
   }
-  // Ability choice labels: 環境を修復する ／ ポルルの発光 ／ 夢の綿  or  ポルルの発光
   if (str.includes('の')) {
     const parts = str.split(' ／ ');
     let changed = false;
@@ -858,16 +989,15 @@ export function locGameMessage(str, lang = currentLang) {
       const sm = part.match(/^(.+)の(発光|飛行|水泳|嗅覚|魔法操作|歌唱|怪力|夢占い)$/);
       if (sm) {
         changed = true;
-        return isSpanish
-          ? `${locSkill(sm[2], 'es')} de ${displayPetName(sm[1], 'es')}`
-          : `${displayPetName(sm[1], 'en')}’s ${locSkill(sm[2], 'en')}`;
+        if (lang === 'pt-BR') return `${locSkill(sm[2], 'pt-BR')} de ${displayPetName(sm[1], 'pt-BR')}`;
+        if (lang === 'es') return `${locSkill(sm[2], 'es')} de ${displayPetName(sm[1], 'es')}`;
+        return `${displayPetName(sm[1], 'en')}’s ${locSkill(sm[2], 'en')}`;
       }
       if (MAT_JA_TO_ID.has(part)) { changed = true; return locMaterialName(MAT_JA_TO_ID.get(part), lang); }
       return part;
     });
     if (changed) return translated.join(' · ');
   }
-  // Regional maintenance labels
   const maintMap = {
     '砂糖花の観察と夢結晶の採取': areaData[0].maintenance,
     '虹の流れの再調律': areaData[1].maintenance,
@@ -882,12 +1012,12 @@ export function locGameMessage(str, lang = currentLang) {
       return `${locM} · ${locGameMessage(str.slice(jaM.length + 3), lang)}`;
     }
   }
-  // Goal record note: `${a.goal}の記録`
   if (str.endsWith('の記録')) {
     const base = str.slice(0, -3);
     const foundArea = areas.find(a => a.goal === base);
     if (foundArea) {
-      return isSpanish ? `Registro: ${areaData[foundArea.id].goal}` : `Record: ${areaData[foundArea.id].goal}`;
+      if (lang === 'pt-BR') return `Registro: ${areaData[foundArea.id].goal}`;
+      return lang === 'es' ? `Registro: ${areaData[foundArea.id].goal}` : `Record: ${areaData[foundArea.id].goal}`;
     }
   }
   return str;

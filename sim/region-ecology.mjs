@@ -11,7 +11,7 @@ import { species } from '../data.mjs';
 import { ECOLOGY_BOUNDS, SIM_LIMITS } from './simulation-config.mjs';
 import { SeededRandom, hashString } from './simulation-clock.mjs';
 import {
-  isEn,
+  getLang,
   locAreaName,
   locSpeciesName,
   locAttr,
@@ -19,6 +19,8 @@ import {
   displayPetName
 } from '../i18n/index.mjs';
 import { SIM_EN } from '../i18n/sim-en.mjs';
+import { SIM_ES } from '../i18n/sim-es.mjs';
+import { SIM_PT_BR } from '../i18n/sim-pt-br.mjs';
 
 const REGION_META_EN = {
   0: {
@@ -127,6 +129,224 @@ const REACTION_TEXT_EN = {
   syn_moon_bloom: { label: 'Moonbloom Full-Flower Resonance', text: 'Dream Divination and soft light met, unfurling silver Moonblooms across the entire garden!' },
   syn_park_parade: { label: 'Dream Park Stardust Parade', text: 'Arcane lamps and cheerful song echoed together as stardust swirled around the carousel!' },
   syn_park_clockwork: { label: 'Clockwork Light Revival', text: 'A sturdy turn of the gears and warm Yumel brought the vintage rides gently back to motion!' }
+};
+
+const REGION_META_ES = {
+  0: {
+    signatureLabel: 'Floración Dulce',
+    atmosphere: {
+      day: 'Un bosque de claros soleados donde flota polen dulce',
+      evening: 'Un bosquecillo al ocaso donde destellan las flores de azúcar',
+      night: 'Una arboleda serena salpicada de polvo estelar'
+    }
+  },
+  1: {
+    signatureLabel: 'Claridad del Arcoíris',
+    atmosphere: {
+      day: 'Un cielo de nubes suaves y brisas prismáticas',
+      evening: 'Un mar calmo de nubes rosadas mecido por plumas',
+      night: 'Un mar de nubes donde flotan chispas de nebulosa'
+    }
+  },
+  2: {
+    signatureLabel: 'Resonancia Cristalina',
+    atmosphere: {
+      day: 'Una gruta serena que pulsa con luz azul cristalina',
+      evening: 'Una caverna de gemas bañada en reflejos violeta',
+      night: 'Pilares de cristal cantores resonando en la penumbra'
+    }
+  },
+  3: {
+    signatureLabel: 'Armonía de Caracolas',
+    atmosphere: {
+      day: 'Aguas perladas centelleando bajo el sol',
+      evening: 'Orillas color coral brillando con ondas del ocaso',
+      night: 'Un lago lunar donde suben burbujas luminosas al cantar'
+    }
+  },
+  4: {
+    signatureLabel: 'Resplandor Lunar',
+    atmosphere: {
+      day: 'Quietud de capullos dormidos bajo una luz pálida',
+      evening: 'Jardín del ocaso donde empiezan a abrirse flores de plata',
+      night: 'Jardín plateado resplandeciente con Flores de Luna en flor'
+    }
+  },
+  5: {
+    signatureLabel: 'Iluminación Onírica',
+    atmosphere: {
+      day: 'Una plaza nostálgica con suaves ecos de alegría',
+      evening: 'Una feria crepuscular donde vuelven a encenderse los faroles',
+      night: 'Un carrusel coronado de estrellas girando con calma'
+    }
+  }
+};
+
+const REGION_META_PT_BR = {
+  0: {
+    signatureLabel: 'Floração Doce',
+    atmosphere: {
+      day: 'Uma floresta de sol filtrado onde flutua pólen doce',
+      evening: 'Um bosque ao entardecer onde flores-de-açúcar cintilam',
+      night: 'Um arvoredo sereno polvilhado de poeira estelar'
+    }
+  },
+  1: {
+    signatureLabel: 'Clareza do Arco-Íris',
+    atmosphere: {
+      day: 'Um caminho no céu de nuvens macias e brisas prismáticas',
+      evening: 'Um mar calmo de nuvens rosadas embalado por plumas',
+      night: 'Um mar de nuvens onde flutuam faíscas de nebulosa'
+    }
+  },
+  2: {
+    signatureLabel: 'Ressonância Cristalina',
+    atmosphere: {
+      day: 'Uma gruta serena pulsando em luz azul cristalina',
+      evening: 'Uma caverna de gemas banhada em reflexos violeta',
+      night: 'Pilares de cristal cantando baixinho na penumbra'
+    }
+  },
+  3: {
+    signatureLabel: 'Harmonia das Conchas',
+    atmosphere: {
+      day: 'Águas peroladas cintilando sob o sol claro',
+      evening: 'Margens cor de coral brilhando com ondas do entardecer',
+      night: 'Um lago ao luar onde bolhas luminosas sobem cantando'
+    }
+  },
+  4: {
+    signatureLabel: 'Brilho Lunar',
+    atmosphere: {
+      day: 'Quietude de botões adormecidos sob luz pálida',
+      evening: 'Jardim ao crepúsculo onde botões prateados começam a abrir',
+      night: 'Jardim prateado reluzindo com Flores-da-Lua em plena flor'
+    }
+  },
+  5: {
+    signatureLabel: 'Iluminação Onírica',
+    atmosphere: {
+      day: 'Uma praça nostálgica com ecos suaves de alegria',
+      evening: 'Um parque ao entardecer onde luminárias antigas reacendem',
+      night: 'Um carrossel enfeitado de estrelas girando mansinho'
+    }
+  }
+};
+
+const REACTION_TEXT_ES = {
+  forest_glow: { label: 'Luz Dulce entre Hojas', text: 'Las flores en sombra se abrieron ante el brillo suave, soltando polen dorado.' },
+  forest_sniff: { label: 'Sendero de Polen Dulce', text: 'Siguiendo el aroma dulce, el grupo descubrió un rincón oculto lleno de flores.' },
+  forest_sing: { label: 'Melodía Suave del Bosque', text: 'Atraídos por la canción, Toymel silvestres asomaron con timidez entre las ramas.' },
+  forest_fly: { label: 'Vuelo entre Copas', text: 'Planear entre las ramas altas desprendió una lluvia suave de destellos.' },
+  forest_strength: { label: 'Despeje del Parterre', text: 'Apartar con cuidado las ramas caídas dejó entrar luz fresca a los brotes.' },
+  forest_magic: { label: 'Onda de Yumel Dulce', text: 'Reunir el Yumel dulce del aire serenó e iluminó el ambiente del bosque.' },
+  forest_swim: { label: 'Arroyo de Rocío', text: 'Las ondas del arroyo dulce enviaron una brisa fresca por la arboleda.' },
+  forest_divine: { label: 'Susurros de los Anillos', text: 'Leyeron en calma los dulces sueños dormidos en los troncos antiguos.' },
+  clouds_fly: { label: 'Juego en la Corriente', text: 'Remontar una brisa cálida abrió la niebla y evocó un suave arcoíris.' },
+  clouds_glow: { label: 'Prisma de Nubes', text: 'La luz suave se reflejó en las gotitas y tiñó el cielo de siete colores.' },
+  clouds_sing: { label: 'Armonía del Viento', text: 'Un canto claro viajó por las nubes y obtuvo suaves aleteos como respuesta.' },
+  clouds_divine: { label: 'Oráculo entre Nubes', text: 'Sintieron las corrientes lejanas de sueños cambiando en las formas del cielo.' },
+  clouds_magic: { label: 'Tejido de Espiral', text: 'Entrelazaron motas de nube con Yumel, pintando el sendero de arcoíris.' },
+  clouds_sniff: { label: 'Brisa de Vainilla', text: 'Siguieron una brisa dulce hasta un mullido bolsillo de niebla luminosa.' },
+  clouds_swim: { label: 'Oleaje de Rocío', text: 'Las gotitas juguetonas avivaron el destello del halo de arcoíris.' },
+  clouds_strength: { label: 'Camino Mullido', text: 'Acomodaron los bancos de nube formando un paso firme y cómodo.' },
+  cavern_glow: { label: 'Reflejo de Pilares', text: 'La luz cálida rebotó de cristal en cristal, creando un mar azul de estrellas.' },
+  cavern_magic: { label: 'Afinación de Vetas', text: 'Armonizaron el Yumel de los pilares en un acorde límpido y vibrante.' },
+  cavern_strength: { label: 'Alineación Sonora', text: 'Enderezar con cuidado un gran cristal hizo resonar una nota de campana.' },
+  cavern_sing: { label: 'Eco Subterráneo', text: 'La canción resonó entre los arcos, despertando la curiosidad de Toymel ocultos.' },
+  cavern_divine: { label: 'Lectura de Gemas', text: 'Leyeron con delicadeza antiguos fragmentos de sueños en las facetas.' },
+  cavern_sniff: { label: 'Aroma Mineral', text: 'Siguieron el fresco aroma mineral hasta una veta pura y brillante.' },
+  cavern_swim: { label: 'Destello de Manantial', text: 'Las ondas del estanque subterráneo hicieron danzar los reflejos.' },
+  cavern_fly: { label: 'Vuelo entre Estalactitas', text: 'Planearon ágiles por el techo, soltando chispas de luz azul.' },
+  lake_swim: { label: 'Nado de Burbujas', text: 'Deslizaron con gracia por el agua chispeante dejando estelas perladas.' },
+  lake_sing: { label: 'Dúo de Caracolas', text: 'Las caracolas de la orilla respondieron al canto con burbujas musicales.' },
+  lake_magic: { label: 'Aros de Luz Soda', text: 'Llenaron las burbujas de Yumel hasta que el agua brilló como vitral.' },
+  lake_glow: { label: 'Estrellas bajo el Agua', text: 'Las conchas perladas del fondo resplandecieron iluminando las aguas claras.' },
+  lake_divine: { label: 'Espejo de Sueños', text: 'Leyeron suaves recuerdos reflejados sobre la superficie serena del lago.' },
+  lake_fly: { label: 'Rasante sobre la Espuma', text: 'Rozaron las olas levantando un rocío brillante de burbujas.' },
+  lake_sniff: { label: 'Manantial Chispeante', text: 'Siguieron el fresco aroma efervescente hasta una fuente burbujeante.' },
+  lake_strength: { label: 'Cala de Corales', text: 'Ordenaron piedras lisas creando una cala tranquila donde giran burbujas.' },
+  moon_divine: { label: 'Despertar Floral Lunar', text: 'Escuchar los sueños en los capullos animó a abrirse a los pétalos de plata.' },
+  moon_glow: { label: 'Rocío Plateado', text: 'Un brillo suave cruzó el jardín haciendo centellear cada gota de rocío.' },
+  moon_sing: { label: 'Nana Bajo la Luna', text: 'Una nana serena envolvió el jardín, calmando a los compañeros tímidos.' },
+  moon_sniff: { label: 'Perfume Nocturno', text: 'Siguieron la fragancia plateada hasta un racimo de capullos por abrir.' },
+  moon_magic: { label: 'Tejido de Sombra Lunar', text: 'Guiaron el Yumel lunar sobre los pétalos trazando un halo suave.' },
+  moon_fly: { label: 'Brisa de Polen Plata', text: 'Planearon en silencio sobre los parterres esparciendo polen plateado.' },
+  moon_swim: { label: 'Ondas de Fuente Lunar', text: 'Agitaron la fuente haciendo bailar el claro de luna sobre las flores.' },
+  moon_strength: { label: 'Farol Enderezado', text: 'Enderezaron con cuidado un farol de piedra devolviendo la calma al sendero.' },
+  park_magic: { label: 'Faroles Reavivados', text: 'Yumel cálido recorrió los circuitos del carrusel encendiendo viejas bombillas.' },
+  park_divine: { label: 'Ecos de Alegría', text: 'Siguieron ecos nostálgicos de risas, reavivando el pulso onírico del parque.' },
+  park_strength: { label: 'Impulso de Engranajes', text: 'Un giro suave a un resorte detenido envió un zumbido rítmico por la plaza.' },
+  park_sing: { label: 'Bis del Desfile', text: 'Cajas musicales y guirnaldas respondieron al unísono a la alegre melodía.' },
+  park_glow: { label: 'Arco de Estrellas', text: 'Las guirnaldas de la plaza captaron el brillo lanzando polvo estelar al cielo.' },
+  park_fly: { label: 'Vuelo por la Noria', text: 'Rodearon los grandes arcos y cabinas despertando farolillos dormidos.' },
+  park_sniff: { label: 'Recuerdo de Dulces', text: 'Captaron un rastro nostálgico de algodón de azúcar y caramelos estelares.' },
+  park_swim: { label: 'Fuente de Polvo Estelar', text: 'Crearon ondas claras en la fuente llenando la plaza de reflejos.' },
+  syn_forest_bloom: { label: 'Resonancia de Flor y Estrella', text: 'El aroma dulce y la luz se entrelazaron haciendo brillar todas las flores del bosque.' },
+  syn_clouds_prism: { label: 'Puente Prisma del Cielo', text: 'Alas y luz cálida se cruzaron dibujando un vivo arcoíris sobre las nubes.' },
+  syn_cavern_choir: { label: 'Coro de Pilares Cristal', text: 'Luz y afinación resonaron juntas hasta hacer cantar todos los pilares.' },
+  syn_lake_aria: { label: 'Vals de Burbujas del Lago', text: 'Nado elegante y canto claro elevaron una sinfonía de burbujas luminosas.' },
+  syn_moon_bloom: { label: 'Floración Lunar Plena', text: 'Oráculo y luz suave se unieron abriendo Flores de Luna por todo el jardín.' },
+  syn_park_parade: { label: 'Desfile Estelar del Parque', text: 'Faroles arcanos y canto alegre hicieron girar polvo estelar en el carrusel.' },
+  syn_park_clockwork: { label: 'Despertar Mecánico de Luz', text: 'Fuerza serena y Yumel cálido devolvieron el movimiento a las atracciones.' }
+};
+
+const REACTION_TEXT_PT_BR = {
+  forest_glow: { label: 'Luz Doce entre Folhas', text: 'As flores na sombra se abriram diante do brilho suave, soltando pólen dourado.' },
+  forest_sniff: { label: 'Trilha de Pólen Doce', text: 'Seguindo o aroma doce, o grupo descobriu um cantinho escondido cheio de flores.' },
+  forest_sing: { label: 'Melodia Suave da Mata', text: 'Atraídos pela canção, Toymel silvestres espiaram tímidos por entre os galhos.' },
+  forest_fly: { label: 'Voo pelas Copas', text: 'Planar entre os galhos altos soltou uma chuvinha suave de faíscas estelares.' },
+  forest_strength: { label: 'Clareira Desimpedida', text: 'Afastar com cuidado os galhos caídos deixou a luz alcançar os botões.' },
+  forest_magic: { label: 'Onda de Yumel Doce', text: 'Reunir o Yumel doce no ar acalmou e iluminou o clima da floresta.' },
+  forest_swim: { label: 'Riacho de Orvalho', text: 'Ondinhas no riacho doce enviaram uma brisa fresca pelo bosque.' },
+  forest_divine: { label: 'Sussurros dos Anéis', text: 'Leram em paz os sonhos suaves adormecidos nos troncos antigos.' },
+  clouds_fly: { label: 'Brincadeira na Brisa', text: 'Subir numa corrente morna abriu a névoa e chamou um arco-íris suave.' },
+  clouds_glow: { label: 'Prisma das Nuvens', text: 'A luz gentil refletiu nas gotículas e pintou o caminho no céu de sete cores.' },
+  clouds_sing: { label: 'Harmonia do Vento', text: 'Um canto claro atravessou as nuvens e ganhou bateres de asas em resposta.' },
+  clouds_divine: { label: 'Oráculo das Nuvens', text: 'Sentiram correntes distantes de sonhos mudando nos desenhos do céu.' },
+  clouds_magic: { label: 'Trama em Espiral', text: 'Teceram partículas de nuvem com Yumel, tingindo a trilha de arco-íris.' },
+  clouds_sniff: { label: 'Brisa de Baunilha', text: 'Seguiram uma brisa adocicada até um bolsão macio de névoa luminosa.' },
+  clouds_swim: { label: 'Ondas de Orvalho', text: 'Gotículas brincalhonas intensificaram o brilho do halo de arco-íris.' },
+  clouds_strength: { label: 'Caminho Macio', text: 'Ajeitaram os bancos de nuvem formando uma passagem firme e confortável.' },
+  cavern_glow: { label: 'Reflexo dos Pilares', text: 'A luz quente ricocheteou de cristal em cristal, criando um mar azul de estrelas.' },
+  cavern_magic: { label: 'Afinação dos Veios', text: 'Harmonizaram o Yumel dos pilares em um acorde claro e vibrante.' },
+  cavern_strength: { label: 'Alinhamento Sonoro', text: 'Firmar com cuidado um grande cristal fez ecoar uma nota pura de sino.' },
+  cavern_sing: { label: 'Eco Subterrâneo', text: 'A canção ecoou pelos arcos, despertando a curiosidade de Toymel escondidos.' },
+  cavern_divine: { label: 'Leitura das Gemas', text: 'Leram com delicadeza antigos fragmentos de sonhos nas facetas.' },
+  cavern_sniff: { label: 'Aroma Mineral', text: 'Seguiram o perfume mineral fresco até um veio puro e reluzente.' },
+  cavern_swim: { label: 'Brilho da Nascente', text: 'Ondinhas no lago subterrâneo fizeram dançar os reflexos dos cristais.' },
+  cavern_fly: { label: 'Voo entre Estalactites', text: 'Planaram leves pelo teto, soltando faíscas de luz azul.' },
+  lake_swim: { label: 'Nado de Bolhas', text: 'Deslizaram leves pela água borbulhante deixando trilhas peroladas.' },
+  lake_sing: { label: 'Dueto das Conchas', text: 'As conchas da margem responderam à canção com bolhas musicais.' },
+  lake_magic: { label: 'Anéis de Luz Soda', text: 'Encheram as bolhas de Yumel até a água brilhar como vitral.' },
+  lake_glow: { label: 'Estrelas sob as Ondas', text: 'Conchas peroladas no fundo cintilaram iluminando as águas rasas.' },
+  lake_divine: { label: 'Espelho de Sonhos', text: 'Leram lembranças suaves cintilando na superfície calma do lago.' },
+  lake_fly: { label: 'Rasante na Espuma', text: 'Roçaram as ondas levantando uma névoa cintilante de bolhinhas.' },
+  lake_sniff: { label: 'Nascente Borbulhante', text: 'Seguiram o aroma fresco efervescente até uma fonte viva de bolhas.' },
+  lake_strength: { label: 'Enseada de Corais', text: 'Ajeitaram pedras lisas moldando uma enseada calma onde bolhas giram.' },
+  moon_divine: { label: 'Despertar da Flor-da-Lua', text: 'Ouvir os sonhos nos botões incentivou as pétalas prateadas a abrir.' },
+  moon_glow: { label: 'Orvalho Prateado', text: 'Um brilho suave percorreu o jardim fazendo cada gotinha reluzir prata.' },
+  moon_sing: { label: 'Canção ao Luar', text: 'Uma canção de ninar envolveu o jardim, tranquilizando companheiros tímidos.' },
+  moon_sniff: { label: 'Perfume Noturno', text: 'Seguiram o perfume prateado até um ramo de botões prestes a florescer.' },
+  moon_magic: { label: 'Trama de Sombra Lunar', text: 'Guiaram o Yumel lunar sobre as pétalas desenhando um halo suave.' },
+  moon_fly: { label: 'Brisa de Pólen Prata', text: 'Planaram sem ruído sobre os canteiros espalhando pólen prateado.' },
+  moon_swim: { label: 'Ondas da Fonte Lunar', text: 'Agitaram a fonte fazendo o luar dançar sobre as flores.' },
+  moon_strength: { label: 'Lanterna Alinhada', text: 'Endireitaram com carinho uma lanterna de pedra devolvendo calma à trilha.' },
+  park_magic: { label: 'Luminárias Reacesas', text: 'Yumel quentinho percorreu os circuitos do carrossel acendendo lâmpadas antigas.' },
+  park_divine: { label: 'Ecos de Alegria', text: 'Seguiram ecos nostálgicos de risos, despertando o pulso onírico do parque.' },
+  park_strength: { label: 'Impulso das Engrenagens', text: 'Um giro suave numa mola parada espalhou um zumbido ritmado pela praça.' },
+  park_sing: { label: 'Bis do Desfile', text: 'Caixinhas de música e guirlandas responderam juntas à melodia alegre.' },
+  park_glow: { label: 'Arco de Estrelas', text: 'As guirlandas da praça captaram o brilho soltando poeira estelar ao céu.' },
+  park_fly: { label: 'Voo pela Roda-Gigante', text: 'Contornaram os grandes arcos e cabines despertando luminárias adormecidas.' },
+  park_sniff: { label: 'Memória de Doces', text: 'Sentiram um traço nostálgico de algodão-doce e balas estelares.' },
+  park_swim: { label: 'Fonte de Poeira Estelar', text: 'Criaram ondinhas claras na fonte enchendo a praça de reflexos.' },
+  syn_forest_bloom: { label: 'Ressonância de Flor e Estrela', text: 'Aroma doce e luz suave se entrelaçaram fazendo todas as flores brilharem.' },
+  syn_clouds_prism: { label: 'Ponte Prisma do Céu', text: 'Asas e luz cálida se cruzaram desenhando um arco-íris vivo sobre as nuvens.' },
+  syn_cavern_choir: { label: 'Coro dos Pilares Cristal', text: 'Luz e afinação ressoaram juntas até todos os pilares cantarem em harmonia.' },
+  syn_lake_aria: { label: 'Valsa das Bolhas do Lago', text: 'Nado gracioso e canto claro ergueram uma sinfonia de bolhas luminosas.' },
+  syn_moon_bloom: { label: 'Floração Lunar Plena', text: 'Oráculo e luz suave se encontraram abrindo Flores-da-Lua por todo o jardim.' },
+  syn_park_parade: { label: 'Desfile Estelar do Parque', text: 'Luminárias arcanas e canto alegre fizeram poeira estelar girar no carrossel.' },
+  syn_park_clockwork: { label: 'Despertar Mecânico de Luz', text: 'Força serena e Yumel cálido devolveram movimento suave às atrações.' }
 };
 
 const clampEco = (v) => Math.round(Math.min(ECOLOGY_BOUNDS.max, Math.max(ECOLOGY_BOUNDS.min, Number(v) || 0)) * 10) / 10;
@@ -471,13 +691,20 @@ export function evaluatePartyRegionInteractions(areaId, partyPets, ecologyState,
     };
   });
 
-  const actorNames = activeMembers.map((m) => (isEn() ? displayPetName(m.pet, 'en') : m.name)).join(isEn() ? ' & ' : 'と');
+  const lang = getLang();
+  const joiner = lang === 'ja' ? 'と' : lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' & ';
+  const actorNames = activeMembers.map((m) => (lang !== 'ja' ? displayPetName(m.pet, lang) : m.name)).join(joiner);
   const skillsUsed = [...new Set(activeMembers.map((m) => m.skill))];
-  const enReaction = REACTION_TEXT_EN[selected.id];
-  const displayLabel = isEn() ? (enReaction?.label || selected.label) : selected.label;
-  const displayText = isEn()
-    ? `${actorNames} resonated with ${skillsUsed.map((sk) => locSkill(sk, 'en')).join(' × ')} — ${enReaction?.text || selected.text}`
-    : `${actorNames}の${skillsUsed.join('×')}が響き、${selected.text}`;
+  const locReactionMap = lang === 'es' ? REACTION_TEXT_ES : lang === 'pt-BR' ? REACTION_TEXT_PT_BR : lang === 'en' ? REACTION_TEXT_EN : null;
+  const locReaction = locReactionMap ? locReactionMap[selected.id] : null;
+  const displayLabel = locReaction?.label || selected.label;
+  const displayText = lang === 'ja'
+    ? `${actorNames}の${skillsUsed.join('×')}が響き、${selected.text}`
+    : lang === 'es'
+      ? `${actorNames} resonó con ${skillsUsed.map((sk) => locSkill(sk, 'es')).join(' × ')} — ${locReaction?.text || selected.text}`
+      : lang === 'pt-BR'
+        ? `${actorNames} ressoou com ${skillsUsed.map((sk) => locSkill(sk, 'pt-BR')).join(' × ')} — ${locReaction?.text || selected.text}`
+        : `${actorNames} resonated with ${skillsUsed.map((sk) => locSkill(sk, 'en')).join(' × ')} — ${locReaction?.text || selected.text}`;
 
   return {
     reactionId: selected.id,
@@ -486,7 +713,7 @@ export function evaluatePartyRegionInteractions(areaId, partyPets, ecologyState,
     isPrimary: isSynergy || Boolean(selected.primary),
     isFirstObservation,
     areaId,
-    areaName: isEn() ? locAreaName(areaId, 'en') : prof.name,
+    areaName: lang !== 'ja' ? locAreaName(areaId, lang) : prof.name,
     initiatorUid: activeMembers[0]?.uid ?? null,
     activeUids: activeMembers.map((m) => m.uid),
     participants,
@@ -578,9 +805,12 @@ export function describeRegionEcology(ecologyState, phase = 0) {
   const prof = REGION_PROFILES[ecologyState.id];
   if (!prof) return null;
   const pKey = phase === 2 ? 'night' : phase === 1 ? 'evening' : 'day';
-  if (isEn()) {
-    const meta = REGION_META_EN[ecologyState.id];
-    const es = SIM_EN.ecologyStatus;
+  const lang = getLang();
+  if (lang !== 'ja') {
+    const metaMap = lang === 'es' ? REGION_META_ES : lang === 'pt-BR' ? REGION_META_PT_BR : REGION_META_EN;
+    const simPack = lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
+    const meta = metaMap[ecologyState.id];
+    const es = simPack.ecologyStatus;
     const energyLabel =
       ecologyState.dreamEnergy >= 80 ? es.dreamHigh
       : ecologyState.dreamEnergy >= 60 ? es.dreamMid
@@ -595,7 +825,7 @@ export function describeRegionEcology(ecologyState, phase = 0) {
       : ecologyState.resourceVitality >= 52 ? es.resMid
       : es.resLow;
     return {
-      areaName: locAreaName(ecologyState.id, 'en'),
+      areaName: locAreaName(ecologyState.id, lang),
       atmosphere: meta?.atmosphere?.[pKey] || prof.atmosphere[pKey],
       signatureLabel: meta?.signatureLabel || prof.signatureLabel,
       signatureValue: Math.round(ecologyState.signature),
@@ -801,12 +1031,33 @@ export class WildlifeController {
     const singerPet = list.find((p) => species[p.id]?.skill === '歌唱') || null;
     const responder = sameAttrPet || singerPet || list[0] || null;
 
+    const lang = getLang();
     let text = '';
-    if (isEn()) {
-      const wName = locSpeciesName(w.speciesId, 'en');
-      const wAttr = locAttr(w.attr, 'en');
-      const wSkill = locSkill(w.skill, 'en');
-      if (sameAttrPet) {
+    if (lang !== 'ja') {
+      const wName = locSpeciesName(w.speciesId, lang);
+      const wAttr = locAttr(w.attr, lang);
+      const wSkill = locSkill(w.skill, lang);
+      if (lang === 'es') {
+        if (sameAttrPet) {
+          text = `Un ${wName} silvestre saludó feliz a ${displayPetName(sameAttrPet, 'es')}, sintiendo su aura afín de ${wAttr}.`;
+        } else if (singerPet) {
+          text = `Tranquilizado por el dulce canto de ${displayPetName(singerPet, 'es')}, el ${wName} silvestre mostró un destello de ${wSkill}.`;
+        } else if (responder) {
+          text = `El ${wName} silvestre cruzó una mirada serena con ${displayPetName(responder, 'es')} y compartió una chispa de ${wSkill}.`;
+        } else {
+          text = `El ${wName} silvestre notó tu presencia y se meció suavemente como si sonriera.`;
+        }
+      } else if (lang === 'pt-BR') {
+        if (sameAttrPet) {
+          text = `Um ${wName} silvestre cumprimentou feliz ${displayPetName(sameAttrPet, 'pt-BR')}, sentindo uma aura afim de ${wAttr}!`;
+        } else if (singerPet) {
+          text = `Tranquilizado pelo canto suave de ${displayPetName(singerPet, 'pt-BR')}, o ${wName} silvestre mostrou um brilho de ${wSkill}!`;
+        } else if (responder) {
+          text = `O ${wName} silvestre trocou um olhar calmo com ${displayPetName(responder, 'pt-BR')} e partilhou uma faísca de ${wSkill}.`;
+        } else {
+          text = `O ${wName} silvestre notou você e balançou de leve como se oferecesse um sorriso acolhedor.`;
+        }
+      } else if (sameAttrPet) {
         text = `A wild ${wName} greeted ${displayPetName(sameAttrPet, 'en')} happily, sensing a kindred ${wAttr} aura!`;
       } else if (singerPet) {
         text = `Reassured by ${displayPetName(singerPet, 'en')}’s gentle song, the wild ${wName} showed a tiny shimmer of ${wSkill}!`;
@@ -825,11 +1076,13 @@ export class WildlifeController {
       text = `野生の${w.name}がこちらに気づき、穏やかに微笑むように揺れている。`;
     }
 
+    const simPack = lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
+    const defaultWildAct = lang === 'es' ? 'Pasando un momento sereno' : lang === 'pt-BR' ? 'Passando um instante tranquilo' : 'Spending a peaceful moment';
     return {
       wild: w,
       text,
-      actionLabel: isEn()
-        ? (SIM_EN.wildActions[w.action] || 'Spending a peaceful moment')
+      actionLabel: lang !== 'ja'
+        ? (simPack.wildActions[w.action] || defaultWildAct)
         : (WILD_ACTION_TEXT[w.action] || '穏やかに過ごしている'),
       sameAttr: Boolean(sameAttrPet),
       responderUid: responder?.uid ?? null,

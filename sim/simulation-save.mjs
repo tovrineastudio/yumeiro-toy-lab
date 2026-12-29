@@ -45,7 +45,7 @@ import { createInitialEcology, sanitizeEcology, describeRegionEcology } from './
 import { LAB_OBJECT_NAMES } from './environment-objects.mjs';
 import { ACTION_LABELS } from './agent-ai.mjs';
 import {
-  isEn,
+  getLang,
   displayPetName,
   locPersonalitySummary,
   locObjectName,
@@ -442,29 +442,33 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
 
   const petsByUid = new Map((g.pets || []).map((p) => [p.uid, p]));
   const graph = socialGraph || new SocialGraph(g.sim.social || {});
+  const lang = getLang();
   const rawSummary = derivePersonalitySummary(rec.personality, pet.id);
   const sp = species[pet.id];
-  const summary = isEn()
+  const memLabel = lang === 'es' ? 'Memoria de ' : lang === 'pt-BR' ? 'Memória de ' : '';
+  const memSuffix = lang === 'en' ? ' Memory' : '';
+  const summary = lang !== 'ja'
     ? {
-        ...locPersonalitySummary(rawSummary, 'en'),
-        speciesHint: sp ? `${locAttr(sp.attr, 'en')} Memory · ${locSkill(sp.skill, 'en')}` : ''
+        ...locPersonalitySummary(rawSummary, lang),
+        speciesHint: sp ? `${memLabel}${locAttr(sp.attr, lang)}${memSuffix} · ${locSkill(sp.skill, lang)}` : ''
       }
     : rawSummary;
   const rawFavorites = deriveFavorites(rec.experience, LAB_OBJECT_NAMES, ACTION_LABELS);
-  const favorites = isEn()
+  const favorites = lang !== 'ja'
     ? {
         ...rawFavorites,
-        favoriteSpotName: rawFavorites.favoriteSpotId ? locObjectName(rawFavorites.favoriteSpotId, 'en') : rawFavorites.favoriteSpotName,
-        favoriteActionName: rawFavorites.favoriteActionId ? locSimAction(rawFavorites.favoriteActionId, 'en') : rawFavorites.favoriteActionName
+        favoriteSpotName: rawFavorites.favoriteSpotId ? locObjectName(rawFavorites.favoriteSpotId, lang) : rawFavorites.favoriteSpotName,
+        favoriteActionName: rawFavorites.favoriteActionId ? locSimAction(rawFavorites.favoriteActionId, lang) : rawFavorites.favoriteActionName
       }
     : rawFavorites;
+  const companionFallback = lang === 'es' ? 'Compañero' : lang === 'pt-BR' ? 'Companheiro' : 'Companion';
   const relations = graph.getRelationsFor(pet.uid, petsByUid).slice(0, 4).map((r) => {
     const otherPet = petsByUid.get(r.otherUid);
     return {
       uid: r.otherUid,
-      name: isEn() ? (otherPet ? displayPetName(otherPet, 'en') : 'Companion') : (otherPet?.name || '仲間'),
+      name: lang !== 'ja' ? (otherPet ? displayPetName(otherPet, lang) : companionFallback) : (otherPet?.name || '仲間'),
       speciesId: otherPet?.id || '',
-      label: isEn() ? locSocialLabel(r.label, 'en') : r.label,
+      label: lang !== 'ja' ? locSocialLabel(r.label, lang) : r.label,
       affinity: Math.round(r.edge.affinity),
       trust: Math.round(r.edge.trust),
       comfort: Math.round(r.edge.comfort || 0),
@@ -488,7 +492,7 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
 
   return {
     uid: pet.uid,
-    name: isEn() ? displayPetName(pet, 'en') : pet.name,
+    name: lang !== 'ja' ? displayPetName(pet, lang) : pet.name,
     speciesId: pet.id,
     awakenedDay: rec.awakenedDay,
     summary,

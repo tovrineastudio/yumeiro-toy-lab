@@ -12,7 +12,7 @@ import {
   localizeCastForLang
 } from './story-cast.mjs';
 import {findReadyEmergentStories, stableHash} from './emergent-narrator.mjs';
-import {isEn, displayPetName, locSpeciesName, locSocialLabel} from '../i18n/index.mjs';
+import {getLang, pick, displayPetName, locSpeciesName, locSocialLabel} from '../i18n/index.mjs';
 import {localizeEventMeta} from '../i18n/stories/index.mjs';
 
 /* ==========================================================================
@@ -61,8 +61,34 @@ const CATEGORY_LABELS_EN = Object.freeze({
   emergent: 'Emergent Moment'
 });
 
+const CATEGORY_LABELS_ES = Object.freeze({
+  postgame: 'Estudios avanzados',
+  species: 'Historia de especie',
+  individual: 'Historia individual',
+  friendship: 'Amistad',
+  bond: 'Vínculo con Titi',
+  daily: 'Día en el taller',
+  ecology: 'Ecología regional',
+  emergent: 'Instante emergente'
+});
+
+const CATEGORY_LABELS_PT_BR = Object.freeze({
+  postgame: 'Pesquisa avançada',
+  species: 'História da espécie',
+  individual: 'História individual',
+  friendship: 'Amizade',
+  bond: 'Vínculo com Titi',
+  daily: 'Dia na oficina',
+  ecology: 'Ecologia regional',
+  emergent: 'Momento emergente'
+});
+
 export function getCategoryLabel(cat) {
-  return isEn() ? (CATEGORY_LABELS_EN[cat] || CATEGORY_LABELS[cat] || cat) : (CATEGORY_LABELS[cat] || cat);
+  const lang = getLang();
+  if (lang === 'en') return CATEGORY_LABELS_EN[cat] || CATEGORY_LABELS[cat] || cat;
+  if (lang === 'es') return CATEGORY_LABELS_ES[cat] || CATEGORY_LABELS[cat] || cat;
+  if (lang === 'pt-BR') return CATEGORY_LABELS_PT_BR[cat] || CATEGORY_LABELS[cat] || cat;
+  return CATEGORY_LABELS[cat] || cat;
 }
 
 function hasPendingMainStory(engine, screen) {
@@ -160,7 +186,9 @@ export function getAvailableLifeStories(engine, {
     });
   };
 
-  const en = isEn();
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
 
   // 0) Ver.3.3 Post-Game Stories (ready optional post-game episodes)
   if (includePostGame) {
@@ -200,7 +228,7 @@ export function getAvailableLifeStories(engine, {
         category: 'species',
         categoryLabel: getCategoryLabel('species'),
         title: meta.title,
-        subtitle: en ? `${pName} (${spName})` : `${pName}（${spName}）`,
+        subtitle: isJa ? `${pName}（${spName}）` : `${pName} (${spName})`,
         petAsset: species[pet.id]?.assetId ?? null,
         priority: ev.priority ?? 26,
         triggerPayload: petCtx
@@ -221,13 +249,18 @@ export function getAvailableLifeStories(engine, {
         const meta = localizeEventMeta(ev);
         const nameA = displayPetName(pair.petA);
         const nameB = displayPetName(pair.petB);
-        const lbl = en ? locSocialLabel(pair.label) : pair.label;
+        const lbl = isJa ? pair.label : locSocialLabel(pair.label);
         results.push({
           event: ev,
           category: 'friendship',
           categoryLabel: getCategoryLabel('friendship'),
           title: interpolateText(meta.title, cast),
-          subtitle: en ? `${nameA} & ${nameB} (${lbl})` : `${nameA} ＆ ${nameB}（${lbl}）`,
+          subtitle: P(
+            `${nameA} ＆ ${nameB}（${lbl}）`,
+            `${nameA} & ${nameB} (${lbl})`,
+            `${nameA} y ${nameB} (${lbl})`,
+            `${nameA} e ${nameB} (${lbl})`
+          ),
           petAsset: pair.petA.assetId,
           priority: ev.priority ?? 25,
           triggerPayload: payload
@@ -251,7 +284,12 @@ export function getAvailableLifeStories(engine, {
           category: 'bond',
           categoryLabel: getCategoryLabel('bond'),
           title: meta.title,
-          subtitle: en ? `Bond with ${pName}` : `${pName}とのきずな`,
+          subtitle: P(
+            `${pName}とのきずな`,
+            `Bond with ${pName}`,
+            `Vínculo con ${pName}`,
+            `Vínculo com ${pName}`
+          ),
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 25,
           triggerPayload: petCtx
@@ -275,7 +313,12 @@ export function getAvailableLifeStories(engine, {
           category: 'individual',
           categoryLabel: getCategoryLabel('individual'),
           title: meta.title,
-          subtitle: en ? `${pName}’s Personality & Journey` : `${pName}の個性と歩み`,
+          subtitle: P(
+            `${pName}の個性と歩み`,
+            `${pName}’s Personality & Journey`,
+            `Personalidad y camino de ${pName}`,
+            `Personalidade e jornada de ${pName}`
+          ),
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 24,
           triggerPayload: petCtx
@@ -298,9 +341,9 @@ export function getAvailableLifeStories(engine, {
         category: 'emergent',
         categoryLabel: getCategoryLabel('emergent'),
         title: interpolateText(meta.title, cast),
-        subtitle: en
-          ? (inst.triggerPayload.emergentContext.en?.placeName || inst.triggerPayload.emergentContext.placeName)
-          : inst.triggerPayload.emergentContext.placeName,
+        subtitle: isJa
+          ? inst.triggerPayload.emergentContext.placeName
+          : (inst.triggerPayload.emergentContext[lang]?.placeName || inst.triggerPayload.emergentContext.placeName),
         petAsset: focusPet ? (species[focusPet.id]?.assetId ?? null) : null,
         priority: inst.template.priority ?? 23,
         triggerPayload: inst.triggerPayload
@@ -360,7 +403,12 @@ export function getAvailableLifeStories(engine, {
         category: 'daily',
         categoryLabel: getCategoryLabel('daily'),
         title: meta.title,
-        subtitle: en ? `Workshop Moment with ${pName}` : `${pName}との工房の日常`,
+        subtitle: P(
+          `${pName}との工房の日常`,
+          `Workshop Moment with ${pName}`,
+          `Instante en el taller con ${pName}`,
+          `Momento na oficina com ${pName}`
+        ),
         petAsset: species[chosenPet.id]?.assetId ?? null,
         priority: pick.priority ?? 18,
         triggerPayload: petCtx

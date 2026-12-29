@@ -28,7 +28,8 @@ import {
   getEquippedTitleLabel
 } from './v33-research-engine.mjs';
 import {
-  isEn,
+  getLang,
+  pick,
   locAreaName,
   locPhase,
   locResearchField,
@@ -55,22 +56,30 @@ export function renderV33ResearchTab(g, storyEngine, {
   selectedTaskId = null,
   failedArt = null
 } = {}) {
-  const en = isEn();
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
   const simStory = storyEngine?.simStory ?? null;
   const simEnabled = Boolean(storyEngine?.simEnabled);
 
   if (!isPostGameUnlocked(g)) {
     const journalVis = resolveStoryVisual('item-celestia-journal', failedArt);
-    return `<section class="v33-locked-box ornate-panel" aria-label="${en ? 'Advanced Symbiosis Research' : '高度生命共生研究'}">
+    return `<section class="v33-locked-box ornate-panel" aria-label="${P('高度生命共生研究', 'Advanced Symbiosis Research', 'Estudios Avanzados de Convivencia', 'Estudos Avançados de Convivência')}">
       ${filigreeCorners()}
       ${journalVis?.imgPath ? `<img class="v33-locked-art" src="${journalVis.imgPath}" alt="" decoding="async">` : ''}
-      <h3>${en ? 'Advanced Symbiosis Research (Unlocks After Main Story)' : '高度生命共生研究（クリア後に解放）'}</h3>
-      <p>${en
-        ? 'Once you restore the Dream Circulation across all six regions of Yumelia and reach the Epilogue, Titi’s own inquiries will open here—6 research fields, 18 advanced studies, and Free Observation.'
-        : 'ユメリア六地域の夢の循環を再生し終章を迎えると、ティティ自身の疑問から始まる「6分野・18課題の高度研究」と「自由観察」がここに開かれます。'}</p>
-      <small class="muted">${en
-        ? 'Every expedition, care moment, and memory with your companions today becomes the foundation for tomorrow’s research.'
-        : 'いまの冒険や探索、仲間たちとの思い出も、そのまま未来の研究の土台になります。'}</small>
+      <h3>${P('高度生命共生研究（クリア後に解放）', 'Advanced Symbiosis Research (Unlocks After Main Story)', 'Estudios Avanzados de Convivencia (tras la historia)', 'Estudos Avançados de Convivência (após a história)')}</h3>
+      <p>${P(
+        'ユメリア六地域の夢の循環を再生し終章を迎えると、ティティ自身の疑問から始まる「6分野・18課題の高度研究」と「自由観察」がここに開かれます。',
+        'Once you restore the Dream Circulation across all six regions of Yumelia and reach the Epilogue, Titi’s own inquiries will open here—6 research fields, 18 advanced studies, and Free Observation.',
+        'Al restaurar el Ciclo de Sueños en las seis regiones de Yumelia y llegar al epílogo, se abrirán aquí los estudios propios de Titi: 6 campos, 18 estudios y observación libre.',
+        'Ao restaurar o Ciclo dos Sonhos nas seis regiões de Yumelia e chegar ao epílogo, abrirão aqui as pesquisas de Titi: 6 áreas, 18 estudos e observação livre.'
+      )}</p>
+      <small class="muted">${P(
+        'いまの冒険や探索、仲間たちとの思い出も、そのまま未来の研究の土台になります。',
+        'Every expedition, care moment, and memory with your companions today becomes the foundation for tomorrow’s research.',
+        'Cada expedición, cuidado y recuerdo con tus compañeros hoy será la base de los estudios del mañana.',
+        'Cada expedição, cuidado e memória com seus companheiros hoje se torna a base das pesquisas de amanhã.'
+      )}</small>
     </section>`;
   }
 
@@ -104,14 +113,14 @@ export function renderV33ResearchTab(g, storyEngine, {
     const tierLabel = locTierLabel(t.tier, TIER_LABELS[t.tier]);
     return `<button type="button" class="v33-task-card is-${t.status}${isSel ? ' is-selected' : ''}" data-act="v33Task" data-arg="${t.id}">
       <div class="v33-task-top">
-        <span class="v33-task-id">${t.id}${en ? ' · ' : '・'}${esc(tierLabel)}</span>
+        <span class="v33-task-id">${t.id}${isJa ? '・' : ' · '}${esc(tierLabel)}</span>
         <span class="v33-status-tag is-${t.status}">${esc(t.statusLabel)}</span>
       </div>
       <strong>${esc(t.title)}</strong>
       <div class="v33-task-bar"><i style="width:${pct}%"></i></div>
       <small>${t.requiredForStory
-        ? (en ? 'Core Monograph Study' : '研究書の主要課題')
-        : (en ? 'Extended Synthesis Study' : '発展的な統合研究')}</small>
+        ? P('研究書の主要課題', 'Core Monograph Study', 'Estudio clave del tratado', 'Estudo central do tratado')
+        : P('発展的な統合研究', 'Extended Synthesis Study', 'Estudio integrado avanzado', 'Estudo integrado avançado')}</small>
     </button>`;
   }).join('');
 
@@ -124,29 +133,37 @@ export function renderV33ResearchTab(g, storyEngine, {
 
     const prereqNames = pickedTask.missingPrereqs.map(id => allTasks.find(x => x.id === id)?.title || id);
     const prereqNote = pickedTask.missingPrereqs.length
-      ? `<p class="v33-prereq-note">${en
-          ? `Unlock Requirement: Complete ${prereqNames.join(' & ')} first.`
-          : `解放条件：先に ${prereqNames.join('・')} を完了してください。`}</p>`
+      ? `<p class="v33-prereq-note">${P(
+          `解放条件：先に ${prereqNames.join('・')} を完了してください。`,
+          `Unlock Requirement: Complete ${prereqNames.join(' & ')} first.`,
+          `Requisito: completa primero ${prereqNames.join(' y ')}.`,
+          `Requisito: conclua primeiro ${prereqNames.join(' e ')}.`
+        )}</p>`
       : '';
 
     let actionBar = '';
     if (pickedTask.status === 'claimable') {
-      actionBar = `<button type="button" class="btn jewel-cta jewel-gold v33-confirm-btn" data-act="v33ConfirmTask" data-arg="${pickedTask.id}">${en ? 'Compile Research Findings' : '研究成果をまとめる'}</button>`;
+      actionBar = `<button type="button" class="btn jewel-cta jewel-gold v33-confirm-btn" data-act="v33ConfirmTask" data-arg="${pickedTask.id}">${P('研究成果をまとめる', 'Compile Research Findings', 'Reunir resultados', 'Compilar resultados')}</button>`;
     } else if (pickedTask.status === 'active') {
-      actionBar = `<button type="button" class="btn brass-btn" data-act="v33SelectTask" data-arg="">${en ? 'Clear Focus' : '観察対象から外す'}</button>`;
+      actionBar = `<button type="button" class="btn brass-btn" data-act="v33SelectTask" data-arg="">${P('観察対象から外す', 'Clear Focus', 'Quitar enfoque', 'Remover foco')}</button>`;
     } else if (pickedTask.status === 'available') {
-      actionBar = `<button type="button" class="btn primary" data-act="v33SelectTask" data-arg="${pickedTask.id}">${en ? 'Set as Focus Study' : '観察対象に設定する'}</button>`;
+      actionBar = `<button type="button" class="btn primary" data-act="v33SelectTask" data-arg="${pickedTask.id}">${P('観察対象に設定する', 'Set as Focus Study', 'Fijar como estudio', 'Definir como foco')}</button>`;
     } else if (pickedTask.status === 'completed') {
-      actionBar = `<span class="v33-done-seal">✦ ${en ? `Completed on Day ${pickedTask.completedAtDay}` : `${pickedTask.completedAtDay}日目に研究完了`}</span>`;
+      actionBar = `<span class="v33-done-seal">✦ ${P(
+        `${pickedTask.completedAtDay}日目に研究完了`,
+        `Completed on Day ${pickedTask.completedAtDay}`,
+        `Completado el día ${pickedTask.completedAtDay}`,
+        `Concluído no dia ${pickedTask.completedAtDay}`
+      )}</span>`;
     }
 
     const essayHtml = pickedTask.status === 'completed' && pickedTask.essay
       ? `<section class="v33-essay-box">
-          <h4>${en ? 'Titi’s Research Essay' : 'ティティの研究エッセイ'}</h4>
-          <div class="v33-essay-row"><strong>${en ? 'Observed Facts' : '観察した事実'}</strong><p>${esc(pickedTask.essay.fact)}</p></div>
-          <div class="v33-essay-row"><strong>${en ? 'What Comparison Revealed' : '比べて見えたこと'}</strong><p>${esc(pickedTask.essay.comparison)}</p></div>
-          <div class="v33-essay-row"><strong>${en ? 'What Remains Unknown' : 'まだ分からないこと'}</strong><p>${esc(pickedTask.essay.unknown)}</p></div>
-          <div class="v33-essay-row"><strong>${en ? 'Next Question' : '次の疑問'}</strong><p>${esc(pickedTask.essay.nextInquiry)}</p></div>
+          <h4>${P('ティティの研究エッセイ', 'Titi’s Research Essay', 'Ensayo de estudio de Titi', 'Ensaio de pesquisa de Titi')}</h4>
+          <div class="v33-essay-row"><strong>${P('観察した事実', 'Observed Facts', 'Hechos observados', 'Fatos observados')}</strong><p>${esc(pickedTask.essay.fact)}</p></div>
+          <div class="v33-essay-row"><strong>${P('比べて見えたこと', 'What Comparison Revealed', 'Qué reveló la comparación', 'O que a comparação revelou')}</strong><p>${esc(pickedTask.essay.comparison)}</p></div>
+          <div class="v33-essay-row"><strong>${P('まだ分からないこと', 'What Remains Unknown', 'Lo que aún desconocemos', 'O que ainda não sabemos')}</strong><p>${esc(pickedTask.essay.unknown)}</p></div>
+          <div class="v33-essay-row"><strong>${P('次の疑問', 'Next Question', 'Siguiente pregunta', 'Próxima pergunta')}</strong><p>${esc(pickedTask.essay.nextInquiry)}</p></div>
         </section>`
       : '';
 
@@ -160,26 +177,26 @@ export function renderV33ResearchTab(g, storyEngine, {
         const canStart = !done && Boolean(storyEngine?.canStartEvent?.(ev.id));
         const evTitle = localizeEventMeta(ev).title;
         if (replayable) {
-          return `<button type="button" class="btn brass-btn v33-rel-btn" data-act="storyReplay" data-arg="${esc(ev.id)}">${en ? `Replay: ${esc(evTitle)}` : `回想：${esc(evTitle)}`}</button>`;
+          return `<button type="button" class="btn brass-btn v33-rel-btn" data-act="storyReplay" data-arg="${esc(ev.id)}">${P(`回想：${esc(evTitle)}`, `Replay: ${esc(evTitle)}`, `Revivir: ${esc(evTitle)}`, `Rever: ${esc(evTitle)}`)}</button>`;
         }
         if (canStart) {
-          return `<button type="button" class="btn primary v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">${en ? `Open Story: ${esc(evTitle)}` : `物語を開く：${esc(evTitle)}`}</button>`;
+          return `<button type="button" class="btn primary v33-rel-btn" data-act="v33StartPostGame" data-arg="${esc(ev.id)}">${P(`物語を開く：${esc(evTitle)}`, `Open Story: ${esc(evTitle)}`, `Abrir historia: ${esc(evTitle)}`, `Abrir história: ${esc(evTitle)}`)}</button>`;
         }
-        return `<span class="v33-rel-locked" aria-disabled="true">${en ? `Locked: ${esc(evTitle)}` : `未解放：${esc(evTitle)}`}</span>`;
+        return `<span class="v33-rel-locked" aria-disabled="true">${P(`未解放：${esc(evTitle)}`, `Locked: ${esc(evTitle)}`, `Bloqueado: ${esc(evTitle)}`, `Bloqueado: ${esc(evTitle)}`)}</span>`;
       }).join('');
 
     detailHtml = `<section class="v33-task-detail ornate-panel">
       ${filigreeCorners()}
       <div class="v33-detail-head">
         <div>
-          <small>${esc(activeField.name)}${en ? ' / ' : ' ／ '}${esc(tierLabel)} (${pickedTask.id})</small>
+          <small>${esc(activeField.name)}${isJa ? ' ／ ' : ' / '}${esc(tierLabel)} (${pickedTask.id})</small>
           <h3>${esc(pickedTask.title)}</h3>
         </div>
         <span class="v33-status-tag is-${pickedTask.status}">${esc(pickedTask.statusLabel)}</span>
       </div>
       <p class="v33-purpose">${esc(pickedTask.purpose)}</p>
       <div class="v33-method-box">
-        <strong>${en ? 'How to Observe' : '観察の進め方'}</strong>
+        <strong>${P('観察の進め方', 'How to Observe', 'Cómo observar', 'Como observar')}</strong>
         <p>${esc(pickedTask.observationMethod)}</p>
         <small class="muted">${esc(simEnabled ? pickedTask.simOnHint : pickedTask.simOffHint)}</small>
       </div>
@@ -187,7 +204,7 @@ export function renderV33ResearchTab(g, storyEngine, {
       <ul class="v33-check-list">${checksHtml}</ul>
       <div class="v33-action-row">${actionBar}</div>
       ${essayHtml}
-      ${relatedLinks ? `<div class="v33-related-row"><span>${en ? 'Related Stories:' : '関連する物語：'}</span>${relatedLinks}</div>` : ''}
+      ${relatedLinks ? `<div class="v33-related-row"><span>${P('関連する物語：', 'Related Stories:', 'Historias relacionadas:', 'Histórias relacionadas:')}</span>${relatedLinks}</div>` : ''}
     </section>`;
   }
 
@@ -195,28 +212,31 @@ export function renderV33ResearchTab(g, storyEngine, {
   const freeHtml = `<section class="v33-free-obs ornate-panel">
     <div class="v33-free-head">
       <div>
-        <h4>${en ? 'Free Observation & Discovery Leads' : '自由観察と次の発見のヒント'}</h4>
-        <small class="muted">${en
-          ? 'Even without an active study selected, your everyday explorations, care, and workshop observations are logged automatically.'
-          : '課題を選んでいなくても、日々の探索・育成・工房観察の成果はすべて自動で記録されます。'}</small>
+        <h4>${P('自由観察と次の発見のヒント', 'Free Observation & Discovery Leads', 'Observación libre y pistas', 'Observação livre e pistas')}</h4>
+        <small class="muted">${P(
+          '課題を選んでいなくても、日々の探索・育成・工房観察の成果はすべて自動で記録されます。',
+          'Even without an active study selected, your everyday explorations, care, and workshop observations are logged automatically.',
+          'Aunque no elijas un estudio activo, tus exploraciones, cuidados y observaciones del taller se registran automáticamente.',
+          'Mesmo sem um estudo selecionado, suas expedições, cuidados e observações na oficina são registrados automaticamente.'
+        )}</small>
       </div>
-      <button type="button" class="btn brass-btn" data-act="v33ObserveNow" data-arg="lab">${en ? 'Observe Workshop Now' : 'いまの工房を観察・記録'}</button>
+      <button type="button" class="btn brass-btn" data-act="v33ObserveNow" data-arg="lab">${P('いまの工房を観察・記録', 'Observe Workshop Now', 'Observar taller ahora', 'Observar oficina agora')}</button>
     </div>
     <div class="v33-free-grid">
       ${freeSuggestions.map(s => `<div class="v33-free-card"><strong>${esc(s.title)}</strong><small>${esc(s.detail)}</small></div>`).join('')}
     </div>
   </section>`;
 
-  return `<section class="v33-research-wrap" aria-label="${en ? 'Advanced Symbiosis Research' : '高度生命共生研究'}">
+  return `<section class="v33-research-wrap" aria-label="${P('高度生命共生研究', 'Advanced Symbiosis Research', 'Estudios Avanzados de Convivencia', 'Estudos Avançados de Convivência')}">
     <div class="v33-summary-strip ornate-panel">
       <div class="v33-summary-metrics">
-        <span>${en ? `Advanced Research <b>${totalCompleted}</b> / 18` : `高度研究 <b>${totalCompleted}</b> / 18課題`}</span>
-        <span>${en ? `Monograph Core <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}` : `研究書主要課題 <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}`}</span>
-        <span>${en ? `Observations <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>` : `クリア後観察 <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>件`}</span>
+        <span>${P(`高度研究 <b>${totalCompleted}</b> / 18課題`, `Advanced Research <b>${totalCompleted}</b> / 18`, `Estudios <b>${totalCompleted}</b> / 18`, `Pesquisa <b>${totalCompleted}</b> / 18`)}</span>
+        <span>${P(`研究書主要課題 <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}`, `Monograph Core <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}`, `Tratado <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}`, `Tratado <b>${storyReqDone}</b> / ${STORY_REQUIRED_TASK_IDS.length}`)}</span>
+        <span>${P(`クリア後観察 <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>件`, `Observations <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>`, `Observaciones <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>`, `Observações <b>${g.story?.v33?.aggregates?.postClearObsCount || 0}</b>`)}</span>
       </div>
       <small class="muted">${esc(activeField.description)}</small>
     </div>
-    <div class="v33-field-tabs" role="tablist" aria-label="${en ? 'Research Fields' : '研究分野'}">${fieldTabsHtml}</div>
+    <div class="v33-field-tabs" role="tablist" aria-label="${P('研究分野', 'Research Fields', 'Campos de estudio', 'Áreas de pesquisa')}">${fieldTabsHtml}</div>
     <div class="v33-research-split">
       <aside class="v33-task-list">${taskCardsHtml}</aside>
       ${detailHtml}
@@ -234,7 +254,9 @@ export function renderV33PhenomenaTab(g, storyEngine, {
   activePhenomena = [],
   failedArt = null
 } = {}) {
-  const en = isEn();
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
   const simStory = storyEngine?.simStory ?? null;
   const simEnabled = Boolean(storyEngine?.simEnabled);
   const view = buildPhenomenaEncyclopediaView(g, {simStory, simEnabled, activePhenomena});
@@ -244,18 +266,27 @@ export function renderV33PhenomenaTab(g, storyEngine, {
   const observableBanner = unobsList.length > 0
     ? `<div class="v33-phenom-alert ornate-panel">
         <div>
-          <strong>✦ ${en
-            ? `${unobsList.length} Observable Magic ${unobsList.length === 1 ? 'Phenomenon' : 'Phenomena'} Ready`
-            : `観察できる魔法現象が ${unobsList.length}件 あります`}</strong>
-          <small class="muted">${en
-            ? 'Have Titi observe and record active phenomena to enter them in the Phenomena Encyclopedia and research notes.'
-            : '発生した現象をティティが観察・記録すると、魔法現象図鑑と研究記録へ収められます。'}</small>
+          <strong>✦ ${P(
+            `観察できる魔法現象が ${unobsList.length}件 あります`,
+            `${unobsList.length} Observable Magic ${unobsList.length === 1 ? 'Phenomenon' : 'Phenomena'} Ready`,
+            `Hay ${unobsList.length} ${unobsList.length === 1 ? 'fenómeno mágico observable' : 'fenómenos mágicos observables'}`,
+            `Há ${unobsList.length} ${unobsList.length === 1 ? 'fenômeno mágico observável' : 'fenômenos mágicos observáveis'}`
+          )}</strong>
+          <small class="muted">${P(
+            '発生した現象をティティが観察・記録すると、魔法現象図鑑と研究記録へ収められます。',
+            'Have Titi observe and record active phenomena to enter them in the Phenomena Encyclopedia and research notes.',
+            'Cuando Titi observa y registra un fenómeno activo, queda anotado en la Guía de Fenómenos y en el diario.',
+            'Quando Titi observa e registra um fenômeno ativo, ele entra no Guia de Fenômenos e nas notas de pesquisa.'
+          )}</small>
         </div>
         <div class="v33-phenom-alert-btns">
           ${unobsList.slice(0, 3).map((o, idx) =>
-            `<button type="button" class="btn primary" data-act="v33ObservePhenom" data-arg="${idx}">${en
-              ? `Record "${esc(o.name)}" (${o.isFirstDiscovery ? 'New' : 'Compare'})`
-              : `「${esc(o.name)}」を記録${o.isFirstDiscovery ? '（初発見）' : '（比較）'}`}</button>`
+            `<button type="button" class="btn primary" data-act="v33ObservePhenom" data-arg="${idx}">${P(
+              `「${esc(o.name)}」を記録${o.isFirstDiscovery ? '（初発見）' : '（比較）'}`,
+              `Record "${esc(o.name)}" (${o.isFirstDiscovery ? 'New' : 'Compare'})`,
+              `Registrar «${esc(o.name)}» (${o.isFirstDiscovery ? 'Nuevo' : 'Comparar'})`,
+              `Registrar “${esc(o.name)}” (${o.isFirstDiscovery ? 'Novo' : 'Comparar'})`
+            )}</button>`
           ).join('')}
         </div>
       </div>`
@@ -269,12 +300,12 @@ export function renderV33PhenomenaTab(g, storyEngine, {
       <div class="v33-phenom-thumb tone-${entry.fxTone}">
         ${bgVis?.imgPath ? `<img src="${bgVis.imgPath}" alt="" decoding="async">` : '<span class="v33-phenom-sigil" aria-hidden="true">✦</span>'}
         <span class="v33-phenom-scope">${esc(entry.scopeLabel)}</span>
-        ${hasObs ? `<span class="v33-phenom-live-dot">${en ? 'Observe' : '観察可'}</span>` : ''}
+        ${hasObs ? `<span class="v33-phenom-live-dot">${P('観察可', 'Observe', 'Observar', 'Observar')}</span>` : ''}
       </div>
-      <strong>${entry.discovered ? esc(entry.name) : `${en ? '???' : '？？？'} #${String(entry.order).padStart(2, '0')}`}</strong>
+      <strong>${entry.discovered ? esc(entry.name) : `${isJa ? '？？？' : '???'} #${String(entry.order).padStart(2, '0')}`}</strong>
       <small>${entry.discovered
-        ? (en ? `Observed ${entry.totalObserved}×` : `観察 ${entry.totalObserved}回`)
-        : esc(entry.areaNames.slice(0, 2).join(en ? ' · ' : '・'))}</small>
+        ? P(`観察 ${entry.totalObserved}回`, `Observed ${entry.totalObserved}×`, `Visto ${entry.totalObserved}×`, `Visto ${entry.totalObserved}×`)
+        : esc(entry.areaNames.slice(0, 2).join(isJa ? '・' : ' · '))}</small>
     </button>`;
   }).join('');
 
@@ -284,63 +315,75 @@ export function renderV33PhenomenaTab(g, storyEngine, {
     const first = picked.firstObserved;
     const firstPlace = first && Number.isInteger(first.areaId) && areas[first.areaId]
       ? locAreaName(first.areaId)
-      : (en ? 'Stardust Workshop' : '星屑工房');
+      : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar');
     detailHtml = `<section class="v33-phenom-detail ornate-panel">
       ${filigreeCorners()}
       <div class="v33-phenom-hero tone-${picked.fxTone}${picked.discovered ? '' : ' is-silhouette'}">
         ${picked.discovered && bgVis?.imgPath ? `<img src="${bgVis.imgPath}" alt="" decoding="async">` : ''}
         <div class="v33-phenom-hero-fx" aria-hidden="true"></div>
         <div class="v33-phenom-hero-cap">
-          <span>${esc(picked.scopeLabel)}${en ? ' / ' : ' ／ '}No.${String(picked.order).padStart(2, '0')}</span>
-          <h3>${picked.discovered ? esc(picked.name) : (en ? 'Undiscovered Magic Phenomenon' : '未発見の魔法現象')}</h3>
+          <span>${esc(picked.scopeLabel)}${isJa ? ' ／ ' : ' / '}No.${String(picked.order).padStart(2, '0')}</span>
+          <h3>${picked.discovered ? esc(picked.name) : P('未発見の魔法現象', 'Undiscovered Magic Phenomenon', 'Fenómeno mágico por descubrir', 'Fenômeno mágico não descoberto')}</h3>
         </div>
       </div>
       <div class="v33-phenom-body">
         <div class="v33-phenom-tags">
-          <span>${en ? 'Locations: ' : '関連場所：'}${esc(picked.areaNames.join(en ? ' · ' : '・'))}</span>
-          ${picked.relatedSkills.length ? `<span>${en ? 'Related Skills: ' : '関連能力：'}${esc(picked.relatedSkills.join(en ? ' · ' : '・'))}</span>` : ''}
+          <span>${P('関連場所：', 'Locations: ', 'Lugares: ', 'Locais: ')}${esc(picked.areaNames.join(isJa ? '・' : ' · '))}</span>
+          ${picked.relatedSkills.length ? `<span>${P('関連能力：', 'Related Skills: ', 'Habilidades: ', 'Habilidades: ')}${esc(picked.relatedSkills.join(isJa ? '・' : ' · '))}</span>` : ''}
         </div>
         ${picked.discovered
           ? `<p>${esc(picked.desc)}</p>
-             <div class="v33-study-note"><strong>${en ? 'Titi’s Study Note' : 'ティティの考察'}</strong><p>${esc(picked.studyNote)}</p></div>
+             <div class="v33-study-note"><strong>${P('ティティの考察', 'Titi’s Study Note', 'Nota de estudio de Titi', 'Nota de estudo de Titi')}</strong><p>${esc(picked.studyNote)}</p></div>
              ${first ? `<div class="v33-first-obs-box">
-               <strong>${en ? 'First Observation Record' : '初回観察の記録'}</strong>
-               <small>${en
-                 ? `Day ${first.day} · ${esc(firstPlace)} (${esc(locPhase(first.phase))})`
-                 : `${first.day}日目 ・ ${esc(firstPlace)}（${esc(phases[first.phase] || '昼')}）`}</small>
-               ${first.participants?.length ? `<small>${en ? 'Companions Present: ' : '居合わせた仲間：'}${esc(first.participants.join(en ? ', ' : '・'))}</small>` : ''}
+               <strong>${P('初回観察の記録', 'First Observation Record', 'Primera observación', 'Registro da primeira observação')}</strong>
+               <small>${P(
+                 `${first.day}日目 ・ ${esc(firstPlace)}（${esc(phases[first.phase] || '昼')}）`,
+                 `Day ${first.day} · ${esc(firstPlace)} (${esc(locPhase(first.phase))})`,
+                 `Día ${first.day} · ${esc(firstPlace)} (${esc(locPhase(first.phase))})`,
+                 `Dia ${first.day} · ${esc(firstPlace)} (${esc(locPhase(first.phase))})`
+               )}</small>
+               ${first.participants?.length ? `<small>${P('居合わせた仲間：', 'Companions Present: ', 'Compañeros presentes: ', 'Companheiros presentes: ')}${esc(first.participants.join(isJa ? '・' : ', '))}</small>` : ''}
                <p>${esc(first.summary)}</p>
              </div>` : ''}
              <div class="v33-comp-box">
-               <strong>${en ? `Comparative Observations (${picked.comparisons.length})` : `比較観察の記録（${picked.comparisons.length}件）`}</strong>
+               <strong>${P(`比較観察の記録（${picked.comparisons.length}件）`, `Comparative Observations (${picked.comparisons.length})`, `Observaciones comparativas (${picked.comparisons.length})`, `Observações comparativas (${picked.comparisons.length})`)}</strong>
                ${picked.comparisons.length
                  ? `<ul>${picked.comparisons.slice(-4).reverse().map(c =>
-                     `<li><span>${en ? `Day ${c.day} · ${esc(c.diffLabel)}` : `${c.day}日目・${esc(c.diffLabel)}`}</span><small>${esc(c.note)}</small></li>`
+                     `<li><span>${P(`${c.day}日目・${esc(c.diffLabel)}`, `Day ${c.day} · ${esc(c.diffLabel)}`, `Día ${c.day} · ${esc(c.diffLabel)}`, `Dia ${c.day} · ${esc(c.diffLabel)}`)}</span><small>${esc(c.note)}</small></li>`
                    ).join('')}</ul>`
-                 : `<small class="muted">${en
-                     ? 'Observe this phenomenon again in a different time of day, region, or with different companions to add comparative entries.'
-                     : '別の時間帯・地域・仲間や能力の組み合わせで再観察すると、比較記録が追記されます。'}</small>`}
+                 : `<small class="muted">${P(
+                     '別の時間帯・地域・仲間や能力の組み合わせで再観察すると、比較記録が追記されます。',
+                     'Observe this phenomenon again in a different time of day, region, or with different companions to add comparative entries.',
+                     'Vuelve a observar este fenómeno en otro horario, región o con otros compañeros para sumar notas comparativas.',
+                     'Observe este fenômeno novamente em outro horário, região ou com outros companheiros para adicionar registros comparativos.'
+                   )}</small>`}
              </div>`
           : `<div class="v33-hint-box">
-               <strong>${en ? 'Discovery Hint' : '発見のヒント'}</strong>
+               <strong>${P('発見のヒント', 'Discovery Hint', 'Pista de descubrimiento', 'Dica de descoberta')}</strong>
                <p>${esc(picked.hint)}</p>
-               ${!simEnabled ? `<small class="muted">${en
-                 ? '* Enable "Autonomous Toymel Life" in Settings to witness magic phenomena in the workshop and regions.'
-                 : '※ 設定で「トイメルの自律生活」を有効にすると、工房や探索地域で魔法現象と出会えます。'}</small>` : ''}
+               ${!simEnabled ? `<small class="muted">${P(
+                 '※ 設定で「トイメルの自律生活」を有効にすると、工房や探索地域で魔法現象と出会えます。',
+                 '* Enable "Autonomous Toymel Life" in Settings to witness magic phenomena in the workshop and regions.',
+                 '* Activa «Vida autónoma Toymel» en Ajustes para presenciar fenómenos mágicos en el taller y las regiones.',
+                 '* Ative “Vida autônoma dos Toymel” em Ajustes para presenciar fenômenos mágicos na oficina e nas regiões.'
+               )}</small>` : ''}
              </div>`}
       </div>
     </section>`;
   }
 
-  return `<section class="v33-phenom-wrap" aria-label="${en ? 'Magic Phenomena Encyclopedia' : '魔法現象図鑑'}">
+  return `<section class="v33-phenom-wrap" aria-label="${P('魔法現象図鑑', 'Magic Phenomena Encyclopedia', 'Guía de Fenómenos Mágicos', 'Guia de Fenômenos Mágicos')}">
     <div class="v33-summary-strip ornate-panel">
       <div class="v33-summary-metrics">
-        <span>${en ? `Magic Phenomena <b>${view.discoveredCount}</b> / ${view.total}` : `魔法現象図鑑 <b>${view.discoveredCount}</b> / ${view.total}種`}</span>
-        <span>${en ? `Comparisons <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>` : `比較観察 <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>件`}</span>
+        <span>${P(`魔法現象図鑑 <b>${view.discoveredCount}</b> / ${view.total}種`, `Magic Phenomena <b>${view.discoveredCount}</b> / ${view.total}`, `Fenómenos mágicos <b>${view.discoveredCount}</b> / ${view.total}`, `Fenômenos mágicos <b>${view.discoveredCount}</b> / ${view.total}`)}</span>
+        <span>${P(`比較観察 <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>件`, `Comparisons <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>`, `Comparativas <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>`, `Comparativas <b>${g.story?.v33?.aggregates?.comparisonCount || 0}</b>`)}</span>
       </div>
-      <small class="muted">${en
-        ? 'Phenomena are entered in the encyclopedia only after Titi observes and records them. Each event is counted once.'
-        : '発生した現象を観察・記録して初めて図鑑に載ります。同じ出来事の重複計上はされません。'}</small>
+      <small class="muted">${P(
+        '発生した現象を観察・記録して初めて図鑑に載ります。同じ出来事の重複計上はされません。',
+        'Phenomena are entered in the encyclopedia only after Titi observes and records them. Each event is counted once.',
+        'Los fenómenos solo entran en la guía cuando Titi los observa y registra. Cada suceso se cuenta una sola vez.',
+        'Os fenômenos só entram no guia depois que Titi os observa e registra. Cada ocorrência é contada apenas uma vez.'
+      )}</small>
     </div>
     ${observableBanner}
     <div class="v33-phenom-split">
@@ -359,23 +402,26 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
   archives = [],
   failedArt = null
 } = {}) {
-  const en = isEn();
+  const lang = getLang();
+  const isJa = lang === 'ja';
+  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
   const simStory = storyEngine?.simStory ?? null;
   const simEnabled = Boolean(storyEngine?.simEnabled);
   const v33 = g?.story?.v33;
   const earnedCount = Object.keys(v33?.achievements || {}).length;
   const equippedTitle = getEquippedTitleLabel(g);
+  const arcUnlocked = archives.filter(a => a.unlocked).length;
 
   const subTabs = [
-    {id: 'records', label: en ? `Archives (${archives.filter(a => a.unlocked).length}/${archives.length})` : `研究記録（${archives.filter(a => a.unlocked).length}/${archives.length}）`},
-    {id: 'goals', label: en ? 'Goals & Overview' : '長期目標・収集'},
-    {id: 'achievements', label: en ? `Achievements (${earnedCount}/${RESEARCH_ACHIEVEMENTS.length})` : `研究功績・称号（${earnedCount}/${RESEARCH_ACHIEVEMENTS.length}）`},
-    {id: 'milestones', label: en ? 'Milestones' : '記念日・節目'}
+    {id: 'records', label: P(`研究記録（${arcUnlocked}/${archives.length}）`, `Archives (${arcUnlocked}/${archives.length})`, `Archivos (${arcUnlocked}/${archives.length})`, `Arquivos (${arcUnlocked}/${archives.length})`)},
+    {id: 'goals', label: P('長期目標・収集', 'Goals & Overview', 'Metas y resumen', 'Metas e resumo')},
+    {id: 'achievements', label: P(`研究功績・称号（${earnedCount}/${RESEARCH_ACHIEVEMENTS.length}）`, `Achievements (${earnedCount}/${RESEARCH_ACHIEVEMENTS.length})`, `Logros (${earnedCount}/${RESEARCH_ACHIEVEMENTS.length})`, `Conquistas (${earnedCount}/${RESEARCH_ACHIEVEMENTS.length})`)},
+    {id: 'milestones', label: P('記念日・節目', 'Milestones', 'Hitos', 'Marcos')}
   ];
 
   const subBar = `<div class="v33-subtab-row" role="tablist">
     ${subTabs.map(t => `<button type="button" class="sj-album-chip${archiveSubTab === t.id ? ' is-selected' : ''}" data-act="v33ArchiveSub" data-arg="${t.id}">${esc(t.label)}</button>`).join('')}
-    ${equippedTitle ? `<span class="v33-equipped-ribbon">✦ ${en ? `Title: "${esc(equippedTitle)}"` : `現在の称号「${esc(equippedTitle)}」`}</span>` : ''}
+    ${equippedTitle ? `<span class="v33-equipped-ribbon">✦ ${P(`現在の称号「${esc(equippedTitle)}」`, `Title: "${esc(equippedTitle)}"`, `Título: «${esc(equippedTitle)}»`, `Título: “${esc(equippedTitle)}”`)}</span>` : ''}
   </div>`;
 
   let bodyHtml = '';
@@ -385,7 +431,7 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
     const col = buildCollectionSummary(g, storyEngine, {simStory, simEnabled});
     bodyHtml = `<div class="v33-goals-layout">
       <section class="ornate-panel v33-goals-box">
-        <h4>${en ? 'Active Long-Term Goals' : 'いま取り組める長期目標'}</h4>
+        <h4>${P('いま取り組める長期目標', 'Active Long-Term Goals', 'Metas a largo plazo', 'Metas de longo prazo')}</h4>
         <div class="v33-goal-list">
           ${goals.map(gl => `<article class="v33-goal-card${gl.done ? ' is-done' : ''}">
             <div>
@@ -396,33 +442,39 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
             <div class="v33-goal-right">
               <span class="v33-goal-prog">${esc(gl.progressText)}</span>
               ${!gl.done && gl.action
-                ? `<button type="button" class="btn brass-btn" data-act="${gl.action.act}" data-arg="${gl.action.arg}">${en ? 'Open' : '開く'}</button>`
-                : `<span class="v33-done-seal">${en ? 'Complete' : '達成'}</span>`}
+                ? `<button type="button" class="btn brass-btn" data-act="${gl.action.act}" data-arg="${gl.action.arg}">${P('開く', 'Open', 'Abrir', 'Abrir')}</button>`
+                : `<span class="v33-done-seal">${P('達成', 'Complete', 'Logrado', 'Concluído')}</span>`}
             </div>
           </article>`).join('')}
         </div>
       </section>
       <section class="ornate-panel v33-col-box">
-        <h4>${en ? 'Collection & Research Overview' : '収集・研究の全体見取り図'}</h4>
+        <h4>${P('収集・研究の全体見取り図', 'Collection & Research Overview', 'Resumen de colección y estudio', 'Resumo de coleção e pesquisa')}</h4>
         <div class="v33-col-grid">
-          <div class="v33-col-item"><span>${en ? 'Toymel Grimoire (Discovered)' : 'トイメル図鑑（発見済）'}</span><b>${col.species.discovered} / ${col.species.total}${en ? '' : '種'}</b><small>${en ? `Befriended: ${col.species.ownedUnique} species (${col.species.totalPets} total)` : `現在所持：${col.species.ownedUnique}種（計${col.species.totalPets}体）`}</small></div>
-          <div class="v33-col-item"><span>${en ? 'Advanced Symbiosis Research' : '高度生命共生研究'}</span><b>${col.research.completed} / ${col.research.total}${en ? '' : '課題'}</b><small>${en ? '6 Fields × 3 Tiers' : '6分野×3段階'}</small></div>
-          <div class="v33-col-item"><span>${en ? 'Magic Phenomena' : '魔法現象図鑑'}</span><b>${col.phenomena.discovered} / ${col.phenomena.total}${en ? '' : '種'}</b><small>${en ? '4 Workshop · 8 Regional' : '工房4種・地域8種'}</small></div>
-          <div class="v33-col-item"><span>${en ? 'Achievements & Titles' : '研究功績・称号'}</span><b>${col.achievements.earned} / ${col.achievements.total}${en ? '' : '件'}</b><small>${en ? 'Commemorative titles only (no stat buffs)' : '記念称号のみ（能力補正なし）'}</small></div>
-          <div class="v33-col-item"><span>${en ? 'Main Story (8 Chapters)' : 'メイン物語（全8章）'}</span><b>${col.stories.mainCompleted} / ${col.stories.mainTotal}${en ? '' : '話'}</b><small>${en ? `Post-Game: ${col.stories.postGameCompleted} / ${col.stories.postGameTotal}` : `クリア後物語：${col.stories.postGameCompleted} / ${col.stories.postGameTotal}話`}</small></div>
-          <div class="v33-col-item"><span>${en ? 'Materials & Prototype Toys' : '素材・原型玩具（発見済）'}</span><b>${en ? `Materials ${col.materials.discovered}/${col.materials.total}` : `素材 ${col.materials.discovered}/${col.materials.total}`}</b><small>${en ? `Prototype Toys ${col.toys.discovered}/${col.toys.total}` : `原型玩具 ${col.toys.discovered}/${col.toys.total}種`}</small></div>
+          <div class="v33-col-item"><span>${P('トイメル図鑑（発見済）', 'Toymel Grimoire (Discovered)', 'Grimorio Toymel (descubiertos)', 'Grimório Toymel (descobertos)')}</span><b>${col.species.discovered} / ${col.species.total}${isJa ? '種' : ''}</b><small>${P(`現在所持：${col.species.ownedUnique}種（計${col.species.totalPets}体）`, `Befriended: ${col.species.ownedUnique} species (${col.species.totalPets} total)`, `Compañeros: ${col.species.ownedUnique} esp. (${col.species.totalPets} en total)`, `Companheiros: ${col.species.ownedUnique} esp. (${col.species.totalPets} no total)`)}</small></div>
+          <div class="v33-col-item"><span>${P('高度生命共生研究', 'Advanced Symbiosis Research', 'Estudios de Convivencia', 'Estudos de Convivência')}</span><b>${col.research.completed} / ${col.research.total}${isJa ? '課題' : ''}</b><small>${P('6分野×3段階', '6 Fields × 3 Tiers', '6 campos × 3 niveles', '6 áreas × 3 níveis')}</small></div>
+          <div class="v33-col-item"><span>${P('魔法現象図鑑', 'Magic Phenomena', 'Fenómenos Mágicos', 'Fenômenos Mágicos')}</span><b>${col.phenomena.discovered} / ${col.phenomena.total}${isJa ? '種' : ''}</b><small>${P('工房4種・地域8種', '4 Workshop · 8 Regional', '4 taller · 8 regionales', '4 oficina · 8 regionais')}</small></div>
+          <div class="v33-col-item"><span>${P('研究功績・称号', 'Achievements & Titles', 'Logros y títulos', 'Conquistas e títulos')}</span><b>${col.achievements.earned} / ${col.achievements.total}${isJa ? '件' : ''}</b><small>${P('記念称号のみ（能力補正なし）', 'Commemorative titles only (no stat buffs)', 'Solo títulos conmemorativos (sin bonos)', 'Apenas títulos comemorativos (sem bônus)')}</small></div>
+          <div class="v33-col-item"><span>${P('メイン物語（全8章）', 'Main Story (8 Chapters)', 'Historia principal (8 cap.)', 'História principal (8 cap.)')}</span><b>${col.stories.mainCompleted} / ${col.stories.mainTotal}${isJa ? '話' : ''}</b><small>${P(`クリア後物語：${col.stories.postGameCompleted} / ${col.stories.postGameTotal}話`, `Post-Game: ${col.stories.postGameCompleted} / ${col.stories.postGameTotal}`, `Posthistoria: ${col.stories.postGameCompleted} / ${col.stories.postGameTotal}`, `Pós-jogo: ${col.stories.postGameCompleted} / ${col.stories.postGameTotal}`)}</small></div>
+          <div class="v33-col-item"><span>${P('素材・原型玩具（発見済）', 'Materials & Prototype Toys', 'Materiales y prototipos', 'Materiais e protótipos')}</span><b>${P(`素材 ${col.materials.discovered}/${col.materials.total}`, `Materials ${col.materials.discovered}/${col.materials.total}`, `Materiales ${col.materials.discovered}/${col.materials.total}`, `Materiais ${col.materials.discovered}/${col.materials.total}`)}</b><small>${P(`原型玩具 ${col.toys.discovered}/${col.toys.total}種`, `Prototype Toys ${col.toys.discovered}/${col.toys.total}`, `Prototipos ${col.toys.discovered}/${col.toys.total}`, `Protótipos ${col.toys.discovered}/${col.toys.total}`)}</small></div>
         </div>
-        <p class="v33-unbounded-note">${en
-          ? `Open-ended records (not counted in completion %): Memory Album ${col.unbounded.albumEntries} · Post-Clear Observations ${col.unbounded.observations} · Comparisons ${col.unbounded.comparisons}`
-          : `上限のない継続記録（達成率の分母には含めません）：思い出アルバム ${col.unbounded.albumEntries}件 ／ クリア後観察 ${col.unbounded.observations}件 ／ 比較観察 ${col.unbounded.comparisons}件`}</p>
+        <p class="v33-unbounded-note">${P(
+          `上限のない継続記録（達成率の分母には含めません）：思い出アルバム ${col.unbounded.albumEntries}件 ／ クリア後観察 ${col.unbounded.observations}件 ／ 比較観察 ${col.unbounded.comparisons}件`,
+          `Open-ended records (not counted in completion %): Memory Album ${col.unbounded.albumEntries} · Post-Clear Observations ${col.unbounded.observations} · Comparisons ${col.unbounded.comparisons}`,
+          `Registros continuos (fuera del % de progreso): Álbum ${col.unbounded.albumEntries} · Observaciones ${col.unbounded.observations} · Comparativas ${col.unbounded.comparisons}`,
+          `Registros contínuos (fora da % de conclusão): Álbum ${col.unbounded.albumEntries} · Observações ${col.unbounded.observations} · Comparativas ${col.unbounded.comparisons}`
+        )}</p>
       </section>
     </div>`;
   } else if (archiveSubTab === 'achievements') {
     bodyHtml = `<div class="v33-ach-head-note ornate-panel">
-      <p>${en
-        ? 'All Research Achievements and Titles are purely commemorative—they grant no stat bonuses, multipliers, or content gates. Once earned, a title is yours to keep forever.'
-        : '研究功績と称号はすべて純粋な記念です。能力補正や報酬倍率、コンテンツ制限はありません。一度獲得した称号は編成や仲間が変わっても失われません。'}</p>
-      ${equippedTitle ? `<button type="button" class="btn plain" data-act="v33EquipTitle" data-arg="">${en ? 'Remove Title' : '称号表示を外す'}</button>` : ''}
+      <p>${P(
+        '研究功績と称号はすべて純粋な記念です。能力補正や報酬倍率、コンテンツ制限はありません。一度獲得した称号は編成や仲間が変わっても失われません。',
+        'All Research Achievements and Titles are purely commemorative—they grant no stat bonuses, multipliers, or content gates. Once earned, a title is yours to keep forever.',
+        'Todos los logros y títulos son puramente conmemorativos: no otorgan bonos ni bloquean contenido. Una vez obtenidos, se conservan para siempre.',
+        'Todas as conquistas e títulos são puramente comemorativos: não concedem bônus nem bloqueiam conteúdo. Uma vez obtidos, ficam salvos para sempre.'
+      )}</p>
+      ${equippedTitle ? `<button type="button" class="btn plain" data-act="v33EquipTitle" data-arg="">${P('称号表示を外す', 'Remove Title', 'Quitar título', 'Remover título')}</button>` : ''}
     </div>
     <div class="v33-ach-grid">
       ${RESEARCH_ACHIEVEMENTS.map(rawAch => {
@@ -434,16 +486,16 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
           <div class="v33-ach-top">
             <span class="v33-ach-num">#${String(ach.order).padStart(2, '0')}</span>
             <span class="v33-status-tag ${earned ? 'is-completed' : 'is-locked'}">${earned
-              ? (en ? `Earned Day ${rec.earnedAtDay}` : `${rec.earnedAtDay}日目獲得`)
-              : (en ? 'Locked' : '未獲得')}</span>
+              ? P(`${rec.earnedAtDay}日目獲得`, `Earned Day ${rec.earnedAtDay}`, `Obtenido día ${rec.earnedAtDay}`, `Obtido dia ${rec.earnedAtDay}`)
+              : P('未獲得', 'Locked', 'Bloqueado', 'Bloqueado')}</span>
           </div>
-          <h4>${en ? `Title: "${esc(ach.title)}"` : `称号「${esc(ach.title)}」`}</h4>
+          <h4>${P(`称号「${esc(ach.title)}」`, `Title: "${esc(ach.title)}"`, `Título: «${esc(ach.title)}»`, `Título: “${esc(ach.title)}”`)}</h4>
           <small class="v33-ach-name">${esc(ach.name)}</small>
           <p>${esc(ach.desc)}</p>
           ${earned
             ? `<button type="button" class="btn ${isEquipped ? 'primary' : 'brass-btn'}" data-act="v33EquipTitle" data-arg="${isEquipped ? '' : ach.id}">${isEquipped
-                ? (en ? 'Displayed (Remove)' : '表示中（外す）')
-                : (en ? 'Display This Title' : 'この称号をつける')}</button>`
+                ? P('表示中（外す）', 'Displayed (Remove)', 'En uso (quitar)', 'Em uso (remover)')
+                : P('この称号をつける', 'Display This Title', 'Mostrar título', 'Exibir título')}</button>`
             : ''}
         </article>`;
       }).join('')}
@@ -456,7 +508,7 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
         return `<article class="v33-ms-card ornate-panel">
           ${vis?.imgPath ? `<img class="v33-ms-thumb" src="${vis.imgPath}" alt="" decoding="async">` : '<span class="v33-ms-emblem" aria-hidden="true">✦</span>'}
           <div>
-            <small>${Number.isInteger(m.day) ? (en ? `Day ${m.day}` : `${m.day}日目`) : (en ? 'Cherished Milestone' : '大切な節目の記録')}</small>
+            <small>${Number.isInteger(m.day) ? P(`${m.day}日目`, `Day ${m.day}`, `Día ${m.day}`, `Dia ${m.day}`) : P('大切な節目の記録', 'Cherished Milestone', 'Hito especial', 'Marco especial')}</small>
             <h4>${esc(m.label)}</h4>
             <p>${esc(m.detail)}</p>
           </div>
@@ -466,16 +518,16 @@ export function renderV33ArchivesAndMasteryTab(g, storyEngine, {
   } else {
     bodyHtml = `<div class="sj-archive-grid">${archives.map(arc => `<article class="sj-archive-card ornate-panel${arc.unlocked ? '' : ' is-locked'}">
       <div class="sj-archive-head">
-        <strong>${arc.unlocked ? esc(arc.title) : (en ? 'Undeciphered Archive' : '未解読の研究記録')}</strong>
-        <span class="sj-status ${arc.unlocked ? 'is-done' : 'is-locked'}">${arc.unlocked ? (en ? 'Readable' : '閲覧可') : (en ? 'Locked' : '未発見')}</span>
+        <strong>${arc.unlocked ? esc(arc.title) : P('未解読の研究記録', 'Undeciphered Archive', 'Archivo sin descifrar', 'Arquivo não decifrado')}</strong>
+        <span class="sj-status ${arc.unlocked ? 'is-done' : 'is-locked'}">${arc.unlocked ? P('閲覧可', 'Readable', 'Legible', 'Legível') : P('未発見', 'Locked', 'Bloqueado', 'Bloqueado')}</span>
       </div>
       <p>${arc.unlocked
         ? esc(arc.excerpt)
-        : (en ? 'Advance the story and regional research to gather Celestia’s and Titi’s notes here.' : '物語と各地の研究を進めると、セレスティアやティティの研究記録がここへ集まります。')}</p>
+        : P('物語と各地の研究を進めると、セレスティアやティティの研究記録がここへ集まります。', 'Advance the story and regional research to gather Celestia’s and Titi’s notes here.', 'Avanza en la historia y en los estudios regionales para reunir aquí las notas de Celestia y Titi.', 'Avance na história e nos estudos regionais para reunir aqui as anotações de Celestia e Titi.')}</p>
     </article>`).join('')}</div>`;
   }
 
-  return `<section class="v33-mastery-wrap" aria-label="${en ? 'Archives & Mastery' : '研究記録と功績'}">
+  return `<section class="v33-mastery-wrap" aria-label="${P('研究記録と功績', 'Archives & Mastery', 'Archivos y logros', 'Arquivos e conquistas')}">
     ${subBar}
     ${bodyHtml}
   </section>`;
