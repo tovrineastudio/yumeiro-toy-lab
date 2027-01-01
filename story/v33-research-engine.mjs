@@ -564,7 +564,8 @@ export function isMajorResearchReadyForArc6(g) {
 function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const isCjk = isJa || lang === 'zh-TW';
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const locTask = isJa ? task : locResearchTask(task);
   const {simStory = null, simEnabled = false} = ctx;
   const agg = v33.aggregates;
@@ -584,8 +585,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
   const samplePetNames = pets.slice(0, 3).map(p => displayPetName(p));
   const areaNamesObserved = agg.postClearVisitedAreas.map(id => locAreaName(id)).filter(Boolean);
   const skillsObservedLabels = agg.skillsObserved.map(sk => locSkill(sk));
-  const sep = isJa ? '・' : ', ';
-  const companionsFallback = P('仲間たち', 'our companions', 'nuestros compañeros', 'nossos companheiros');
+  const sep = isCjk ? '・' : ', ';
+  const companionsFallback = P('仲間たち', 'our companions', 'nuestros compañeros', 'nossos companheiros', '夥伴們');
   const sampleJoined = samplePetNames.join(sep) || companionsFallback;
 
   let checks = [];
@@ -603,7 +604,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `仲間の多様性（図鑑 ${catalogSpeciesCount}/6種 または 仲間 ${pets.length}/2体）`,
             `Companion diversity (Grimoire ${catalogSpeciesCount}/6 species or ${pets.length}/2 companions)`,
             `Diversidad de compañeros (Grimorio ${catalogSpeciesCount}/6 esp. o ${pets.length}/2 compañeros)`,
-            `Diversidade de companheiros (Grimório ${catalogSpeciesCount}/6 esp. ou ${pets.length}/2 companheiros)`
+            `Diversidade de companheiros (Grimório ${catalogSpeciesCount}/6 esp. ou ${pets.length}/2 companheiros)`,
+            `夥伴的多樣性（圖鑑 ${catalogSpeciesCount}/6種 或 夥伴 ${pets.length}/2位）`
           ),
           done: diversityOk
         },
@@ -612,7 +614,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後の仲間・生命観察（${obsN}/1件）`,
             `Post-clear companion/life observation (${obsN}/1)`,
             `Observación de vida tras la historia (${obsN}/1)`,
-            `Observação de vida no pós-jogo (${obsN}/1)`
+            `Observação de vida no pós-jogo (${obsN}/1)`,
+            `通關後的夥伴・生命觀察（${obsN}/1件）`
           ),
           done: obsOk
         }
@@ -621,13 +624,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `現在までに${catalogSpeciesCount}種のトイメルを図鑑へ記録し、工房には${pets.length}体の仲間（${samplePetNames.join('・') || '仲間たち'}など）が暮らしている。`,
         `Recorded ${catalogSpeciesCount} Toymel species in the Grimoire so far, with ${pets.length} companions (${sampleJoined}) now living in the workshop.`,
         `Se han registrado ${catalogSpeciesCount} especies Toymel en el Grimorio y ${pets.length} compañeros (${sampleJoined}) viven ahora en el taller.`,
-        `Foram registradas ${catalogSpeciesCount} espécies Toymel no Grimório, e ${pets.length} companheiros (${sampleJoined}) vivem agora na oficina.`
+        `Foram registradas ${catalogSpeciesCount} espécies Toymel no Grimório, e ${pets.length} companheiros (${sampleJoined}) vivem agora na oficina.`,
+        `至今已在圖鑑記錄了 ${catalogSpeciesCount} 種托伊梅爾，工房裡正生活著 ${pets.length} 位夥伴（如${sampleJoined}等）。`
       );
       dynamicComparison = P(
         '異なる種族を並べて観察すると、属性や探索能力だけでなく日々の仕草や得意分野にも明確な広がりが見られた。',
         'Observing different species side by side revealed wide differences not only in attributes and field skills, but in everyday gestures and favorite pastimes.',
         'Observar distintas especies juntas reveló claras diferencias no solo en atributos y habilidades, sino también en gestos y aficiones diarias.',
-        'Observar espécies diferentes lado a lado revelou amplas diferenças não só em atributos e habilidades, mas nos gestos e hábitos do dia a dia.'
+        'Observar espécies diferentes lado a lado revelou amplas diferenças não só em atributos e habilidades, mas nos gestos e hábitos do dia a dia.',
+        '將不同種族並列觀察後發現，不只是屬性與探索能力，連日常的小動作與擅長的事物都展現出鮮明的多樣性。'
       );
       break;
     }
@@ -643,7 +648,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `異なる複数個体の観察・記録（${obsD}/2体）`,
             `Observe & record multiple distinct companions (${obsD}/2)`,
             `Observa y registra varios compañeros distintos (${obsD}/2)`,
-            `Observe e registre vários companheiros distintos (${obsD}/2)`
+            `Observe e registre vários companheiros distintos (${obsD}/2)`,
+            `觀察並記錄多位不同個體（${obsD}/2位）`
           ),
           done: distinctObserved >= 2
         },
@@ -652,7 +658,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後の個性比較・交流（${obsP}/2件）`,
             `Post-clear personality comparisons & moments (${obsP}/2)`,
             `Comparaciones de personalidad y encuentros (${obsP}/2)`,
-            `Comparações de personalidade e encontros (${obsP}/2)`
+            `Comparações de personalidade e encontros (${obsP}/2)`,
+            `通關後的個性比較・互動（${obsP}/2件）`
           ),
           done: multiPetOk && agg.postClearObsCount >= 2
         }
@@ -662,26 +669,30 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `同じ種族の仲間同士を含め、${Math.max(2, distinctObserved)}体以上の個体をクリア後に観察・比較した。`,
             `Observed and compared ${Math.max(2, distinctObserved)} or more individuals after clearing the story, including Toymel of the same species.`,
             `Se observaron y compararon ${Math.max(2, distinctObserved)} o más individuos tras la historia, incluidos Toymel de la misma especie.`,
-            `Foram observados e comparados ${Math.max(2, distinctObserved)} ou mais indivíduos no pós-jogo, incluindo Toymel da mesma espécie.`
+            `Foram observados e comparados ${Math.max(2, distinctObserved)} ou mais indivíduos no pós-jogo, incluindo Toymel da mesma espécie.`,
+            `在通關後觀察並比較了包含同種族夥伴在內的 ${Math.max(2, distinctObserved)} 位以上個體。`
           )
         : P(
             `${Math.max(1, distinctObserved)}体以上の仲間（${samplePetNames.join('・') || '仲間たち'}）それぞれの様子を丁寧に観察した。`,
             `Carefully observed ${Math.max(1, distinctObserved)} or more companions (${sampleJoined}) in their own daily rhythms.`,
             `Se observó con cuidado a ${Math.max(1, distinctObserved)} o más compañeros (${sampleJoined}) en su propio ritmo cotidiano.`,
-            `Foram observados com cuidado ${Math.max(1, distinctObserved)} ou mais companheiros (${sampleJoined}) em seu próprio ritmo cotidiano.`
+            `Foram observados com cuidado ${Math.max(1, distinctObserved)} ou mais companheiros (${sampleJoined}) em seu próprio ritmo cotidiano.`,
+            `細心觀察了 ${Math.max(1, distinctObserved)} 位以上夥伴（${sampleJoined}）各自的日常模樣。`
           );
       dynamicComparison = samePair
         ? P(
             '同じ種族であっても反応の速さや好み、これまでの歩みによってまったく違う表情を見せることが確認できた。',
             'Even Toymel of the very same species showed remarkably different expressions depending on their temperament, preferences, and shared history.',
             'Incluso los Toymel de la misma especie mostraron expresiones muy distintas según su carácter, gustos e historia compartida.',
-            'Mesmo Toymel da mesma espécie mostraram expressões muito distintas conforme seu temperamento, gostos e história compartilhada.'
+            'Mesmo Toymel da mesma espécie mostraram expressões muito distintas conforme seu temperamento, gostos e história compartilhada.',
+            '確認了即使是同一種族，也會因反應快慢、喜好以及一路走來的經歷，而展現出截然不同的神情。'
           )
         : P(
             '異なる種族・異なる経験を持つ仲間同士を比べ、名前と日々がそれぞれの個性をくっきり際立たせていることが分かった。',
             'Comparing companions of different species and experiences showed how every name and shared day brings each individuality into sharp relief.',
             'Al comparar compañeros de distintas especies y vivencias, se vio cómo cada nombre y cada día compartido resalta su singularidad.',
-            'Comparar companheiros de espécies e vivências diferentes mostrou como cada nome e cada dia compartilhado realça sua individualidade.'
+            'Comparar companheiros de espécies e vivências diferentes mostrou como cada nome e cada dia compartilhado realça sua individualidade.',
+            '比較不同種族與不同經歷的夥伴後明白，名字與共同度過的每一天，正讓各自的個性更加鮮明立體。'
           );
       break;
     }
@@ -695,7 +706,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             '十分に経験を積んだ仲間（Lv.5以上 または 親密度5以上）',
             'Experienced companion (Lv. 5+ or Bond 5+)',
             'Compañero con experiencia (Nv. 5+ o Vínculo 5+)',
-            'Companheiro experiente (Nv. 5+ ou Vínculo 5+)'
+            'Companheiro experiente (Nv. 5+ ou Vínculo 5+)',
+            '累積充足經驗的夥伴（Lv.5以上 或 親密度5以上）'
           ),
           done: Boolean(grownPet)
         },
@@ -704,7 +716,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `多角的な成長観察記録（${gCnt}/3件）`,
             `Multi-angle growth observations (${gCnt}/3)`,
             `Observaciones variadas de crecimiento (${gCnt}/3)`,
-            `Observações variadas de crescimento (${gCnt}/3)`
+            `Observações variadas de crescimento (${gCnt}/3)`,
+            `多角度的成長觀察紀錄（${gCnt}/3件）`
           ),
           done: multiAngle
         }
@@ -714,32 +727,36 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `${grownPet.name}（Lv.${game.level(grownPet)}・親密度${grownPet.bond}）をはじめ、経験を積んだ仲間たちの歩みを複数の場面で観察した。`,
             `Observed experienced companions—including ${displayPetName(grownPet)} (Lv. ${game.level(grownPet)} · Bond ${grownPet.bond})—across multiple situations.`,
             `Se observó en diversas situaciones a compañeros con experiencia, entre ellos ${displayPetName(grownPet)} (Nv. ${game.level(grownPet)} · Vínculo ${grownPet.bond}).`,
-            `Foram observados em várias situações companheiros experientes, incluindo ${displayPetName(grownPet)} (Nv. ${game.level(grownPet)} · Vínculo ${grownPet.bond}).`
+            `Foram observados em várias situações companheiros experientes, incluindo ${displayPetName(grownPet)} (Nv. ${game.level(grownPet)} · Vínculo ${grownPet.bond}).`,
+            `在多個場合觀察了以${displayPetName(grownPet)}（Lv.${game.level(grownPet)}・親密度${grownPet.bond}）為首、累積豐富經驗的夥伴們的成長軌跡。`
           )
         : P(
             '経験を積んだ仲間たちの日々の変化を複数の角度から観察した。',
             'Observed how experienced companions grow and change from several different angles.',
             'Se observó desde varios ángulos cómo crecen y cambian los compañeros con experiencia.',
-            'Foi observado sob vários ângulos como os companheiros experientes crescem e mudam.'
+            'Foi observado sob vários ângulos como os companheiros experientes crescem e mudam.',
+            '從多個角度觀察了累積經驗的夥伴們在日常中的細微變化。'
           );
       dynamicComparison = P(
         '覚醒直後のぎこちない仕草と、探索や育成を重ねた後の落ち着いた振る舞いを比べると、経験が確かに個性を深めている。',
         'Comparing their hesitant first steps after awakening with their poised confidence after many expeditions proves that experience genuinely deepens who they are.',
         'Comparar sus primeros pasos tímidos al despertar con su serenidad tras varias expediciones confirma que la experiencia profundiza su carácter.',
-        'Comparar os passos tímidos logo após o despertar com a tranquilidade após várias expedições confirma que a experiência aprofunda quem eles são.'
+        'Comparar os passos tímidos logo após o despertar com a tranquilidade após várias expedições confirma que a experiência aprofunda quem eles são.',
+        '將剛甦醒時生澀的舉止，與歷經多次探索和培育後沉穩的姿態相比，能清楚看見經驗確實深化了他們的個性。'
       );
       break;
     }
     case 'A01': {
       const skillCount = agg.skillsObserved.length;
-      const skShown = skillsObservedLabels.slice(0, 3).join(sep) || P('探索能力', 'field skills', 'habilidades de campo', 'habilidades de campo');
+      const skShown = skillsObservedLabels.slice(0, 3).join(sep) || P('探索能力', 'field skills', 'habilidades de campo', 'habilidades de campo', '探索能力');
       checks = [
         {
           label: P(
             `クリア後の正式探索で異なる2種類以上の能力を使用（${Math.min(2, skillCount)}/2種）`,
             `Use 2+ distinct skills on formal post-clear expeditions (${Math.min(2, skillCount)}/2)`,
             `Usa 2+ habilidades distintas en expediciones tras la historia (${Math.min(2, skillCount)}/2)`,
-            `Use 2+ habilidades distintas em expedições pós-jogo (${Math.min(2, skillCount)}/2)`
+            `Use 2+ habilidades distintas em expedições pós-jogo (${Math.min(2, skillCount)}/2)`,
+            `於通關後的正式探索中使用2種以上不同能力（${Math.min(2, skillCount)}/2種）`
           ),
           done: skillCount >= 2
         }
@@ -748,27 +765,30 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `クリア後の正式探索で「${agg.skillsObserved.slice(0, 3).join('・') || '探索能力'}」を実際に使い、再生後の環境にどう応えるかを確かめた。`,
         `Used ${skShown} during formal post-clear expeditions to witness how restored lands respond.`,
         `Se emplearon ${skShown} en expediciones formales tras la historia para observar cómo responden las regiones restauradas.`,
-        `Foram usadas ${skShown} em expedições formais no pós-jogo para observar como as regiões restauradas respondem.`
+        `Foram usadas ${skShown} em expedições formais no pós-jogo para observar como as regiões restauradas respondem.`,
+        `於通關後的正式探索實際施展「${skShown}」，確認再生後的環境如何作出回應。`
       );
       dynamicComparison = P(
         '修復前には障害を開くための力として見えていた能力が、修復後は自然や野生トイメルと響き合う力として働いている。',
         'Skills that once seemed merely ways to clear obstacles now act as living harmonics—answering nature and wild Toymel alike.',
         'Habilidades que antes solo despejaban obstáculos actúan ahora como armonías vivas que dialogan con la naturaleza y los Toymel silvestres.',
-        'Habilidades que antes apenas abriam caminhos agora atuam como harmonias vivas que respondem à natureza e aos Toymel selvagens.'
+        'Habilidades que antes apenas abriam caminhos agora atuam como harmonias vivas que respondem à natureza e aos Toymel selvagens.',
+        '修復前看似只用來排除障礙的能力，在修復後成了與大自然和野生托伊梅爾共鳴對話的柔和力量。'
       );
       break;
     }
     case 'A02': {
       const skills2 = agg.skillsObserved.length >= 2;
       const multi2 = agg.multiSkillObsCount >= 2;
-      const skShown = skillsObservedLabels.slice(0, 4).join(sep) || P('複数の能力', 'multiple skills', 'varias habilidades', 'várias habilidades');
+      const skShown = skillsObservedLabels.slice(0, 4).join(sep) || P('複数の能力', 'multiple skills', 'varias habilidades', 'várias habilidades', '多種能力');
       checks = [
         {
           label: P(
             `正式探索で異なる2種類以上の能力を使用（${Math.min(2, agg.skillsObserved.length)}/2種）`,
             `Use 2+ distinct skills on formal expeditions (${Math.min(2, agg.skillsObserved.length)}/2)`,
             `Usa 2+ habilidades distintas en expediciones (${Math.min(2, agg.skillsObserved.length)}/2)`,
-            `Use 2+ habilidades distintas em expedições (${Math.min(2, agg.skillsObserved.length)}/2)`
+            `Use 2+ habilidades distintas em expedições (${Math.min(2, agg.skillsObserved.length)}/2)`,
+            `於正式探索中使用2種以上不同能力（${Math.min(2, agg.skillsObserved.length)}/2種）`
           ),
           done: skills2
         },
@@ -777,7 +797,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `複数能力を活かした正式探索・複合調査（${Math.min(2, agg.multiSkillObsCount)}/2回）`,
             `Multi-skill expeditions & paired surveys (${Math.min(2, agg.multiSkillObsCount)}/2)`,
             `Expediciones y estudios con varias habilidades (${Math.min(2, agg.multiSkillObsCount)}/2)`,
-            `Expedições e estudos combinando habilidades (${Math.min(2, agg.multiSkillObsCount)}/2)`
+            `Expedições e estudos combinando habilidades (${Math.min(2, agg.multiSkillObsCount)}/2)`,
+            `結合多種能力的正式探索・複合調查（${Math.min(2, agg.multiSkillObsCount)}/2次）`
           ),
           done: multi2
         }
@@ -786,13 +807,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `「${agg.skillsObserved.slice(0, 4).join('・') || '複数の能力'}」を正式探索の中で組み合わせ、それぞれの役割分担を記録した。`,
         `Combined ${skShown} across formal expeditions and documented how companions share roles.`,
         `Se combinaron ${skShown} en expediciones formales y se registró cómo se reparten los papeles los compañeros.`,
-        `Foram combinadas ${skShown} em expedições formais, registrando como os companheiros dividem seus papéis.`
+        `Foram combinadas ${skShown} em expedições formais, registrando como os companheiros dividem seus papéis.`,
+        `在正式探索中搭配運用「${skShown}」，記錄下夥伴之間彼此分工合作的方式。`
       );
       dynamicComparison = P(
         '単独の能力では気づきにくい地形や気配も、異なる力を持つ仲間が並ぶことで互いに補い合えることが見えてきた。',
         'Subtle terrain shifts and hidden traces that a single skill might miss become unmistakable when companions with complementary gifts walk side by side.',
         'Indicios sutiles del terreno que una sola habilidad pasaría por alto se vuelven evidentes cuando caminan juntos compañeros con dones complementarios.',
-        'Sinais sutis do terreno que uma só habilidade deixaria passar ficam claros quando companheiros de dons complementares caminham lado a lado.'
+        'Sinais sutis do terreno que uma só habilidade deixaria passar ficam claros quando companheiros de dons complementares caminham lado a lado.',
+        '單靠一種能力難以察覺的地形與氣息，只要擁有不同天賦的夥伴並肩同行，就能彼此補足、清晰顯現。'
       );
       break;
     }
@@ -805,7 +828,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `正式探索で3種類以上の能力を使用（${Math.min(3, agg.skillsObserved.length)}/3種）`,
             `Use 3+ distinct skills on formal expeditions (${Math.min(3, agg.skillsObserved.length)}/3)`,
             `Usa 3+ habilidades distintas en expediciones (${Math.min(3, agg.skillsObserved.length)}/3)`,
-            `Use 3+ habilidades distintas em expedições (${Math.min(3, agg.skillsObserved.length)}/3)`
+            `Use 3+ habilidades distintas em expedições (${Math.min(3, agg.skillsObserved.length)}/3)`,
+            `於正式探索中使用3種以上能力（${Math.min(3, agg.skillsObserved.length)}/3種）`
           ),
           done: skills3
         },
@@ -814,7 +838,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `複数能力の連携・共鳴観察（${Math.min(3, resonanceEvidence)}/3件）`,
             `Multi-skill cooperation & resonance records (${Math.min(3, resonanceEvidence)}/3)`,
             `Registros de cooperación y resonancia (${Math.min(3, resonanceEvidence)}/3)`,
-            `Registros de cooperação e ressonância (${Math.min(3, resonanceEvidence)}/3)`
+            `Registros de cooperação e ressonância (${Math.min(3, resonanceEvidence)}/3)`,
+            `多能力協力・共鳴觀察紀錄（${Math.min(3, resonanceEvidence)}/3件）`
           ),
           done: resonanceEvidence >= 3
         }
@@ -823,13 +848,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `${agg.skillsObserved.length}種の能力の探索実績と${phenomDiscoveredCount > 0 ? `${phenomDiscoveredCount}種の魔法現象観察を含む` : ''}複数体の連携記録を整理した。`,
         `Synthesized field records across ${agg.skillsObserved.length} distinct skills${phenomDiscoveredCount > 0 ? ` alongside ${phenomDiscoveredCount} observed magic phenomena` : ''} and multi-companion cooperation.`,
         `Se reunieron registros de ${agg.skillsObserved.length} habilidades distintas${phenomDiscoveredCount > 0 ? ` junto a ${phenomDiscoveredCount} fenómenos mágicos observados` : ''} y cooperación entre compañeros.`,
-        `Foram sintetizados registros de ${agg.skillsObserved.length} habilidades distintas${phenomDiscoveredCount > 0 ? ` junto a ${phenomDiscoveredCount} fenômenos mágicos observados` : ''} e cooperação entre companheiros.`
+        `Foram sintetizados registros de ${agg.skillsObserved.length} habilidades distintas${phenomDiscoveredCount > 0 ? ` junto a ${phenomDiscoveredCount} fenômenos mágicos observados` : ''} e cooperação entre companheiros.`,
+        `整理了 ${agg.skillsObserved.length} 種能力的探索實績，以及${phenomDiscoveredCount > 0 ? `包含 ${phenomDiscoveredCount} 種魔法現象觀察在內的` : ''}多位夥伴協力紀錄。`
       );
       dynamicComparison = P(
         '異なる能力が同じ場で重なるとき、単なる足し算ではなく環境そのものが応える柔らかな「共鳴」が生まれる。',
         'When distinct gifts overlap in the same place, the result is never mere addition—it is a gentle resonance that the world itself answers.',
         'Cuando dones distintos coinciden en un mismo lugar, no es una simple suma: nace una resonancia suave a la que el propio mundo responde.',
-        'Quando dons distintos se encontram no mesmo lugar, não é mera soma — nasce uma ressonância suave à qual o próprio mundo responde.'
+        'Quando dons distintos se encontram no mesmo lugar, não é mera soma — nasce uma ressonância suave à qual o próprio mundo responde.',
+        '當不同的能力在同一處交會時，並非單純相加，而是會誕生連環境本身都為之回應的柔和「共鳴」。'
       );
       break;
     }
@@ -843,7 +870,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `仲間が2体以上いる（現在 ${pets.length}体）`,
             `Have 2+ Toymel companions (currently ${pets.length})`,
             `Tener 2+ compañeros Toymel (ahora ${pets.length})`,
-            `Ter 2+ companheiros Toymel (agora ${pets.length})`
+            `Ter 2+ companheiros Toymel (agora ${pets.length})`,
+            `擁有2位以上夥伴（目前 ${pets.length}位）`
           ),
           done: hasTwo
         },
@@ -852,7 +880,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後の交流・共同観察（${Math.min(2, coCount)}/2回）`,
             `Post-clear shared moments & interactions (${Math.min(2, coCount)}/2)`,
             `Momentos compartidos tras la historia (${Math.min(2, coCount)}/2)`,
-            `Momentos compartilhados no pós-jogo (${Math.min(2, coCount)}/2)`
+            `Momentos compartilhados no pós-jogo (${Math.min(2, coCount)}/2)`,
+            `通關後的互動・共同觀察（${Math.min(2, coCount)}/2次）`
           ),
           done: coCount >= 2
         }
@@ -861,13 +890,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `${partyNames.length ? partyNames.join('・') : samplePetNames.join('・') || '仲間たち'}とともに星屑工房や探索先で過ごす時間を丁寧に記録した。`,
         `Recorded shared moments with ${who} in Stardust Workshop and out on the trail.`,
         `Se registraron momentos compartidos con ${who} en el Taller Estelar y en el camino.`,
-        `Foram registrados momentos compartilhados com ${who} na Oficina Estelar e nas trilhas.`
+        `Foram registrados momentos compartilhados com ${who} na Oficina Estelar e nas trilhas.`,
+        `細心記錄了與${who}在星屑工房及探索途中共同度過的時光。`
       );
       dynamicComparison = P(
         '一匹だけで過ごす静かな時間と、仲間がそばにいる時間を比べると、互いの気配が安心感を生んでいるのが分かる。',
         'Comparing quiet solitary moments with time spent beside another companion showed how mutual presence creates an immediate sense of warmth and safety.',
         'Comparar los ratos en solitario con el tiempo junto a otro compañero muestra cómo la presencia mutua brinda calidez y tranquilidad.',
-        'Comparar momentos sozinhos com o tempo ao lado de outro companheiro mostra como a presença mútua traz calor e tranquilidade.'
+        'Comparar momentos sozinhos com o tempo ao lado de outro companheiro mostra como a presença mútua traz calor e tranquilidade.',
+        '比較獨處的靜謐片刻與夥伴在身旁的時光，可以感受到彼此的存在自然帶來了溫暖與安心。'
       );
       break;
     }
@@ -879,7 +910,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `2体以上での探索帰還または共同生活記録（${Math.min(2, supportScore)}/2件）`,
             `Return from expeditions with 2+ companions or log shared life (${Math.min(2, supportScore)}/2)`,
             `Regresa con 2+ compañeros o registra convivencia (${Math.min(2, supportScore)}/2)`,
-            `Retorne com 2+ companheiros ou registre convivência (${Math.min(2, supportScore)}/2)`
+            `Retorne com 2+ companheiros ou registre convivência (${Math.min(2, supportScore)}/2)`,
+            `以2位以上編隊探索歸來或記錄共同生活（${Math.min(2, supportScore)}/2件）`
           ),
           done: supportScore >= 2
         }
@@ -889,19 +921,22 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `複数体での探索や工房での寄り添い、そして実際に芽生えた仲間同士の親しい関係（${simFriends}組）を観察した。`,
             `Observed multi-companion journeys, workshop companionship, and ${simFriends} genuine friendships blossoming between companions.`,
             `Se observaron viajes en grupo, compañía en el taller y ${simFriends} amistades genuinas floreciendo entre compañeros.`,
-            `Foram observadas viagens em grupo, convivência na oficina e ${simFriends} amizades genuínas florescendo entre companheiros.`
+            `Foram observadas viagens em grupo, convivência na oficina e ${simFriends} amizades genuínas florescendo entre companheiros.`,
+            `觀察了多位夥伴的同行探索、工房裡的相伴時光，以及夥伴間實際萌芽的深厚友誼（${simFriends}組）。`
           )
         : P(
             '2体以上の編成での探索や日々の育成・休息を通じて、仲間たちが自然に歩調を合わせて支え合う姿を観察した。',
             'Observed how companions match each other’s pace and support one another across multi-companion expeditions, care, and rest.',
             'Se observó cómo los compañeros acompasan su paso y se apoyan mutuamente en expediciones, cuidados y descansos.',
-            'Foi observado como os companheiros ajustam o passo e apoiam uns aos outros em expedições, cuidados e descansos.'
+            'Foi observado como os companheiros ajustam o passo e apoiam uns aos outros em expedições, cuidados e descansos.',
+            '透過2位以上編隊的探索及日常培育與休憩，觀察到夥伴們自然調整步調、互相扶持的模樣。'
           );
       dynamicComparison = P(
         '探索の疲労を分け合い、工房で隣り合って休む姿は、研究対象ではなく「共に暮らす仲間」そのものだった。',
         'Sharing the weariness of the road and resting side by side in the workshop reveals they are never mere subjects—they are true companions living together.',
         'Compartir el cansancio del camino y descansar juntos en el taller demuestra que no son simples objetos de estudio, sino verdaderos compañeros de vida.',
-        'Dividir o cansaço da trilha e descansar lado a lado na oficina mostra que eles não são meros objetos de estudo, mas verdadeiros companheiros de vida.'
+        'Dividir o cansaço da trilha e descansar lado a lado na oficina mostra que eles não são meros objetos de estudo, mas verdadeiros companheiros de vida.',
+        '分擔探索的疲憊、在工房裡肩並肩歇息的模樣，說明他們並非研究對象，而是真正的「共同生活夥伴」。'
       );
       break;
     }
@@ -916,7 +951,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             '親密度の成長（親密度4以上が2体 または 親密度8以上が1体）',
             'Deepened Bonds (2+ companions at Bond 4+, or 1+ at Bond 8+)',
             'Vínculos profundos (2+ con Vínculo 4+ o 1+ con Vínculo 8+)',
-            'Vínculos profundos (2+ com Vínculo 4+ ou 1+ com Vínculo 8+)'
+            'Vínculos profundos (2+ com Vínculo 4+ ou 1+ com Vínculo 8+)',
+            '親密度的成長（2位達親密度4以上 或 1位達親密度8以上）'
           ),
           done: bondOk
         },
@@ -925,7 +961,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後の関係性・共同行動記録（${Math.min(4, relCount)}/4件）`,
             `Post-clear bond & shared activity records (${Math.min(4, relCount)}/4)`,
             `Registros de vínculos y actividades juntos (${Math.min(4, relCount)}/4)`,
-            `Registros de vínculos e atividades juntos (${Math.min(4, relCount)}/4)`
+            `Registros de vínculos e atividades juntos (${Math.min(4, relCount)}/4)`,
+            `通關後的情誼・共同行動紀錄（${Math.min(4, relCount)}/4件）`
           ),
           done: relCount >= 4
         }
@@ -934,26 +971,29 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `親密度を深めた仲間たち（親密度4以上：${bond4Count}体）と重ねた共同行動・交流の歩みを時系列で振り返った。`,
         `Traced the shared history of deeply bonded companions (${bond4Count} at Bond 4+) across expeditions and workshop life.`,
         `Se repasó la historia compartida con los compañeros de vínculo profundo (${bond4Count} con Vínculo 4+) entre expediciones y taller.`,
-        `Foi revisada a história compartilhada com os companheiros de vínculo profundo (${bond4Count} com Vínculo 4+) entre expedições e oficina.`
+        `Foi revisada a história compartilhada com os companheiros de vínculo profundo (${bond4Count} com Vínculo 4+) entre expedições e oficina.`,
+        `依時間軸回顧了與深厚情誼夥伴（親密度4以上：${bond4Count}位）共同行動與互動的歷程。`
       );
       dynamicComparison = P(
         '出会ったばかりの頃と現在を比べると、ティティへの信頼だけでなく仲間同士の距離感も穏やかに近づいている。',
         'Compared with the earliest days, not only has their trust in Titi deepened—the gentle space between companions has grown closer too.',
         'Frente a los primeros días, no solo creció su confianza en Titi, sino que también se estrechó suavemente la cercanía entre compañeros.',
-        'Em comparação aos primeiros dias, não só a confiança em Titi cresceu — a proximidade suave entre os companheiros também se fortaleceu.'
+        'Em comparação aos primeiros dias, não só a confiança em Titi cresceu — a proximidade suave entre os companheiros também se fortaleceu.',
+        '與初遇之時相比，不只對蒂蒂的信賴更加深厚，夥伴彼此之間的距離也溫柔地拉近了。'
       );
       break;
     }
     case 'E01': {
       const visited = agg.postClearVisitedAreas.length;
-      const firstArea = areaNamesObserved[0] || P('修復後の地域', 'a restored region', 'una región restaurada', 'uma região restaurada');
+      const firstArea = areaNamesObserved[0] || P('修復後の地域', 'a restored region', 'una región restaurada', 'uma região restaurada', '修復後的地區');
       checks = [
         {
           label: P(
             `クリア後に修復済み地域を観察（${Math.min(1, visited)}/1地域）`,
             `Observe a restored region after clearing the story (${Math.min(1, visited)}/1)`,
             `Observa una región restaurada tras la historia (${Math.min(1, visited)}/1)`,
-            `Observe uma região restaurada no pós-jogo (${Math.min(1, visited)}/1)`
+            `Observe uma região restaurada no pós-jogo (${Math.min(1, visited)}/1)`,
+            `通關後觀察已修復地區（${Math.min(1, visited)}/1個地區）`
           ),
           done: visited >= 1
         }
@@ -962,13 +1002,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `${areaNamesObserved[0] || '修復後の地域'}を再び訪れ、夢の循環が戻った後の風景と野生トイメルの気配を確かめた。`,
         `Revisited ${firstArea} to witness its landscape and wild Toymel after Dream Circulation returned.`,
         `Se visitó de nuevo ${firstArea} para contemplar el paisaje y los Toymel silvestres tras el retorno del Ciclo de Sueños.`,
-        `Visitou-se novamente ${firstArea} para ver a paisagem e os Toymel selvagens após o retorno do Ciclo dos Sonhos.`
+        `Visitou-se novamente ${firstArea} para ver a paisagem e os Toymel selvagens após o retorno do Ciclo dos Sonhos.`,
+        `再度造訪${firstArea}，確認夢之循環回歸後的風景與野生托伊梅爾的氣息。`
       );
       dynamicComparison = P(
         '修復前の静まり返った頃と比べると、光や音、空気のめぐりがはっきりと息を吹き返している。',
         'Compared with the hushed stillness before restoration, light, sound, and air now breathe with unmistakable vitality.',
         'Frente a la quietud previa a la restauración, la luz, el sonido y el aire respiran ahora con una vitalidad inconfundible.',
-        'Em comparação ao silêncio anterior à restauração, a luz, o som e o ar agora respiram com uma vitalidade inconfundível.'
+        'Em comparação ao silêncio anterior à restauração, a luz, o som e o ar agora respiram com uma vitalidade inconfundível.',
+        '與修復前一片寂靜的模樣相比，如今的光影、聲音與空氣流動都清晰地重拾生機。'
       );
       break;
     }
@@ -980,7 +1022,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `全6地域の再生後観察を完了（${visited}/6地域）`,
             `Observe all 6 restored regions (${visited}/6 regions)`,
             `Observa las 6 regiones restauradas (${visited}/6)`,
-            `Observe todas as 6 regiões restauradas (${visited}/6)`
+            `Observe todas as 6 regiões restauradas (${visited}/6)`,
+            `完成全6地區的再生後觀察（${visited}/6個地區）`
           ),
           done: visited >= 6
         }
@@ -989,13 +1032,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         'こんぺいとうの森から忘れられた夢の遊園地まで、再生した六地域すべてを自らの足で巡って観察記録を揃えた。',
         'Walked all six restored regions in person, from Konpeito Forest to the Forgotten Dream Park, completing the post-restoration survey.',
         'Se recorrieron en persona las seis regiones restauradas, del Bosque Konpeito al Parque de Sueños Olvidados, completando el registro.',
-        'Percorreram-se pessoalmente todas as seis regiões restauradas, da Floresta Konpeito ao Parque dos Sonhos Esquecidos, completando o levantamento.'
+        'Percorreram-se pessoalmente todas as seis regiões restauradas, da Floresta Konpeito ao Parque dos Sonhos Esquecidos, completando o levantamento.',
+        '從金平糖之森到被遺忘的夢之遊樂園，親身走遍再生後的六大地區，集齊了完整的觀察紀錄。'
       );
       dynamicComparison = P(
         '生成・輸送・蓄積・共鳴・記憶・統合という六つの働きは、どれか一つでも欠けると成り立たない見事な連関だった。',
         'Generation, transport, storage, resonance, memory, and harmony form an unbroken circle—remove a single link, and the rhythm falters.',
         'Generación, transporte, reserva, resonancia, memoria y armonía forman un círculo inseparable: basta quitar un eslabón para que el ritmo flaquee.',
-        'Geração, transporte, reserva, ressonância, memória e harmonia formam um círculo indivisível: se faltar um elo, todo o ritmo vacila.'
+        'Geração, transporte, reserva, ressonância, memória e harmonia formam um círculo indivisível: se faltar um elo, todo o ritmo vacila.',
+        '生成、輸送、蓄積、共鳴、記憶與統合這六種作用缺一不可，構成了精妙而緊密的循環。'
       );
       break;
     }
@@ -1010,7 +1055,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `異なる2つ以上の時間帯で地域観察（${Math.min(2, phaseCount)}/2時間帯）`,
             `Observe regions in 2+ different times of day (${Math.min(2, phaseCount)}/2)`,
             `Observa regiones en 2+ horarios distintos (${Math.min(2, phaseCount)}/2)`,
-            `Observe regiões em 2+ horários diferentes (${Math.min(2, phaseCount)}/2)`
+            `Observe regiões em 2+ horários diferentes (${Math.min(2, phaseCount)}/2)`,
+            `於2種以上不同時段進行地區觀察（${Math.min(2, phaseCount)}/2種時段）`
           ),
           done: phaseCount >= 2
         },
@@ -1019,24 +1065,27 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `環境条件の比較・追加観察（${shownComp}/3件）`,
             `Comparative & repeat field observations (${shownComp}/3)`,
             `Observaciones comparativas y repetidas (${shownComp}/3)`,
-            `Observações comparativas e repetidas (${shownComp}/3)`
+            `Observações comparativas e repetidas (${shownComp}/3)`,
+            `環境條件比較・追加觀察（${shownComp}/3件）`
           ),
           done: compScore >= 3 || envObsTotal >= 8
         }
       ];
       const phaseNames = agg.postClearPhasesObserved.map(i => locPhase(i)).filter(Boolean);
-      const phasesJoined = phaseNames.join(sep) || P('複数の時間帯', 'multiple times of day', 'varios horarios', 'vários horários');
+      const phasesJoined = phaseNames.join(sep) || P('複数の時間帯', 'multiple times of day', 'varios horarios', 'vários horários', '多個時段');
       dynamicFact = P(
         `${phaseNames.join('・') || '複数の時間帯'}にわたって地域を再観察し、時間帯や訪れる仲間ごとの環境反応を記録した。`,
         `Re-observed regions across ${phasesJoined}, noting how light and wildlife respond to each hour and visiting companion.`,
         `Se reobservaron las regiones en ${phasesJoined}, anotando cómo cambian la luz y la fauna según la hora y los compañeros.`,
-        `Reobservaram-se as regiões em ${phasesJoined}, anotando como a luz e a fauna respondem a cada horário e companheiro.`
+        `Reobservaram-se as regiões em ${phasesJoined}, anotando como a luz e a fauna respondem a cada horário e companheiro.`,
+        `跨越${phasesJoined}再度觀察各地區，記錄下不同時段與同行夥伴所引起的環境反應。`
       );
       dynamicComparison = P(
         '同じ地域でも朝・昼・夜で光や音の質感、野生の気配が移り変わり、環境が生きているように呼吸していた。',
         'Even in the very same region, shifting from Day to Dusk to Night transforms the color of light, melody, and wildlife—as though the land itself were breathing.',
         'Incluso en la misma región, pasar del día al atardecer y a la noche transforma la luz, la melodía y la vida silvestre, como si la tierra respirara.',
-        'Mesmo na mesma região, passar do dia ao entardecer e à noite transforma a luz, a melodia e a fauna — como se a própria terra respirasse.'
+        'Mesmo na mesma região, passar do dia ao entardecer e à noite transforma a luz, a melodia e a fauna — como se a própria terra respirasse.',
+        '即使是同一座地區，隨著白天、傍晚與夜晚流轉，光影、音色與野生氣息皆不斷變化，彷彿大地本身也在呼吸。'
       );
       break;
     }
@@ -1049,7 +1098,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後に誕生・育成・工房観察を記録（${actOk ? 1 : 0}/1件）`,
             `Record an awakening, care, or workshop observation after clear (${actOk ? 1 : 0}/1)`,
             `Registra un despertar, cuidado u observación tras la historia (${actOk ? 1 : 0}/1)`,
-            `Registre um despertar, cuidado ou observação no pós-jogo (${actOk ? 1 : 0}/1)`
+            `Registre um despertar, cuidado ou observação no pós-jogo (${actOk ? 1 : 0}/1)`,
+            `通關後記錄誕生、培育或工房觀察（${actOk ? 1 : 0}/1件）`
           ),
           done: actOk
         }
@@ -1059,19 +1109,22 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `最初の仲間である${starter.name}との出会いから現在まで、眠っていた玩具が生命として目覚める意味を改めて見つめ直した。`,
             `Reflected on what it means for a sleeping toy to awaken as living magic—from the first meeting with ${displayPetName({id: starter.id, name: starter.name})} to today.`,
             `Se reflexionó sobre lo que significa que un juguete dormido despierte como vida mágica, desde el primer encuentro con ${displayPetName({id: starter.id, name: starter.name})} hasta hoy.`,
-            `Refletiu-se sobre o que significa um brinquedo adormecido despertar como vida mágica, desde o primeiro encontro com ${displayPetName({id: starter.id, name: starter.name})} até hoje.`
+            `Refletiu-se sobre o que significa um brinquedo adormecido despertar como vida mágica, desde o primeiro encontro com ${displayPetName({id: starter.id, name: starter.name})} até hoje.`,
+            `回望從最初遇見${displayPetName({id: starter.id, name: starter.name})}一路走到今天，重新體會沉睡玩具甦醒為生命的深刻意義。`
           )
         : P(
             'はじめの仲間との出会いから現在まで、眠っていた玩具に夢の核が宿り生命として目覚める意味を改めて見つめ直した。',
             'Reflected on what it means for a Dream Core to take root in a forgotten toy and awaken it to life.',
             'Se reflexionó sobre lo que significa que un Núcleo de Sueño habite un juguete olvidado y lo despierte a la vida.',
-            'Refletiu-se sobre o que significa um Núcleo de Sonho habitar um brinquedo esquecido e despertá-lo para a vida.'
+            'Refletiu-se sobre o que significa um Núcleo de Sonho habitar um brinquedo esquecido e despertá-lo para a vida.',
+            `回望從最初夥伴的相遇走到今天，重新思索夢之核寄宿於沉睡玩具並甦醒為生命的意義。`
           );
       dynamicComparison = P(
         '同じ玩具修復と覚醒の儀式であっても、迎えた日の風景や寄り添う仲間によって一つひとつの誕生はかけがえのない記憶になる。',
         'Even with the same restoration ritual, the light of the day and the companions watching beside you make every awakening a singular memory.',
         'Aunque el ritual de restauración sea el mismo, la luz de aquel día y los compañeros presentes hacen de cada despertar un recuerdo irrepetible.',
-        'Mesmo com o mesmo ritual de restauração, a luz daquele dia e os companheiros por perto tornam cada despertar uma memória única.'
+        'Mesmo com o mesmo ritual de restauração, a luz daquele dia e os companheiros por perto tornam cada despertar uma memória única.',
+        '縱使修復與覺醒的儀式相同，當天映入眼簾的景色與身旁守候的夥伴，都讓每一次誕生化為無可取代的記憶。'
       );
       break;
     }
@@ -1084,7 +1137,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後の実記録を蓄積（${Math.min(3, agg.postClearObsCount)}/3件）`,
             `Accumulate post-clear observations (${Math.min(3, agg.postClearObsCount)}/3)`,
             `Reúne observaciones tras la historia (${Math.min(3, agg.postClearObsCount)}/3)`,
-            `Acumule observações no pós-jogo (${Math.min(3, agg.postClearObsCount)}/3)`
+            `Acumule observações no pós-jogo (${Math.min(3, agg.postClearObsCount)}/3)`,
+            `累積通關後的實地觀察紀錄（${Math.min(3, agg.postClearObsCount)}/3件）`
           ),
           done: postObsOk
         },
@@ -1093,7 +1147,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `思い出・記録の継続確認（アルバム・記録 ${Math.min(3, continuityCount)}/3件）`,
             `Confirm ongoing memories & records (Album & notes ${Math.min(3, continuityCount)}/3)`,
             `Confirma recuerdos y registros continuos (${Math.min(3, continuityCount)}/3)`,
-            `Confirme memórias e registros contínuos (${Math.min(3, continuityCount)}/3)`
+            `Confirme memórias e registros contínuos (${Math.min(3, continuityCount)}/3)`,
+            `確認回憶與紀錄的延續性（相簿・紀錄 ${Math.min(3, continuityCount)}/3件）`
           ),
           done: continuityCount >= 3
         }
@@ -1104,20 +1159,23 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `思い出アルバムの${albumCount}件の記録とクリア後の観察をもとに、仲間たちの歩みが途切れず続いていることを確かめた。`,
         `Reviewed ${albumCount} Memory Album pages alongside post-clear notes, confirming how every companion’s story continues without breaking.`,
         `Se revisaron ${albumCount} páginas del Álbum de Recuerdos junto a las notas actuales, confirmando que la historia de cada compañero sigue viva.`,
-        `Revisaram-se ${albumCount} páginas do Álbum de Memórias junto às notas do pós-jogo, confirmando que a história de cada companheiro segue contínua.`
+        `Revisaram-se ${albumCount} páginas do Álbum de Memórias junto às notas do pós-jogo, confirmando que a história de cada companheiro segue contínua.`,
+        `結合回憶相簿裡的 ${albumCount} 件紀錄與通關後的觀察，確認了夥伴們的腳步始終不曾間斷地向前延續。`
       );
       dynamicComparison = (hasEvo || hasFuse)
         ? P(
             '進化や新しい姿への変化を経た仲間であっても、それまでに積み重ねた名前や思い出は確かに今へと受け継がれている。',
             'Even when companions evolve or take on new forms, the names and memories gathered along the way live on unmistakably in the present.',
             'Incluso cuando los compañeros evolucionan o adoptan nuevas formas, los nombres y recuerdos reunidos siguen vivos en el presente.',
-            'Mesmo quando os companheiros evoluem ou assumem novas formas, os nomes e memórias reunidos continuam vivos no presente.'
+            'Mesmo quando os companheiros evoluem ou assumem novas formas, os nomes e memórias reunidos continuam vivos no presente.',
+            '即使夥伴歷經進化或蛻變為嶄新姿態，一路累積的名字與回憶仍確實延續到了此刻。'
           )
         : P(
             '大きな姿の変化がなくても、日々の探索・育成・交流の一つひとつが思い出アルバムの頁を増やし、確かな連続性を刻んでいる。',
             'Even without dramatic transformations, every expedition, care moment, and quiet exchange adds another page to an unbroken living continuity.',
             'Incluso sin grandes cambios de forma, cada expedición, cuidado y gesto suma una página más a una continuidad viva e ininterrumpida.',
-            'Mesmo sem grandes mudanças de forma, cada expedição, cuidado e gesto acrescenta mais uma página a uma continuidade viva e constante.'
+            'Mesmo sem grandes mudanças de forma, cada expedição, cuidado e gesto acrescenta mais uma página a uma continuidade viva e constante.',
+            '就算外表沒有劇烈變化，日常裡每一次探索、培育與交流都在為回憶相簿增添新頁，刻下溫厚而連綿的軌跡。'
           );
       break;
     }
@@ -1130,7 +1188,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `仲間の広がり（仲間 ${pets.length}/5体 または 図鑑 ${catalogSpeciesCount}/12種）`,
             `Growing circle of companions (${pets.length}/5 companions or ${catalogSpeciesCount}/12 species)`,
             `Círculo creciente (${pets.length}/5 compañeros o ${catalogSpeciesCount}/12 especies)`,
-            `Círculo crescente (${pets.length}/5 companheiros ou ${catalogSpeciesCount}/12 espécies)`
+            `Círculo crescente (${pets.length}/5 companheiros ou ${catalogSpeciesCount}/12 espécies)`,
+            `夥伴的拓展（夥伴 ${pets.length}/5位 或 圖鑑 ${catalogSpeciesCount}/12種）`
           ),
           done: breadthOk
         },
@@ -1139,7 +1198,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `継承・育成・観察の積み重ね（${Math.min(4, lineageScore)}/4件）`,
             `Accumulated inheritance, care & observation notes (${Math.min(4, lineageScore)}/4)`,
             `Notas de legado, cuidado y observación (${Math.min(4, lineageScore)}/4)`,
-            `Notas de legado, cuidado e observação (${Math.min(4, lineageScore)}/4)`
+            `Notas de legado, cuidado e observação (${Math.min(4, lineageScore)}/4)`,
+            `傳承・培育・觀察的累積（${Math.min(4, lineageScore)}/4件）`
           ),
           done: lineageScore >= 4
         }
@@ -1148,26 +1208,29 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `${pets.length}体の仲間と${catalogSpeciesCount}種の図鑑記録、そしてクリア後の丁寧な育成・観察を通じて、記憶が次代へ渡る姿を整理した。`,
         `Synthesized how memories pass forward through ${pets.length} companions, ${catalogSpeciesCount} Grimoire species, and ongoing post-clear care and study.`,
         `Se reunió cómo se transmiten los recuerdos a través de ${pets.length} compañeros, ${catalogSpeciesCount} especies del Grimorio y el cuidado continuo.`,
-        `Sintetizou-se como as memórias seguem adiante por meio de ${pets.length} companheiros, ${catalogSpeciesCount} espécies do Grimório e cuidado contínuo.`
+        `Sintetizou-se como as memórias seguem adiante por meio de ${pets.length} companheiros, ${catalogSpeciesCount} espécies do Grimório e cuidado contínuo.`,
+        `透過 ${pets.length} 位夥伴、${catalogSpeciesCount} 種圖鑑紀錄以及通關後細心的培育與觀察，整理出記憶代代相傳的脈絡。`
       );
       dynamicComparison = P(
         'ひとつの出会いが次の探索や新しい目覚めを呼び、過去の思い出がそのまま未来の夢の種になっていることが見えてきた。',
         'Each meeting calls forth the next journey and awakening—past memories quietly becoming the seeds of future dreams.',
         'Cada encuentro llama al siguiente viaje y despertar: los recuerdos del pasado se vuelven en silencio semillas de sueños futuros.',
-        'Cada encontro chama a próxima jornada e o próximo despertar — memórias do passado viram silenciosamente sementes de sonhos futuros.'
+        'Cada encontro chama a próxima jornada e o próximo despertar — memórias do passado viram silenciosamente sementes de sonhos futuros.',
+        '一次相遇喚起下一段探索與新的甦醒，過往的回憶正悄悄化為未來夢境的種子。'
       );
       break;
     }
     case 'C01': {
       const visited = agg.postClearVisitedAreas.length;
-      const areasJoined = areaNamesObserved.slice(0, 3).join(sep) || P('複数の地域', 'multiple regions', 'varias regiones', 'várias regiões');
+      const areasJoined = areaNamesObserved.slice(0, 3).join(sep) || P('複数の地域', 'multiple regions', 'varias regiones', 'várias regiões', '多個地區');
       checks = [
         {
           label: P(
             `クリア後に2地域以上の夢の巡りを観察（${Math.min(2, visited)}/2地域）`,
             `Observe Dream Circulation in 2+ regions after clear (${Math.min(2, visited)}/2)`,
             `Observa el Ciclo de Sueños en 2+ regiones (${Math.min(2, visited)}/2)`,
-            `Observe o Ciclo dos Sonhos em 2+ regiões (${Math.min(2, visited)}/2)`
+            `Observe o Ciclo dos Sonhos em 2+ regiões (${Math.min(2, visited)}/2)`,
+            `通關後觀察2個以上地區的夢之循環（${Math.min(2, visited)}/2個地區）`
           ),
           done: visited >= 2
         }
@@ -1176,13 +1239,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `${areaNamesObserved.slice(0, 3).join('・') || '複数の地域'}の再生後観察を通じ、夢の大ぜんまいから各地へユメルが巡り戻っていることを確認した。`,
         `Confirmed through post-restoration surveys in ${areasJoined} that Yumeru now flows back outward from the Great Dream Mainspring.`,
         `Se confirmó mediante estudios en ${areasJoined} que el Yumel fluye de nuevo desde el Gran Resorte de los Sueños hacia cada región.`,
-        `Confirmou-se pelas observações em ${areasJoined} que o Yumel volta a fluir da Grande Mola dos Sonhos para cada região.`
+        `Confirmou-se pelas observações em ${areasJoined} que o Yumel volta a fluir da Grande Mola dos Sonhos para cada região.`,
+        `透過在${areasJoined}的再生後觀察，確認了夢露正從夢之大發條再度流往世界各地。`
       );
       dynamicComparison = P(
         '封じ込めることで守っていた過去と比べ、巡り続ける今の夢は少しずつ姿を変えながらも決して枯れない強さを持っている。',
         'Unlike the sealed dreams of the past, living dreams that keep circulating change gently over time—yet never run dry.',
         'A diferencia de los sueños sellados del pasado, los sueños vivos que siguen circulando cambian con suavidad y jamás se agotan.',
-        'Ao contrário dos sonhos selados do passado, os sonhos vivos que continuam circulando mudam suavemente — sem nunca se esgotar.'
+        'Ao contrário dos sonhos selados do passado, os sonhos vivos que continuam circulando mudam suavemente — sem nunca se esgotar.',
+        '與過去靠封存來守護的方式不同，如今持續流動的夢雖然會緩緩轉變模樣，卻蘊含著永不枯竭的堅韌力量。'
       );
       break;
     }
@@ -1194,7 +1259,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `複数分野にわたるクリア後観察の蓄積（${Math.min(6, multiFieldCount)}/6件）`,
             `Accumulate cross-disciplinary observations (${Math.min(6, multiFieldCount)}/6)`,
             `Reúne observaciones entre campos (${Math.min(6, multiFieldCount)}/6)`,
-            `Acumule observações entre áreas (${Math.min(6, multiFieldCount)}/6)`
+            `Acumule observações entre áreas (${Math.min(6, multiFieldCount)}/6)`,
+            `累積跨領域的通關後觀察（${Math.min(6, multiFieldCount)}/6件）`
           ),
           done: multiFieldCount >= 6
         }
@@ -1203,13 +1269,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `生命の個性・能力の共鳴・地域の循環を結びつけ、計${multiFieldCount}件のクリア後観察から生命と世界の双方向な関係を見出した。`,
         `Connected individuality, skill resonance, and regional circulation across ${multiFieldCount} post-clear observations to reveal the two-way bond between life and world.`,
         `Se conectaron individualidad, resonancia de habilidades y circulación regional en ${multiFieldCount} observaciones, revelando el lazo mutuo entre vida y mundo.`,
-        `Conectaram-se individualidade, ressonância de habilidades e circulação regional em ${multiFieldCount} observações, revelando o elo mútuo entre vida e mundo.`
+        `Conectaram-se individualidade, ressonância de habilidades e circulação regional em ${multiFieldCount} observações, revelando o elo mútuo entre vida e mundo.`,
+        `串聯生命的個性、能力共鳴與地區循環，從共計 ${multiFieldCount} 件通關後觀察中，看見了生命與世界彼此呼應的雙向連結。`
       );
       dynamicComparison = P(
         '世界がトイメルを育てるだけでなく、トイメルたちの日々の暮らしや能力の響き合いもまた、世界の夢を豊かにしている。',
         'The world does not merely nurture Toymel—the daily lives and resonating gifts of Toymel enrich the world’s dreams in return.',
         'El mundo no solo nutre a los Toymel: su vida cotidiana y la resonancia de sus dones también enriquecen los sueños del mundo.',
-        'O mundo não apenas nutre os Toymel — o dia a dia e a ressonância dos dons dos Toymel também enriquecem os sonhos do mundo.'
+        'O mundo não apenas nutre os Toymel — o dia a dia e a ressonância dos dons dos Toymel também enriquecem os sonhos do mundo.',
+        '不只是世界滋養了托伊梅爾，托伊梅爾們的日常生活與能力共鳴，也同樣讓世界的夢境變得更加豐饒。'
       );
       break;
     }
@@ -1223,7 +1291,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `6分野の基礎・応用研究12課題を完了（${baseDone}/12課題）`,
             `Complete all 12 core Basic & Applied studies across 6 fields (${baseDone}/12)`,
             `Completa los 12 estudios básicos y aplicados (${baseDone}/12)`,
-            `Conclua os 12 estudos básicos e aplicados (${baseDone}/12)`
+            `Conclua os 12 estudos básicos e aplicados (${baseDone}/12)`,
+            `完成6大領域的基礎與應用研究12課題（${baseDone}/12課題）`
           ),
           done: baseDone >= base12.length
         },
@@ -1232,7 +1301,8 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
             `クリア後観察の総蓄積（${Math.min(8, agg.postClearObsCount)}/8件）`,
             `Total post-clear observations (${Math.min(8, agg.postClearObsCount)}/8)`,
             `Total de observaciones tras la historia (${Math.min(8, agg.postClearObsCount)}/8)`,
-            `Total de observações no pós-jogo (${Math.min(8, agg.postClearObsCount)}/8)`
+            `Total de observações no pós-jogo (${Math.min(8, agg.postClearObsCount)}/8)`,
+            `通關後觀察總累積（${Math.min(8, agg.postClearObsCount)}/8件）`
           ),
           done: obs8
         }
@@ -1241,13 +1311,15 @@ function buildTaskEvidenceAndProgress(task, g, v33, ctx = {}) {
         `六つの研究分野すべての基礎・応用成果と、${agg.postClearObsCount}件の観察記録を「小さな生命共生研究書」へと結び上げた。`,
         `Bound all twelve foundational and applied findings across six fields—together with ${agg.postClearObsCount} field observations—into "A Little Treatise on Living Symbiosis."`,
         `Se reunieron los doce hallazgos básicos y aplicados de los seis campos, junto a ${agg.postClearObsCount} observaciones, en el «Pequeño Tratado de Convivencia».`,
-        `Reuniram-se todas as doze conclusões básicas e aplicadas das seis áreas, junto a ${agg.postClearObsCount} observações, no “Pequeno Tratado de Convivência”.`
+        `Reuniram-se todas as doze conclusões básicas e aplicadas das seis áreas, junto a ${agg.postClearObsCount} observações, no “Pequeno Tratado de Convivência”.`,
+        `將六大研究領域的所有基礎與應用成果，連同 ${agg.postClearObsCount} 件觀察紀錄，匯聚成冊為《小小的生命共生研究書》。`
       );
       dynamicComparison = P(
         '祖母セレスティアが残した保存の知恵と、ティティ自身が仲間たちと確かめた循環の知恵が重なり、新しい夢の循環が言葉になった。',
         'Grandmother Celestia’s wisdom of preservation and the living circulation Titi confirmed with her companions came together at last into a single volume.',
         'La sabiduría de preservación de la abuela Celestia y la circulación viva que Titi comprobó con sus compañeros se unieron al fin en un solo volumen.',
-        'A sabedoria de preservação da avó Celestia e a circulação viva que Titi confirmou com seus companheiros se uniram enfim em um só volume.'
+        'A sabedoria de preservação da avó Celestia e a circulação viva que Titi confirmou com seus companheiros se uniram enfim em um só volume.',
+        '祖母賽蕾絲緹亞留下的保存智慧，與蒂蒂親自和夥伴們印證的循環智慧相互交疊，終於將嶄新的夢之循環化為文字。'
       );
       break;
     }
@@ -1287,7 +1359,8 @@ export function evaluateAllResearchTasks(g, ctx = {}) {
     ja: {locked: '未解放', available: '観察可能', active: '観察中', claimable: '成果確認可能', completed: '研究完了'},
     en: {locked: 'Locked', available: 'Available', active: 'Observing', claimable: 'Ready to Record', completed: 'Completed'},
     es: {locked: 'Bloqueado', available: 'Disponible', active: 'Observando', claimable: 'Listo para anotar', completed: 'Completado'},
-    'pt-BR': {locked: 'Bloqueado', available: 'Disponível', active: 'Observando', claimable: 'Pronto para registrar', completed: 'Concluído'}
+    'pt-BR': {locked: 'Bloqueado', available: 'Disponível', active: 'Observando', claimable: 'Pronto para registrar', completed: 'Concluído'},
+    'zh-TW': {locked: '尚未解鎖', available: '可觀察', active: '觀察中', claimable: '可確認成果', completed: '研究完成'}
   };
   const statusMap = statusLabelsByLang[lang] || statusLabelsByLang.en;
 
@@ -1461,7 +1534,7 @@ export function recordObservation(g, obs = {}, ctx = {}) {
   }
 
   const lang = getLang();
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const notices = [];
   const afterTasks = evaluateAllResearchTasks(g, ctx);
   const newlyClaimable = afterTasks.filter(t => t.status === 'claimable' && !beforeClaimable.has(t.id));
@@ -1470,14 +1543,16 @@ export function recordObservation(g, obs = {}, ctx = {}) {
       `高度研究「${newlyClaimable[0].title}」の成果をまとめられるようになりました。`,
       `Research findings ready to compile: "${newlyClaimable[0].title}".`,
       `Resultados listos para reunir: «${newlyClaimable[0].title}».`,
-      `Resultados prontos para compilar: “${newlyClaimable[0].title}”.`
+      `Resultados prontos para compilar: “${newlyClaimable[0].title}”.`,
+      `進階研究「${newlyClaimable[0].title}」已經可以整理成果了。`
     ));
   } else if (newlyClaimable.length > 1) {
     notices.push(P(
       `高度研究 ${newlyClaimable.length}件の成果をまとめられるようになりました。`,
       `${newlyClaimable.length} advanced research studies are ready to compile.`,
       `${newlyClaimable.length} estudios avanzados están listos para registrar.`,
-      `${newlyClaimable.length} estudos avançados estão prontos para registrar.`
+      `${newlyClaimable.length} estudos avançados estão prontos para registrar.`,
+      `已有 ${newlyClaimable.length} 件進階研究可以整理成果了。`
     ));
   }
 
@@ -1488,14 +1563,16 @@ export function recordObservation(g, obs = {}, ctx = {}) {
       `研究功績「${newAchs[0].title}」を獲得しました。`,
       `Earned Research Achievement: "${locAch.title}".`,
       `Logro de estudio obtenido: «${locAch.title}».`,
-      `Conquista de pesquisa obtida: “${locAch.title}”.`
+      `Conquista de pesquisa obtida: “${locAch.title}”.`,
+      `獲得研究功績「${locAch.title}」。`
     ));
   } else if (newAchs.length > 1) {
     notices.push(P(
       `研究功績を ${newAchs.length}件獲得しました。`,
       `Earned ${newAchs.length} Research Achievements!`,
       `¡Se obtuvieron ${newAchs.length} logros de estudio!`,
-      `Foram obtidas ${newAchs.length} conquistas de pesquisa!`
+      `Foram obtidas ${newAchs.length} conquistas de pesquisa!`,
+      `獲得了 ${newAchs.length} 件研究功績！`
     ));
   }
 
@@ -1844,7 +1921,7 @@ export function observePhenomenonRecord(g, payload = {}, ctx = {}) {
 export function buildPhenomenaEncyclopediaView(g, ctx = {}) {
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const v33 = g?.story?.v33 || createFreshV33State();
   const observable = scanObservablePhenomena(g, ctx);
   const entries = PHENOMENA_ENCYCLOPEDIA.map(rawMeta => {
@@ -1870,17 +1947,18 @@ export function buildPhenomenaEncyclopediaView(g, ctx = {}) {
       comparisons = comparisons.map(c => {
         const place = Number.isInteger(c.areaId) && areas[c.areaId]
           ? locAreaName(c.areaId)
-          : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar');
+          : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房');
         const phaseLabel = locPhase(c.phase);
         const diffLabel = /[\u3040-\u30ff\u4e00-\u9faf]/.test(c.diffLabel || '')
-          ? `${place} (${phaseLabel})`
+          ? (lang === 'zh-TW' ? `${place}（${phaseLabel}）` : `${place} (${phaseLabel})`)
           : c.diffLabel;
         const note = /[\u3040-\u30ff\u4e00-\u9faf]/.test(c.note || '')
           ? P(
               c.note,
               `Re-observed in ${place} (${phaseLabel}) under new conditions and recorded the subtle differences.`,
               `Se volvió a observar en ${place} (${phaseLabel}) bajo nuevas condiciones y se anotaron las sutiles diferencias.`,
-              `Reobservado em ${place} (${phaseLabel}) sob novas condições, registrando as diferenças sutis.`
+              `Reobservado em ${place} (${phaseLabel}) sob novas condições, registrando as diferenças sutis.`,
+              `於${place}（${phaseLabel}）在不同條件下再次觀察，記錄下與初次之間的細微變化。`
             )
           : c.note;
         return {...c, diffLabel, note};
@@ -1976,7 +2054,7 @@ export function getEquippedTitleLabel(g) {
 
 export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   const lang = getLang();
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const v33 = g?.story?.v33 || createFreshV33State();
   const tasks = evaluateAllResearchTasks(g, ctx);
   const phenom = buildPhenomenaEncyclopediaView(g, ctx);
@@ -1987,20 +2065,22 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   if (claimable.length) {
     goals.push({
       id: `goal_claim_${claimable[0].id}`,
-      category: P('高度研究', 'Advanced Research', 'Estudios avanzados', 'Pesquisa avançada'),
+      category: P('高度研究', 'Advanced Research', 'Estudios avanzados', 'Pesquisa avançada', '進階研究'),
       title: P(
         `研究成果「${claimable[0].title}」をまとめる`,
         `Compile findings for "${claimable[0].title}"`,
         `Reúne los resultados de «${claimable[0].title}»`,
-        `Compile os resultados de “${claimable[0].title}”`
+        `Compile os resultados de “${claimable[0].title}”`,
+        `整理研究成果「${claimable[0].title}」`
       ),
       detail: P(
         `${claimable.length}件の高度研究で成果確認が可能です。`,
         `${claimable.length} advanced research ${claimable.length === 1 ? 'study is' : 'studies are'} ready to record.`,
         `${claimable.length} ${claimable.length === 1 ? 'estudio avanzado está listo' : 'estudios avanzados están listos'} para registrar.`,
-        `${claimable.length} ${claimable.length === 1 ? 'estudo avançado está pronto' : 'estudos avançados estão prontos'} para registrar.`
+        `${claimable.length} ${claimable.length === 1 ? 'estudo avançado está pronto' : 'estudos avançados estão prontos'} para registrar.`,
+        `有 ${claimable.length} 件進階研究已可確認成果。`
       ),
-      progressText: P(`${claimable.length}件 確認可能`, `${claimable.length} Ready`, `${claimable.length} listos`, `${claimable.length} prontos`),
+      progressText: P(`${claimable.length}件 確認可能`, `${claimable.length} Ready`, `${claimable.length} listos`, `${claimable.length} prontos`, `${claimable.length}件 可確認`),
       done: false,
       action: {act: 'storyTab', arg: 'v33_research'}
     });
@@ -2012,20 +2092,22 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
       || tasks.find(t => t.requiredForStory && (t.status === 'active' || t.status === 'available'));
     goals.push({
       id: 'goal_postgame_research',
-      category: P('生命共生研究書', 'Symbiosis Monograph', 'Tratado de Convivencia', 'Tratado de Convivência'),
+      category: P('生命共生研究書', 'Symbiosis Monograph', 'Tratado de Convivencia', 'Tratado de Convivência', '生命共生研究書'),
       title: nextTask
         ? P(
             `高度研究「${nextTask.title}」を進める`,
             `Advance study: "${nextTask.title}"`,
             `Avanza en el estudio: «${nextTask.title}»`,
-            `Avance no estudo: “${nextTask.title}”`
+            `Avance no estudo: “${nextTask.title}”`,
+            `推進進階研究「${nextTask.title}」`
           )
-        : P('6分野の高度研究を統合する', 'Synthesize all 6 research fields', 'Integra los 6 campos de estudio', 'Integre as 6 áreas de pesquisa'),
+        : P('6分野の高度研究を統合する', 'Synthesize all 6 research fields', 'Integra los 6 campos de estudio', 'Integre as 6 áreas de pesquisa', '統合6大領域的進階研究'),
       detail: P(
         `「小さな生命共生研究書」完成まで残り ${remainingStoryTasks.length}課題。`,
         `${remainingStoryTasks.length} ${remainingStoryTasks.length === 1 ? 'study' : 'studies'} remaining to complete "A Little Treatise on Living Symbiosis."`,
         `Faltan ${remainingStoryTasks.length} ${remainingStoryTasks.length === 1 ? 'estudio' : 'estudios'} para completar el «Pequeño Tratado de Convivencia».`,
-        `Faltam ${remainingStoryTasks.length} ${remainingStoryTasks.length === 1 ? 'estudo' : 'estudos'} para concluir o “Pequeno Tratado de Convivência”.`
+        `Faltam ${remainingStoryTasks.length} ${remainingStoryTasks.length === 1 ? 'estudo' : 'estudos'} para concluir o “Pequeno Tratado de Convivência”.`,
+        `距離完成《小小的生命共生研究書》還剩 ${remainingStoryTasks.length} 項課題。`
       ),
       progressText: `${STORY_REQUIRED_TASK_IDS.length - remainingStoryTasks.length} / ${STORY_REQUIRED_TASK_IDS.length}`,
       done: false,
@@ -2039,29 +2121,32 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
     const missingArea = areas.find(a => !v33.aggregates.postClearVisitedAreas.includes(a.id));
     goals.push({
       id: 'goal_six_regions',
-      category: P('地域観察', 'Field Survey', 'Observación regional', 'Observação regional'),
+      category: P('地域観察', 'Field Survey', 'Observación regional', 'Observação regional', '地區觀察'),
       title: missingArea
         ? P(
             `再生後の「${missingArea.name}」を訪ねて観察する`,
             `Observe restored ${locAreaName(missingArea.id)}`,
             `Observa ${locAreaName(missingArea.id)} restaurado`,
-            `Observe ${locAreaName(missingArea.id)} restaurado`
+            `Observe ${locAreaName(missingArea.id)} restaurado`,
+            `造訪並觀察再生後的「${locAreaName(missingArea.id)}」`
           )
-        : P('六地域の再生後観察を完了済み', 'Observed all six restored regions', 'Observación completada en las seis regiones', 'Observação concluída nas seis regiões'),
+        : P('六地域の再生後観察を完了済み', 'Observed all six restored regions', 'Observación completada en las seis regiones', 'Observação concluída nas seis regiões', '已完成六大地區的再生後觀察'),
       detail: missingArea
         ? P(
             '修復が終わった六つの地域すべてをもう一度巡り、変化を確かめましょう。',
             'Revisit all six restored regions to witness how life thrives after Dream Circulation returns.',
             'Vuelve a visitar las seis regiones restauradas para ver cómo florece la vida tras regresar el Ciclo de Sueños.',
-            'Revisite todas as seis regiões restauradas para ver como a vida floresce após o retorno do Ciclo dos Sonhos.'
+            'Revisite todas as seis regiões restauradas para ver como a vida floresce após o retorno do Ciclo dos Sonhos.',
+            '再次走遍完成修復的六大地區，親眼確認生命與風景的變化吧。'
           )
         : P(
             '六地域すべての再生後の姿を記録しました。時間帯を変えた比較観察も楽しめます。',
             'Recorded post-restoration notes for all six regions. Try visiting at different hours for comparisons.',
             'Ya registraste las seis regiones restauradas. Prueba a volver en otros horarios para comparar.',
-            'Você já registrou as seis regiões restauradas. Tente visitar em horários diferentes para comparar.'
+            'Você já registrou as seis regiões restauradas. Tente visitar em horários diferentes para comparar.',
+            '已記錄六大地區再生後的面貌，不妨在不同時段再訪進行比較觀察。'
           ),
-      progressText: P(`${visited6} / 6地域`, `${visited6} / 6 Regions`, `${visited6} / 6 regiones`, `${visited6} / 6 regiões`),
+      progressText: P(`${visited6} / 6地域`, `${visited6} / 6 Regions`, `${visited6} / 6 regiones`, `${visited6} / 6 regiões`, `${visited6} / 6地區`),
       done: visited6 >= 6,
       action: {act: 'nav', arg: 'map'}
     });
@@ -2070,31 +2155,34 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   // 3. Magic phenomena encyclopedia
   goals.push({
     id: 'goal_phenomena',
-    category: P('魔法現象図鑑', 'Magic Phenomena', 'Fenómenos Mágicos', 'Fenômenos Mágicos'),
+    category: P('魔法現象図鑑', 'Magic Phenomena', 'Fenómenos Mágicos', 'Fenômenos Mágicos', '魔法現象圖鑑'),
     title: phenom.observableCount > 0
       ? P(
           `観測可能な魔法現象（${phenom.observableCount}件）を記録する`,
           `Record ${phenom.observableCount} observable magic ${phenom.observableCount === 1 ? 'phenomenon' : 'phenomena'}`,
           `Registra ${phenom.observableCount} ${phenom.observableCount === 1 ? 'fenómeno mágico observable' : 'fenómenos mágicos observables'}`,
-          `Registre ${phenom.observableCount} ${phenom.observableCount === 1 ? 'fenômeno mágico observável' : 'fenômenos mágicos observáveis'}`
+          `Registre ${phenom.observableCount} ${phenom.observableCount === 1 ? 'fenômeno mágico observável' : 'fenômenos mágicos observáveis'}`,
+          `記錄可觀察的魔法現象（${phenom.observableCount}件）`
         )
       : (phenom.discoveredCount < phenom.total
-          ? P('まだ見ぬ魔法現象を探して観察する', 'Seek out undiscovered magic phenomena', 'Busca fenómenos mágicos aún por descubrir', 'Procure fenômenos mágicos ainda não descobertos')
-          : P('全12種の魔法現象を発見済み', 'Discovered all 12 magic phenomena', 'Los 12 fenómenos mágicos descubiertos', 'Todos os 12 fenômenos mágicos descobertos')),
+          ? P('まだ見ぬ魔法現象を探して観察する', 'Seek out undiscovered magic phenomena', 'Busca fenómenos mágicos aún por descubrir', 'Procure fenômenos mágicos ainda não descobertos', '尋找並觀察尚未發現的魔法現象')
+          : P('全12種の魔法現象を発見済み', 'Discovered all 12 magic phenomena', 'Los 12 fenómenos mágicos descubiertos', 'Todos os 12 fenômenos mágicos descobertos', '已發現全部12種魔法現象')),
     detail: ctx.simEnabled
       ? P(
           '工房や六地域で起こる魔法現象を観察し、図鑑の頁を満たしていきましょう。',
           'Observe wondrous magic phenomena in the workshop and six regions to fill your encyclopedia.',
           'Observa los fenómenos mágicos en el taller y las seis regiones para completar tu guía.',
-          'Observe os fenômenos mágicos na oficina e nas seis regiões para preencher seu guia.'
+          'Observe os fenômenos mágicos na oficina e nas seis regiões para preencher seu guia.',
+          '觀察在工房與六大地區發生的魔法現象，一步步填滿圖鑑的書頁吧。'
         )
       : P(
           '自律生活設定を有効にすると、工房や地域で魔法現象と出会えるようになります。',
           'Enable Autonomous Toymel Life in Settings to encounter magic phenomena in the workshop and regions.',
           'Activa Vida autónoma Toymel en Ajustes para presenciar fenómenos mágicos en el taller y las regiones.',
-          'Ative Vida autônoma dos Toymel em Ajustes para encontrar fenômenos mágicos na oficina e nas regiões.'
+          'Ative Vida autônoma dos Toymel em Ajustes para encontrar fenômenos mágicos na oficina e nas regiões.',
+          '在設定中開啟自主生活功能，就能在工房與各地遇見魔法現象。'
         ),
-    progressText: P(`${phenom.discoveredCount} / ${phenom.total}種`, `${phenom.discoveredCount} / ${phenom.total}`, `${phenom.discoveredCount} / ${phenom.total}`, `${phenom.discoveredCount} / ${phenom.total}`),
+    progressText: P(`${phenom.discoveredCount} / ${phenom.total}種`, `${phenom.discoveredCount} / ${phenom.total}`, `${phenom.discoveredCount} / ${phenom.total}`, `${phenom.discoveredCount} / ${phenom.total}`, `${phenom.discoveredCount} / ${phenom.total}種`),
     done: phenom.discoveredCount >= phenom.total,
     action: {act: 'storyTab', arg: 'v33_phenomena'}
   });
@@ -2104,17 +2192,18 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   const spTotal = Object.keys(species).length;
   goals.push({
     id: 'goal_species_32',
-    category: P('博物収集', 'Grimoire', 'Grimorio', 'Grimório'),
+    category: P('博物収集', 'Grimoire', 'Grimorio', 'Grimório', '博物收集'),
     title: spOwned < spTotal
-      ? P('全32種のトイメルを研究図鑑へ集める', 'Record all 32 Toymel species in your Grimoire', 'Registra las 32 especies Toymel en tu Grimorio', 'Registre todas as 32 espécies Toymel no Grimório')
-      : P('全32種のトイメル図鑑を完成済み', 'Completed all 32 Toymel Grimoire entries', 'Completaste las 32 entradas del Grimorio', 'Todas as 32 entradas do Grimório concluídas'),
+      ? P('全32種のトイメルを研究図鑑へ集める', 'Record all 32 Toymel species in your Grimoire', 'Registra las 32 especies Toymel en tu Grimorio', 'Registre todas as 32 espécies Toymel no Grimório', '在研究圖鑑收集全部32種托伊梅爾')
+      : P('全32種のトイメル図鑑を完成済み', 'Completed all 32 Toymel Grimoire entries', 'Completaste las 32 entradas del Grimorio', 'Todas as 32 entradas do Grimório concluídas', '已完成全部32種托伊梅爾圖鑑'),
     detail: P(
       '玩具の覚醒・進化・夢融合を通じて、ユメリアのすべてのトイメルと出会いましょう。',
       'Awaken forgotten toys, nurture evolutions, and discover Dream Fusions to meet every Toymel of Yumelia.',
       'Despierta juguetes olvidados, acompaña evoluciones y descubre Fusiones Oníricas para conocer a todos los Toymel.',
-      'Desperte brinquedos esquecidos, acompanhe evoluções e descubra Fusões Oníricas para conhecer todos os Toymel.'
+      'Desperte brinquedos esquecidos, acompanhe evoluções e descubra Fusões Oníricas para conhecer todos os Toymel.',
+      '透過玩具覺醒、進化與夢融合，與夢莉亞所有的托伊梅爾相遇吧。'
     ),
-    progressText: P(`${spOwned} / ${spTotal}種`, `${spOwned} / ${spTotal}`, `${spOwned} / ${spTotal}`, `${spOwned} / ${spTotal}`),
+    progressText: P(`${spOwned} / ${spTotal}種`, `${spOwned} / ${spTotal}`, `${spOwned} / ${spTotal}`, `${spOwned} / ${spTotal}`, `${spOwned} / ${spTotal}種`),
     done: spOwned >= spTotal,
     action: {act: 'nav', arg: 'book'}
   });
@@ -2124,17 +2213,18 @@ export function buildLongTermGoals(g, storyEngine, ctx = {}) {
   if (isPostGameUnlocked(g)) {
     goals.push({
       id: 'goal_all_18',
-      category: P('高度研究完全制覇', 'Research Mastery', 'Maestría de estudio', 'Domínio de pesquisa'),
+      category: P('高度研究完全制覇', 'Research Mastery', 'Maestría de estudio', 'Domínio de pesquisa', '進階研究完全制霸'),
       title: totalDone18 < 18
-        ? P('6分野・全18課題の高度研究を極める', 'Complete all 18 Advanced Research studies', 'Completa los 18 estudios avanzados', 'Conclua todos os 18 estudos avançados')
-        : P('全18課題の高度生命共生研究を達成済み', 'Mastered all 18 Advanced Symbiosis studies', 'Los 18 estudios de convivencia completados', 'Todos os 18 estudos de convivência concluídos'),
+        ? P('6分野・全18課題の高度研究を極める', 'Complete all 18 Advanced Research studies', 'Completa los 18 estudios avanzados', 'Conclua todos os 18 estudos avançados', '完成6大領域・全部18項進階研究')
+        : P('全18課題の高度生命共生研究を達成済み', 'Mastered all 18 Advanced Symbiosis studies', 'Los 18 estudios de convivencia completados', 'Todos os 18 estudos de convivência concluídos', '已達成全部18項進階生命共生研究'),
       detail: P(
         '統合課題（L03・A03・S03・E03・M03）まで含めたすべての研究をまとめましょう。',
         'Complete every synthesis study (L03, A03, S03, E03, M03, C03) across all six fields.',
         'Completa todos los estudios integrados (L03, A03, S03, E03, M03, C03) de los seis campos.',
-        'Conclua todos os estudos integrados (L03, A03, S03, E03, M03, C03) das seis áreas.'
+        'Conclua todos os estudos integrados (L03, A03, S03, E03, M03, C03) das seis áreas.',
+        '將包含統合課題（L03・A03・S03・E03・M03・C03）在內的所有研究逐一整理完成吧。'
       ),
-      progressText: P(`${totalDone18} / 18課題`, `${totalDone18} / 18 Studies`, `${totalDone18} / 18 estudios`, `${totalDone18} / 18 estudos`),
+      progressText: P(`${totalDone18} / 18課題`, `${totalDone18} / 18 Studies`, `${totalDone18} / 18 estudios`, `${totalDone18} / 18 estudos`, `${totalDone18} / 18課題`),
       done: totalDone18 >= 18,
       action: {act: 'storyTab', arg: 'v33_research'}
     });
@@ -2217,7 +2307,7 @@ export function buildCollectionSummary(g, storyEngine, ctx = {}) {
 export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {}) {
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const v33 = g?.story?.v33 || createFreshV33State();
   const list = [];
 
@@ -2233,13 +2323,15 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
         `最初の仲間「${starter.name}」の目覚め`,
         `Awakening of First Companion: ${sName}`,
         `Despertar del primer compañero: ${sName}`,
-        `Despertar do primeiro companheiro: ${sName}`
+        `Despertar do primeiro companheiro: ${sName}`,
+        `最初夥伴「${sName}」的甦醒`
       ),
       detail: P(
         `${starter.speciesName}として星屑工房で最初に目を覚ました記念の記憶。`,
         `Cherished memory of the very first Toymel (${sSp}) to awaken in Stardust Workshop.`,
         `Recuerdo entrañable del primer Toymel (${sSp}) en despertar en el Taller Estelar.`,
-        `Memória querida do primeiro Toymel (${sSp}) a despertar na Oficina Estelar.`
+        `Memória querida do primeiro Toymel (${sSp}) a despertar na Oficina Estelar.`,
+        `作為第一位在星屑工房甦醒的托伊梅爾（${sSp}）所留下的珍貴紀念。`
       ),
       assetId: starter.assetId
     });
@@ -2247,12 +2339,13 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
     list.push({
       id: 'ms_initial_partner',
       day: null,
-      label: P('はじめの仲間との出会い', 'First Companion’s Awakening', 'El despertar del primer compañero', 'O despertar do primeiro companheiro'),
+      label: P('はじめの仲間との出会い', 'First Companion’s Awakening', 'El despertar del primer compañero', 'O despertar do primeiro companheiro', '與最初夥伴的相遇'),
       detail: P(
         '星屑工房で最初に玩具を目覚めさせた日の記録（旧セーブのため個体詳細を控えめに表示しています）。',
         'A record of the day you awakened your very first toy in Stardust Workshop (shown briefly for legacy saves).',
         'Registro del día en que despertaste tu primer juguete en el Taller Estelar (resumido para partidas anteriores).',
-        'Registro do dia em que você despertou seu primeiro brinquedo na Oficina Estelar (resumido para saves antigos).'
+        'Registro do dia em que você despertou seu primeiro brinquedo na Oficina Estelar (resumido para saves antigos).',
+        '在星屑工房首次喚醒玩具那天的紀錄（因屬舊存檔，僅簡要顯示個體資訊）。'
       ),
       assetId: null
     });
@@ -2273,20 +2366,23 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
         `${rawA.name}の環境修復`,
         `Restored ${a.name}`,
         `Restauración de ${a.name}`,
-        `Restauração de ${a.name}`
+        `Restauração de ${a.name}`,
+        `${a.name}的環境修復`
       ),
       detail: repairName
         ? P(
             `${h.repairUser.name}とともに${rawA.goal}の調律を完了した。`,
             `Completed tuning the ${a.goal} alongside ${repairName}.`,
             `Completaste el ajuste de ${a.goal} junto a ${repairName}.`,
-            `Concluiu o ajuste de ${a.goal} ao lado de ${repairName}.`
+            `Concluiu o ajuste de ${a.goal} ao lado de ${repairName}.`,
+            `與${repairName}攜手完成了${a.goal}的調律。`
           )
         : P(
             `${rawA.goal}の修復を完了し、夢の巡りを取り戻した。`,
             `Restored the ${a.goal} and brought back the flow of dreams.`,
             `Restauraste ${a.goal} y devolviste el flujo de los sueños.`,
-            `Restaurou ${a.goal} e trouxe de volta o fluxo dos sonhos.`
+            `Restaurou ${a.goal} e trouxe de volta o fluxo dos sonhos.`,
+            `完成了${a.goal}的修復，找回了夢的循環。`
           ),
       assetId: `area-${areaId}`
     });
@@ -2351,6 +2447,24 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
         label: 'Primeiro fenômeno mágico registrado',
         detail: 'Você observou e registrou seu primeiro fenômeno mágico no Guia de Fenômenos Mágicos.'
       }
+    },
+    'zh-TW': {
+      postGameStart: {
+        label: '展開通關後的生命共生研究',
+        detail: '六大地區的夢之循環皆已恢復，蒂蒂正式開啟屬於自己的進階生命魔法研究。'
+      },
+      researchSynthesis: {
+        label: '完成統合研究「嶄新的夢之循環」',
+        detail: '串聯六大領域所有的基礎與應用研究，將蒂蒂親手寫下的生命共生研究書整理成冊。'
+      },
+      postGameCulmination: {
+        label: '抵達「尚未誕生的夢」',
+        detail: '將完成的研究書妥善收藏於工房書架，邁向自由觀察與嶄新夢境的未來。'
+      },
+      firstPhenomenon: {
+        label: '初次記錄魔法現象',
+        detail: '親眼觀察並將第一筆魔法現象收錄進魔法現象圖鑑中。'
+      }
     }
   };
   const msOverrides = isJa ? null : (v33MilestonesByLang[lang] || v33MilestonesByLang.en);
@@ -2371,7 +2485,7 @@ export function buildMilestonesView(g, {simStory = null, simEnabled = false} = {
 export function buildFreeObservationSuggestions(g, ctx = {}) {
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const v33 = g?.story?.v33 || createFreshV33State();
   const suggestions = [];
   const currentPhase = game.phase(g);
@@ -2386,13 +2500,15 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
         `再生後の「${unvisitedArea.name}」を観察する`,
         `Observe restored ${locA.name}`,
         `Observa ${locA.name} restaurado`,
-        `Observe ${locA.name} restaurado`
+        `Observe ${locA.name} restaurado`,
+        `觀察再生後的「${locA.name}」`
       ),
       detail: P(
         `まだクリア後に観察していない地域です。${unvisitedArea.subtitle}の変化を確かめましょう。`,
         `You haven’t observed this restored region yet. See how ${locA.subtitle} is flourishing.`,
         `Aún no has observado esta región restaurada. Comprueba cómo florece ${locA.subtitle}.`,
-        `Você ainda não observou esta região restaurada. Veja como ${locA.subtitle} está florescendo.`
+        `Você ainda não observou esta região restaurada. Veja como ${locA.subtitle} está florescendo.`,
+        `通關後尚未觀察過的地區，前去看看${locA.subtitle}的嶄新變化吧。`
       )
     });
   } else {
@@ -2406,13 +2522,15 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
           `${phases[currentPhase]}の「${areaNeedingPhase.name}」を比較観察する`,
           `Compare ${aName} at ${pName}`,
           `Compara ${aName} (${pName})`,
-          `Compare ${aName} (${pName})`
+          `Compare ${aName} (${pName})`,
+          `比較觀察${pName}的「${aName}」`
         ),
         detail: P(
           `これまでと異なる時間帯（${phases[currentPhase]}）の空気や野生の気配を比べてみましょう。`,
           `Visit during a new time of day (${pName}) to compare the light and wild Toymel activity.`,
           `Visita la zona en un horario distinto (${pName}) para comparar la luz y la vida silvestre.`,
-          `Visite em um novo horário (${pName}) para comparar a luz e a atividade dos Toymel selvagens.`
+          `Visite em um novo horário (${pName}) para comparar a luz e a atividade dos Toymel selvagens.`,
+          `不妨在與以往不同的時段（${pName}）造訪，比較空氣氛圍與野生托伊梅爾的動靜。`
         )
       });
     }
@@ -2429,13 +2547,15 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
         `${unobservedPet.name}（${species[unobservedPet.id]?.name}）の新しい一面を観察する`,
         `Observe a new side of ${pName} (${spName})`,
         `Observa una nueva faceta de ${pName} (${spName})`,
-        `Observe um novo lado de ${pName} (${spName})`
+        `Observe um novo lado de ${pName} (${spName})`,
+        `觀察${pName}（${spName}）嶄新的一面`
       ),
       detail: P(
         'まだクリア後の観察記録がない仲間です。探索や工房で様子を書き留めてみましょう。',
         'This companion doesn’t have a post-clear observation note yet. Bring them along or watch them in the workshop.',
         'Este compañero aún no tiene notas tras la historia. Llévalo contigo u obsérvalo en el taller.',
-        'Este companheiro ainda não tem anotações pós-jogo. Leve-o com você ou observe-o na oficina.'
+        'Este companheiro ainda não tem anotações pós-jogo. Leve-o com você ou observe-o na oficina.',
+        '這是一位通關後還沒有觀察紀錄的夥伴，帶去探索或在工房記下他的模樣吧。'
       )
     });
   }
@@ -2450,7 +2570,8 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
         `未発見の魔法現象（${nextPhenom.scopeLabel}）を探してみる`,
         `Look for an undiscovered phenomenon (${nextPhenom.scopeLabel})`,
         `Busca un fenómeno por descubrir (${nextPhenom.scopeLabel})`,
-        `Procure um fenômeno não descoberto (${nextPhenom.scopeLabel})`
+        `Procure um fenômeno não descoberto (${nextPhenom.scopeLabel})`,
+        `試著尋找尚未發現的魔法現象（${nextPhenom.scopeLabel}）`
       ),
       detail: nextPhenom.hint
     });
@@ -2463,13 +2584,15 @@ export function buildFreeObservationSuggestions(g, ctx = {}) {
         'お気に入りの仲間と、好きな時間帯のユメリアを気ままに巡る',
         'Wander Yumelia at your own pace with favorite companions',
         'Recorre Yumelia a tu ritmo con tus compañeros favoritos',
-        'Passeie por Yumelia no seu ritmo com seus companheiros favoritos'
+        'Passeie por Yumelia no seu ritmo com seus companheiros favoritos',
+        '與喜愛的夥伴一起，在喜歡的時段自在漫遊夢莉亞'
       ),
       detail: P(
         '決まった目標がなくても、新しい編成や時間帯の組み合わせで自由な観察記録を残せます。',
         'Even without a checklist, every new party and time of day brings fresh moments worth noting.',
         'Incluso sin objetivos fijos, cada grupo y horario trae momentos nuevos dignos de anotar.',
-        'Mesmo sem metas fixas, cada novo grupo e horário traz momentos novos que valem o registro.'
+        'Mesmo sem metas fixas, cada novo grupo e horário traz momentos novos que valem o registro.',
+        '即使沒有固定目標，也能嘗試不同隊伍與時段組合，隨心留下自由觀察紀錄。'
       )
     });
   }

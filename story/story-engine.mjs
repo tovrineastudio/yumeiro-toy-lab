@@ -1381,7 +1381,7 @@ export class StoryEngine {
       ? (isJa ? this.montageData : localizeEndingMontage(this.montageData, lang))
       : null;
 
-    const choiceSpeaker = pick('選択', 'Choice', 'Elección', 'Escolha', lang);
+    const choiceSpeaker = pick('選択', 'Choice', 'Elección', 'Escolha', '選擇', lang);
     const backlog = this.backlog.map(b => {
       if (isJa) {
         return {stepId: b.stepId, type: b.type, speaker: b.speaker, title: b.title, text: b.text};
@@ -1406,7 +1406,7 @@ export class StoryEngine {
           speaker: ls.speaker ? interpolateText(ls.speaker, locCast) : '',
           title: ls.title ? interpolateText(ls.title, locCast) : '',
           text: ls.type === 'memoryMontage'
-            ? (mData?.cards?.map(c => `[${c.title}] ${c.caption}`).join('\n') || '')
+            ? (mData?.cards?.map(c => (lang === 'zh-TW' ? `【${c.title}】${c.caption}` : `[${c.title}] ${c.caption}`)).join('\n') || '')
             : interpolateText(ls.text || '', locCast)
         };
       }

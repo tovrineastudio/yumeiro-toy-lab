@@ -41,6 +41,18 @@ import {STORIES_DAILY_PT_BR} from '../stories-pt-br/v32-daily.mjs';
 import {STORIES_ECOLOGY_PT_BR} from '../stories-pt-br/v32-ecology.mjs';
 import {STORIES_EMERGENT_PT_BR} from '../stories-pt-br/v32-emergent.mjs';
 
+import {STORIES_ACT1_ZH_TW} from '../stories-zh-tw/act1-prologue-ch2.mjs';
+import {STORIES_ACT2_ZH_TW} from '../stories-zh-tw/act2-ch3-ch5.mjs';
+import {STORIES_ACT3_ZH_TW} from '../stories-zh-tw/act3-final-epilogue.mjs';
+import {STORIES_POSTGAME_ZH_TW} from '../stories-zh-tw/v33-postgame.mjs';
+import {STORIES_SPECIES_PART1_ZH_TW} from '../stories-zh-tw/v32-species-part1.mjs';
+import {STORIES_SPECIES_PART2_ZH_TW} from '../stories-zh-tw/v32-species-part2.mjs';
+import {STORIES_INDIVIDUAL_ZH_TW} from '../stories-zh-tw/v32-individual.mjs';
+import {STORIES_FRIENDSHIP_ZH_TW} from '../stories-zh-tw/v32-friendship.mjs';
+import {STORIES_DAILY_ZH_TW} from '../stories-zh-tw/v32-daily.mjs';
+import {STORIES_ECOLOGY_ZH_TW} from '../stories-zh-tw/v32-ecology.mjs';
+import {STORIES_EMERGENT_ZH_TW} from '../stories-zh-tw/v32-emergent.mjs';
+
 export const STORY_EN = Object.freeze({
   ...STORIES_ACT1_EN,
   ...STORIES_ACT2_EN,
@@ -83,6 +95,20 @@ export const STORY_PT_BR = Object.freeze({
   ...STORIES_EMERGENT_PT_BR
 });
 
+export const STORY_ZH_TW = Object.freeze({
+  ...STORIES_ACT1_ZH_TW,
+  ...STORIES_ACT2_ZH_TW,
+  ...STORIES_ACT3_ZH_TW,
+  ...STORIES_POSTGAME_ZH_TW,
+  ...STORIES_SPECIES_PART1_ZH_TW,
+  ...STORIES_SPECIES_PART2_ZH_TW,
+  ...STORIES_INDIVIDUAL_ZH_TW,
+  ...STORIES_FRIENDSHIP_ZH_TW,
+  ...STORIES_DAILY_ZH_TW,
+  ...STORIES_ECOLOGY_ZH_TW,
+  ...STORIES_EMERGENT_ZH_TW
+});
+
 const SPEAKER_EN = Object.freeze({
   'ティティ': 'Titi',
   'セレスティアの夢の残響': "Celestia's Dream Echo",
@@ -114,6 +140,17 @@ const SPEAKER_PT_BR = Object.freeze({
   'セレスティア（研究時代の記録）': 'Celestia (Registro de Pesquisa)',
   'セレスティア（最後の研究記録）': 'Celestia (Registro Final)',
   'セレスティア': 'Celestia'
+});
+
+const SPEAKER_ZH_TW = Object.freeze({
+  'ティティ': '蒂蒂',
+  'セレスティアの夢の残響': '賽蕾絲緹亞的夢之殘響',
+  'セレスティアの既存記録より': '摘自賽蕾絲緹亞既有紀錄',
+  'セレスティア（過去の記録）': '賽蕾絲緹亞（過往紀錄）',
+  'セレスティア（夢の残響）': '賽蕾絲緹亞（夢之殘響）',
+  'セレスティア（研究時代の記録）': '賽蕾絲緹亞（研究時期紀錄）',
+  'セレスティア（最後の研究記録）': '賽蕾絲緹亞（最後的研究紀錄）',
+  'セレスティア': '賽蕾絲緹亞'
 });
 
 const DEFAULT_LOCATION_EN = Object.freeze({
@@ -149,10 +186,22 @@ const DEFAULT_LOCATION_PT_BR = Object.freeze({
   'ユメリア': 'Yumelia'
 });
 
+const DEFAULT_LOCATION_ZH_TW = Object.freeze({
+  '星屑工房': '星屑工房',
+  '星屑工房・日常': '星屑工房・日常',
+  '星屑工房・ひとこま': '星屑工房・片刻日常',
+  '星屑工房・創発の記録': '星屑工房・創發紀錄',
+  '星屑工房・小さな日常': '星屑工房・小小日常',
+  '星屑工房・夕暮れのひとこま': '星屑工房・暮色片刻',
+  '星屑工房・夜のひとこま': '星屑工房・夜之片刻',
+  'ユメリア': '夢莉亞'
+});
+
 function getStoryMap(lang = getLang()) {
   if (lang === 'en') return STORY_EN;
   if (lang === 'es') return STORY_ES;
   if (lang === 'pt-BR') return STORY_PT_BR;
+  if (lang === 'zh-TW') return STORY_ZH_TW;
   return null;
 }
 
@@ -160,6 +209,7 @@ function getSpeakerMap(lang = getLang()) {
   if (lang === 'en') return SPEAKER_EN;
   if (lang === 'es') return SPEAKER_ES;
   if (lang === 'pt-BR') return SPEAKER_PT_BR;
+  if (lang === 'zh-TW') return SPEAKER_ZH_TW;
   return null;
 }
 
@@ -167,6 +217,7 @@ function getLocationMap(lang = getLang()) {
   if (lang === 'en') return DEFAULT_LOCATION_EN;
   if (lang === 'es') return DEFAULT_LOCATION_ES;
   if (lang === 'pt-BR') return DEFAULT_LOCATION_PT_BR;
+  if (lang === 'zh-TW') return DEFAULT_LOCATION_ZH_TW;
   return null;
 }
 

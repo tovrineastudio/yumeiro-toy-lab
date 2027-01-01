@@ -853,6 +853,14 @@ const COMMON_ACTOR_BY_LANG = Object.freeze({
     '探索能力': 'Habilidade de exploração',
     'トイメル': 'Toymel',
     '星屑工房の窓辺': 'Janela da Oficina Estelar'
+  }),
+  'zh-TW': Object.freeze({
+    '仲間たち': '夥伴們',
+    '仲間': '夥伴',
+    'はじめの仲間': '最初的夥伴',
+    '探索能力': '探索能力',
+    'トイメル': '托伊梅爾',
+    '星屑工房の窓辺': '星屑工房的窗邊'
   })
 });
 
@@ -866,7 +874,7 @@ function localizeActor(actor, lang) {
     : displayPetName({id: actor.id, name: actor.name, customName: actor.customName}, lang);
   const speciesName = actor.id && species[actor.id]
     ? locSpeciesName(actor.id, lang)
-    : (common[actor.speciesName] || actor.speciesName || 'Toymel');
+    : (common[actor.speciesName] || actor.speciesName || (lang === 'zh-TW' ? '托伊梅爾' : 'Toymel'));
   const originalSpeciesName = actor.originalSpeciesId && species[actor.originalSpeciesId]
     ? locSpeciesName(actor.originalSpeciesId, lang)
     : (common[actor.originalSpeciesName] || actor.originalSpeciesName || speciesName);
@@ -893,7 +901,7 @@ function localizeActor(actor, lang) {
 function localizePairObj(pair, lang) {
   if (!pair || typeof pair !== 'object') return pair;
   if (lang === 'ja') return pair;
-  const closeFallback = pick('仲良しの仲間', 'Close Friends', 'Buenos amigos', 'Bons amigos', lang);
+  const closeFallback = pick('仲良しの仲間', 'Close Friends', 'Buenos amigos', 'Bons amigos', '要好的夥伴', lang);
   return {
     ...pair,
     petA: localizeActor(pair.petA, lang),
@@ -906,8 +914,8 @@ export function localizeCastForLang(cast, lang = getLang()) {
   if (!cast || typeof cast !== 'object') return cast;
   if (lang === 'ja') return cast;
   const common = COMMON_ACTOR_BY_LANG[lang] || COMMON_ACTOR_BY_LANG.en;
-  const conj = lang === 'en' ? ' and ' : (lang === 'es' ? ' y ' : ' e ');
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const conj = lang === 'zh-TW' ? '與' : lang === 'en' ? ' and ' : (lang === 'es' ? ' y ' : ' e ');
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
 
   const party = Array.isArray(cast.party) ? cast.party.map(p => localizeActor(p, lang)) : cast.party;
   const partyNames = Array.isArray(party) && party.length
@@ -931,7 +939,7 @@ export function localizeCastForLang(cast, lang = getLang()) {
         ...cast.starterToy,
         name: cast.starterToy.id && toys[cast.starterToy.id]
           ? locToyName(cast.starterToy.id, lang)
-          : (cast.starterToy.name === 'ぬいぐるみ' ? P('ぬいぐるみ', 'Plush Toy', 'Peluche', 'Pelúcia') : cast.starterToy.name)
+          : (cast.starterToy.name === 'ぬいぐるみ' ? P('ぬいぐるみ', 'Plush Toy', 'Peluche', 'Pelúcia', '絨毛玩偶') : cast.starterToy.name)
       }
     : cast.starterToy;
 
@@ -961,8 +969,8 @@ export function localizeCastForLang(cast, lang = getLang()) {
         ...langFields
       };
     } else {
-      const wsName = P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar');
-      const dreamRes = P('夢の共鳴', 'Dream Resonance', 'Resonancia de Sueños', 'Ressonância de Sonhos');
+      const wsName = P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房');
+      const dreamRes = P('夢の共鳴', 'Dream Resonance', 'Resonancia de Sueños', 'Ressonância de Sonhos', '夢之共鳴');
       const pName = Number.isInteger(emergent.areaId)
         ? locAreaName(emergent.areaId, lang)
         : (emergent.placeName === '星屑工房' ? wsName : emergent.placeName);
@@ -981,32 +989,37 @@ export function localizeCastForLang(cast, lang = getLang()) {
           emergent.leadLine || '',
           `In the unfolding days of the workshop and Yumelia, a memorable moment took shape beside ${actors}.`,
           `En los días compartidos entre el taller y Yumelia, nació un instante memorable junto a ${actors}.`,
-          `Nos dias compartilhados entre a oficina e Yumelia, surgiu um momento memorável ao lado de ${actors}.`
+          `Nos dias compartilhados entre a oficina e Yumelia, surgiu um momento memorável ao lado de ${actors}.`,
+          `在星屑工房與夢莉亞共同度過的日子裡，與${actors}相伴的難忘瞬間悄然誕生了。`
         ),
         causeLine: P(
           emergent.causeLine || '',
           'Everyday moments in the workshop and out on the trail gently linked together to bring this about.',
           'Los pequeños momentos en el taller y en el camino se entrelazaron con suavidad hasta dar lugar a esto.',
-          'Os pequenos momentos na oficina e nas trilhas se entrelaçaram com delicadeza até criar isso.'
+          'Os pequenos momentos na oficina e nas trilhas se entrelaçaram com delicadeza até criar isso.',
+          '工房與旅途中的日常點滴悄然串連，溫柔地促成了這段際遇。'
         ),
         toneLine: P(
           emergent.toneLine || '',
           'Living each day freely is what weaves the truest stories.',
           'Vivir cada día con libertad es lo que teje las historias más verdaderas.',
-          'Viver cada dia com liberdade é o que tece as histórias mais verdadeiras.'
+          'Viver cada dia com liberdade é o que tece as histórias mais verdadeiras.',
+          '自由自在地活在每一天之中，才能編織出最真實的物語。'
         ),
         summary: phName
           ? P(
               emergent.summary || '',
               `The magical phenomenon “${phName}” was observed in ${pName || wsName}.`,
               `Se observó el fenómeno mágico «${phName}» en ${pName || wsName}.`,
-              `O fenômeno mágico “${phName}” foi observado em ${pName || wsName}.`
+              `O fenômeno mágico “${phName}” foi observado em ${pName || wsName}.`,
+              `在${pName || wsName}觀測到了魔法現象「${phName}」。`
             )
           : P(
               emergent.summary || '',
               `An unforgettable moment unfolded in ${pName || wsName}.`,
               `Un instante inolvidable tuvo lugar en ${pName || wsName}.`,
-              `Um momento inesquecível aconteceu em ${pName || wsName}.`
+              `Um momento inesquecível aconteceu em ${pName || wsName}.`,
+              `在${pName || wsName}留下了一段令人難忘的時光。`
             )
       };
     }
@@ -1046,9 +1059,9 @@ export function interpolateText(template, cast) {
       }
     }
     if (cur === undefined || cur === null || cur === '') {
-      if (path.includes('name')) return pick('仲間', 'Companion', 'Compañero', 'Companheiro');
-      if (path.includes('skill')) return pick('能力', 'Ability', 'Habilidad', 'Habilidade');
-      if (path.includes('area')) return pick('夢の世界', 'Yumelia', 'Yumelia', 'Yumelia');
+      if (path.includes('name')) return pick('仲間', 'Companion', 'Compañero', 'Companheiro', '夥伴');
+      if (path.includes('skill')) return pick('能力', 'Ability', 'Habilidad', 'Habilidade', '能力');
+      if (path.includes('area')) return pick('夢の世界', 'Yumelia', 'Yumelia', 'Yumelia', '夢莉亞');
       return '';
     }
     return String(cur);
@@ -1398,7 +1411,7 @@ export function buildEndingMemoryMontage(g, simStory = null, simEnabled = false,
 
 export function localizeEndingMontage(montage, lang = getLang()) {
   if (!montage || lang === 'ja') return montage;
-  const P = (ja, en, es, pt) => pick(ja, en, es, pt, lang);
+  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
   const titleMaps = {
     en: {
       mem_first_awakening: 'The Very First Awakening',
@@ -1426,6 +1439,15 @@ export function localizeEndingMontage(montage, lang = getLang()) {
       mem_friendship: 'Laços nascidos na oficina',
       mem_phenomenon: 'Um fenômeno respondendo ao mundo',
       mem_final_party: 'Companheiros que abriram o portão final'
+    },
+    'zh-TW': {
+      mem_first_awakening: '最初的覺醒',
+      mem_forest_and_regions: '串連夢境之路的旅程',
+      mem_fusion: '兩段夢境交織之時',
+      mem_evolution: '成長與蛻變的喜悅',
+      mem_friendship: '星屑工房裡萌芽的羈絆',
+      mem_phenomenon: '回應世界的魔法現象',
+      mem_final_party: '開啟最終之門的夥伴們'
     }
   };
   const titleMap = titleMaps[lang] || titleMaps.en;
@@ -1443,7 +1465,8 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `${n1}—the first to awaken in Stardust Workshop, growing from ${n2} into ${n3}. That gentle spark began every page of our research.`,
             `${n1}, el primero en despertar en el Taller Estelar, creciendo de ${n2} a ${n3}. Aquella chispa suave inauguró cada página de nuestra investigación.`,
-            `${n1}, o primeiro a despertar na Oficina Estelar, crescendo de ${n2} para ${n3}. Aquela faísca suave inaugurou cada página da nossa pesquisa.`
+            `${n1}, o primeiro a despertar na Oficina Estelar, crescendo de ${n2} para ${n3}. Aquela faísca suave inaugurou cada página da nossa pesquisa.`,
+            `最初在星屑工房甦醒的${n1}（從${n2}成長為${n3}）。正是那抹溫柔的火花，揭開了我們研究日誌的每一頁。`
           );
         }
         const mInit = cap.match(/最初に目を覚ました(.+?)（(.+?)）/);
@@ -1454,14 +1477,16 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `${n1} (${n2}), the first to awaken on the Stardust Workshop workbench. That small blink of life started the entire journey.`,
             `${n1} (${n2}), el primero en despertar sobre la mesa del Taller Estelar. Aquel pequeño parpadeo dio inicio a todo el viaje.`,
-            `${n1} (${n2}), o primeiro a despertar na bancada da Oficina Estelar. Aquele pequeno piscar de vida deu início a toda a jornada.`
+            `${n1} (${n2}), o primeiro a despertar na bancada da Oficina Estelar. Aquele pequeno piscar de vida deu início a toda a jornada.`,
+            `最初在星屑工房工作檯上甦醒的${n1}（${n2}）。正是那次輕輕睜眼的瞬間，開啟了整段旅程。`
           );
         }
         return P(
           cap,
           'On the Stardust Workshop workbench, the very first sleeping toy softly opened its eyes—the quiet spark that began every journey.',
           'Sobre la mesa del Taller Estelar, el primer juguete dormido abrió suavemente los ojos: la chispa serena que comenzó todo viaje.',
-          'Na bancada da Oficina Estelar, o primeiro brinquedo adormecido abriu suavemente os olhos — a faísca serena que iniciou toda a jornada.'
+          'Na bancada da Oficina Estelar, o primeiro brinquedo adormecido abriu suavemente os olhos — a faísca serena que iniciou toda a jornada.',
+          '在星屑工房的工作檯上，第一件沉睡的玩具輕輕睜開了眼——那是揭開所有旅程序幕的溫柔火花。'
         );
       }
       case 'mem_forest_and_regions': {
@@ -1470,7 +1495,8 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             'From Konpeito Forest to Moonbunny Garden and Forgotten Dreamland—research and restoration across all six regions now flow as one living cycle.',
             'Del Bosque Konpeito al Jardín Conejo Lunar y al Parque de Sueños Olvidados: los estudios y la restauración de las seis regiones fluyen ahora como un solo ciclo vivo.',
-            'Da Floresta Konpeito ao Jardim Coelho Lunar e ao Parque dos Sonhos Esquecidos: pesquisa e restauração nas seis regiões agora fluem como um só ciclo vivo.'
+            'Da Floresta Konpeito ao Jardim Coelho Lunar e ao Parque dos Sonhos Esquecidos: pesquisa e restauração nas seis regiões agora fluem como um só ciclo vivo.',
+            '從金平糖森林到月兔花園、再到被遺忘的夢境遊樂園——六大區域的研究與修復如今已匯聚成生生不息的夢之循環。'
           );
         }
         const cnt = montage.doneCount ?? 0;
@@ -1478,7 +1504,8 @@ export function localizeEndingMontage(montage, lang = getLang()) {
           cap,
           `Alongside your companions, you explored Yumelia and carefully restored the flow of dreams across ${cnt} regions.`,
           `Junto a tus compañeros, exploraste Yumelia y restauraste con cuidado el flujo de los sueños en ${cnt} regiones.`,
-          `Ao lado de seus companheiros, você explorou Yumelia e restaurou com cuidado o fluxo dos sonhos em ${cnt} regiões.`
+          `Ao lado de seus companheiros, você explorou Yumelia e restaurou com cuidado o fluxo dos sonhos em ${cnt} regiões.`,
+          `與夥伴們並肩探索夢莉亞，細心地讓${cnt}個區域重新恢復了夢境的流動。`
         );
       }
       case 'mem_fusion': {
@@ -1490,14 +1517,16 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `Distinct dreams harmonized, welcoming a brand-new companion—${n1} (${n2})—to the workshop, showing how diversity creates fresh possibilities.`,
             `Dos sueños distintos armonizaron y dieron la bienvenida a un nuevo compañero, ${n1} (${n2}), demostrando cómo la diversidad abre nuevas posibilidades.`,
-            `Sonhos distintos se harmonizaram, acolhendo um novo companheiro — ${n1} (${n2}) — na oficina e mostrando como a diversidade cria novas possibilidades.`
+            `Sonhos distintos se harmonizaram, acolhendo um novo companheiro — ${n1} (${n2}) — na oficina e mostrando como a diversidade cria novas possibilidades.`,
+            `不同的夢境彼此和鳴，迎來了嶄新的夥伴——${n1}（${n2}），讓我們看見多樣性如何孕育全新的可能。`
           );
         }
         return P(
           cap,
           'Distinct dreams harmonized in the workshop, welcoming a brand-new life born of diversity.',
           'Dos sueños distintos armonizaron en el taller y dieron la bienvenida a una nueva vida nacida de la diversidad.',
-          'Sonhos distintos se harmonizaram na oficina, acolhendo uma nova vida nascida da diversidade.'
+          'Sonhos distintos se harmonizaram na oficina, acolhendo uma nova vida nascida da diversidade.',
+          '不同的夢境在工房裡彼此和鳴，迎來了由多樣性孕育而生的嶄新生命。'
         );
       }
       case 'mem_evolution': {
@@ -1510,7 +1539,8 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `${petN}, once a ${prevSp}, grew into ${nextSp} through shared travels and research. Change was never loss—only a step toward tomorrow.`,
             `${petN}, que un día fue ${prevSp}, creció hasta convertirse en ${nextSp} tras viajes y estudios compartidos. Cambiar nunca fue perder, sino avanzar hacia el mañana.`,
-            `${petN}, que antes era ${prevSp}, cresceu e se tornou ${nextSp} após viagens e pesquisas compartilhadas. Mudar nunca foi perda — apenas um passo rumo ao amanhã.`
+            `${petN}, que antes era ${prevSp}, cresceu e se tornou ${nextSp} após viagens e pesquisas compartilhadas. Mudar nunca foi perda — apenas um passo rumo ao amanhã.`,
+            `曾是${prevSp}的${petN}，在無數次同行與研究中成長為${nextSp}。改變從來不是失去，而是邁向明天的步伐。`
           );
         }
         const m2 = cap.match(/^(.+?)は一緒の旅と研究を重ねて(.+?)へと成長した/);
@@ -1521,14 +1551,16 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `${petN} grew into ${nextSp} through shared travels and research. Change was never loss—only a step toward tomorrow.`,
             `${petN} creció hasta convertirse en ${nextSp} tras viajes y estudios compartidos. Cambiar nunca fue perder, sino avanzar hacia el mañana.`,
-            `${petN} cresceu e se tornou ${nextSp} após viagens e pesquisas compartilhadas. Mudar nunca foi perda — apenas um passo rumo ao amanhã.`
+            `${petN} cresceu e se tornou ${nextSp} após viagens e pesquisas compartilhadas. Mudar nunca foi perda — apenas um passo rumo ao amanhã.`,
+            `${petN}在共同的旅程與研究中成長為${nextSp}。改變從來不是失去，而是邁向明天的步伐。`
           );
         }
         return P(
           cap,
           'Through shared journeys and research, a companion blossomed into a new form—proving that change is a step into the future.',
           'A través de viajes y estudios compartidos, un compañero floreció en una nueva forma, demostrando que cambiar es avanzar hacia el futuro.',
-          'Com jornadas e pesquisas compartilhadas, um companheiro floresceu em uma nova forma — provando que mudar é um passo para o futuro.'
+          'Com jornadas e pesquisas compartilhadas, um companheiro floresceu em uma nova forma — provando que mudar é um passo para o futuro.',
+          '在共同的旅程與研究中，夥伴綻放出嶄新的模樣——證明了改變正是邁向未來的步伐。'
         );
       }
       case 'mem_friendship': {
@@ -1541,14 +1573,16 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `Through everyday life and shared expeditions, ${n1} and ${n2} became “${rel}.” Living hearts weave bonds all on their own.`,
             `Entre la vida diaria y las expediciones compartidas, ${n1} y ${n2} llegaron a ser «${rel}». Los corazones vivos tejen lazos por sí mismos.`,
-            `Entre o dia a dia e as expedições compartilhadas, ${n1} e ${n2} se tornaram “${rel}”. Corações vivos tecem laços por conta própria.`
+            `Entre o dia a dia e as expedições compartilhadas, ${n1} e ${n2} se tornaram “${rel}”. Corações vivos tecem laços por conta própria.`,
+            `${n1}與${n2}在日常相處與結伴探索中成為了「${rel}」。活生生的心靈，總會靠自己編織出真摯的羈絆。`
           );
         }
         return P(
           cap,
           'Through everyday moments and journeys together, companions wove genuine friendships all on their own.',
           'Entre momentos cotidianos y viajes juntos, los compañeros tejieron amistades genuinas por sí mismos.',
-          'Entre momentos cotidianos e viagens juntos, os companheiros teceram amizades genuínas por conta própria.'
+          'Entre momentos cotidianos e viagens juntos, os companheiros teceram amizades genuínas por conta própria.',
+          '在日常相處與結伴同行的時光裡，夥伴們憑自己的心意編織出真摯的友情。'
         );
       }
       case 'mem_phenomenon': {
@@ -1561,42 +1595,47 @@ export function localizeEndingMontage(montage, lang = getLang()) {
             cap,
             `The magical phenomenon “${locPhen}” unfolded before us—like a quiet reply from a truly living world.`,
             `El fenómeno mágico «${locPhen}» se desplegó ante nosotros, como una respuesta serena de un mundo verdaderamente vivo.`,
-            `O fenômeno mágico “${locPhen}” se revelou diante de nós — como uma resposta serena de um mundo verdadeiramente vivo.`
+            `O fenômeno mágico “${locPhen}” se revelou diante de nós — como uma resposta serena de um mundo verdadeiramente vivo.`,
+            `魔法現象「${locPhen}」在眼前悄然綻放——彷彿活生生的世界送來的溫柔回應。`
           );
         }
         return P(
           cap,
           'Companions and environment resonated into a rare magical phenomenon—a quiet reply from a living world.',
           'Compañeros y entorno resonaron en un fenómeno mágico poco común: la respuesta serena de un mundo vivo.',
-          'Companheiros e ambiente ressoaram em um fenômeno mágico raro — uma resposta serena de um mundo vivo.'
+          'Companheiros e ambiente ressoaram em um fenômeno mágico raro — uma resposta serena de um mundo vivo.',
+          '夥伴與環境彼此共鳴，綻放出罕見的魔法現象——彷彿活生生的世界送來的溫柔回應。'
         );
       }
       case 'mem_final_party': {
         const m = cap.match(/^(.+?)と一緒に夢の大ぜんまいへ手を伸ばした日。(\d+)体の仲間たちと過ごした(\d+)日間の記録/);
         if (m) {
-          const names = m[1].split('、').map(n => displayPetName(n, lang)).join(', ');
+          const names = m[1].split('、').map(n => displayPetName(n, lang)).join(lang === 'zh-TW' ? '、' : ', ');
           return P(
             cap,
             `The day we reached for the Grand Dream Mainspring alongside ${names}. These ${m[3]} days shared with ${m[2]} companions will keep unfolding in Stardust Workshop.`,
             `El día en que alcanzamos el Gran Resorte de los Sueños junto a ${names}. Estos ${m[3]} días con ${m[2]} compañeros seguirán creciendo en el Taller Estelar.`,
-            `O dia em que alcançamos a Grande Mola dos Sonhos ao lado de ${names}. Estes ${m[3]} dias com ${m[2]} companheiros continuarão se desdobrando na Oficina Estelar.`
+            `O dia em que alcançamos a Grande Mola dos Sonhos ao lado de ${names}. Estes ${m[3]} dias com ${m[2]} companheiros continuarão se desdobrando na Oficina Estelar.`,
+            `與${names}一同伸手觸碰夢之大發條的那一天。與${m[2]}位夥伴共度的${m[3]}天紀錄，將在星屑工房繼續延續下去。`
           );
         }
         const mSimple = cap.match(/^(.+?)と一緒に夢の大ぜんまいへ手を伸ばした日/);
         if (mSimple && mSimple[1] !== '仲間たち') {
-          const names = mSimple[1].split('、').map(n => displayPetName(n, lang)).join(', ');
+          const names = mSimple[1].split('、').map(n => displayPetName(n, lang)).join(lang === 'zh-TW' ? '、' : ', ');
           return P(
             cap,
             `The day we reached for the Grand Dream Mainspring alongside ${names}. The chronicle begun in Stardust Workshop continues onward.`,
             `El día en que alcanzamos el Gran Resorte de los Sueños junto a ${names}. La crónica iniciada en el Taller Estelar sigue adelante.`,
-            `O dia em que alcançamos a Grande Mola dos Sonhos ao lado de ${names}. A crônica iniciada na Oficina Estelar segue adiante.`
+            `O dia em que alcançamos a Grande Mola dos Sonhos ao lado de ${names}. A crônica iniciada na Oficina Estelar segue adiante.`,
+            `與${names}一同伸手觸碰夢之大發條的那一天。自星屑工房開啟的篇章，仍將繼續向前延伸。`
           );
         }
         return P(
           cap,
           'The day we reached for the Grand Dream Mainspring alongside our companions. The chronicle begun in Stardust Workshop continues onward.',
           'El día en que alcanzamos el Gran Resorte de los Sueños junto a nuestros compañeros. La crónica iniciada en el Taller Estelar sigue adelante.',
-          'O dia em que alcançamos a Grande Mola dos Sonhos ao lado de nossos companheiros. A crônica iniciada na Oficina Estelar segue adiante.'
+          'O dia em que alcançamos a Grande Mola dos Sonhos ao lado de nossos companheiros. A crônica iniciada na Oficina Estelar segue adiante.',
+          '與夥伴們一同伸手觸碰夢之大發條的那一天。自星屑工房開啟的篇章，仍將繼續向前延伸。'
         );
       }
       default:

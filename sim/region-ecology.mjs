@@ -21,6 +21,7 @@ import {
 import { SIM_EN } from '../i18n/sim-en.mjs';
 import { SIM_ES } from '../i18n/sim-es.mjs';
 import { SIM_PT_BR } from '../i18n/sim-pt-br.mjs';
+import { SIM_ZH_TW } from '../i18n/sim-zh-tw.mjs';
 
 const REGION_META_EN = {
   0: {
@@ -347,6 +348,115 @@ const REACTION_TEXT_PT_BR = {
   syn_moon_bloom: { label: 'Floração Lunar Plena', text: 'Oráculo e luz suave se encontraram abrindo Flores-da-Lua por todo o jardim.' },
   syn_park_parade: { label: 'Desfile Estelar do Parque', text: 'Luminárias arcanas e canto alegre fizeram poeira estelar girar no carrossel.' },
   syn_park_clockwork: { label: 'Despertar Mecânico de Luz', text: 'Força serena e Yumel cálido devolveram movimento suave às atrações.' }
+};
+
+const REGION_META_ZH_TW = {
+  0: {
+    signatureLabel: '砂糖花開花度',
+    atmosphere: {
+      day: '樹影斑駁、飄散著香甜花粉的森林',
+      evening: '暮色中砂糖花微微閃耀的林間',
+      night: '星屑輕輕灑落花瓣的靜謐森林'
+    }
+  },
+  1: {
+    signatureLabel: '彩虹明亮度',
+    atmosphere: {
+      day: '綿雲與七彩微風流淌的空中之路',
+      evening: '茜色雲層間羽絨飛舞的靜謐雲海',
+      night: '如星雲般飄浮著微光粒子的雲海'
+    }
+  },
+  2: {
+    signatureLabel: '結晶共鳴度',
+    atmosphere: {
+      day: '澄澈藍晶靜靜脈動的地底洞窟',
+      evening: '紫羅蘭色折射光流轉的結晶洞穴',
+      night: '寶石結晶柱如歌唱般共鳴的洞窟'
+    }
+  },
+  3: {
+    signatureLabel: '歌唱貝殼迴響',
+    atmosphere: {
+      day: '珍珠色氣泡在陽光下閃耀的淺灘',
+      evening: '湖面隨晚霞漾起淡珊瑚色波紋的湖畔',
+      night: '氣泡隨著歌聲閃閃發亮的月夜湖泊'
+    }
+  },
+  4: {
+    signatureLabel: '月光花開花度',
+    atmosphere: {
+      day: '花苞輕闔、在淡光中靜靜沉睡的花園',
+      evening: '銀色花苞悄悄綻放的薄暮花園',
+      night: '月光花盛開閃耀的銀白世界'
+    }
+  },
+  5: {
+    signatureLabel: '夢之燈火循環',
+    atmosphere: {
+      day: '飄盪著溫和歡樂殘響的懷舊廣場',
+      evening: '古老燈飾逐一重新亮起的黃昏遊樂園',
+      night: '星飾與旋轉木馬流轉夢境的夜色遊樂園'
+    }
+  }
+};
+
+const REACTION_TEXT_ZH_TW = {
+  forest_glow: { label: '樹影間的砂糖微光', text: '林蔭下的砂糖花回應溫柔的光芒悄悄綻放，金色的花粉隨風飄舞。' },
+  forest_sniff: { label: '香甜花粉的指引', text: '循著森林中飄散的金平糖甜香，發現了一處隱密的花叢。' },
+  forest_sing: { label: '林間小徑的溫柔旋律', text: '受到輕柔歌聲吸引，躲在樹蔭下的野生托伊梅爾悄悄探出頭來。' },
+  forest_fly: { label: '樹冠星粒滑翔', text: '輕盈地掠過高枝，將停留在樹梢上的星光微粒灑落森林。' },
+  forest_strength: { label: '整理花圃小徑', text: '溫柔地挪開散落的枯枝，讓陽光重新照進底下的小小砂糖花苞。' },
+  forest_magic: { label: '花蜜夢露微瀾', text: '輕輕匯聚空氣中甜美的夢露，讓森林的氣息變得更加祥和明亮。' },
+  forest_swim: { label: '朝露小溪漫遊', text: '在凝聚砂糖露的小溪漾起波紋，為林間帶來陣陣清涼微風。' },
+  forest_divine: { label: '古樹年輪的低語', text: '靜靜傾聽並解讀了沉睡在古老年輪裡的溫柔夢境。' },
+  clouds_fly: { label: '綿雲氣流嬉戲', text: '乘著溫暖的上升氣流穿梭雲層，喚出一道柔和的彩虹弧光。' },
+  clouds_glow: { label: '雲間稜鏡微光', text: '柔和光芒穿透雲滴折射，將空中之路染成七彩斑斕。' },
+  clouds_sing: { label: '空風和聲', text: '清澈的歌聲飄過雲海，遠方綿雲中傳來輕巧的振翅聲回應。' },
+  clouds_divine: { label: '雲紋夢占', text: '從流動的雲朵形狀中，感受到了天際彼端夢之潮流的脈動。' },
+  clouds_magic: { label: '綿雲漩渦編織', text: '以溫柔夢露編織蓬鬆的雲粒，為腳下雲徑添上彩虹光澤。' },
+  clouds_sniff: { label: '香草雲霧尋蹤', text: '循著宛如香草般香甜的雲霧微風，找到了豐沛的雲霧層。' },
+  clouds_swim: { label: '露珠雲湧', text: '在飄浮的雲霧水珠間嬉戲，讓彩虹光環更加澄澈濃郁。' },
+  clouds_strength: { label: '蓬鬆雲道整理', text: '活力滿滿地踩實彈潤的綿雲，為夥伴們整出好走的雲間小路。' },
+  cavern_glow: { label: '結晶柱多重折射', text: '柔和光芒在寶石柱間層層反射，洞窟深處映出一片藍色星海。' },
+  cavern_magic: { label: '寶石脈夢露調律', text: '輕輕調和結晶彼此的夢露波長，奏出清澈共鳴的波動。' },
+  cavern_strength: { label: '水晶清音校準', text: '細心扶正大型結晶碎片，洞窟內迴盪起如鐘聲般清透的鳴響。' },
+  cavern_sing: { label: '地底結晶迴音', text: '歌聲在結晶拱頂間迴盪，吸引了潛藏深處的寶石托伊梅爾。' },
+  cavern_divine: { label: '結晶記憶解讀', text: '溫柔地讀懂了封印在澄澈結晶切面裡的古老夢之片段。' },
+  cavern_sniff: { label: '礦露氣息尋蹤', text: '循著清涼澄淨的礦石氣息，找到了一道純淨發光的結晶脈。' },
+  cavern_swim: { label: '地底泉影微瀾', text: '輕觸洞窟清澈的地下泉水，讓結晶倒影隨波光搖曳起舞。' },
+  cavern_fly: { label: '鐘乳結晶迴廊滑翔', text: '輕巧穿梭在洞頂結晶群之間，搖落點點藍色微光粒子。' },
+  lake_swim: { label: '珍珠氣泡輕泳', text: '優雅地穿梭於清澈的汽水湖中，帶起成串珍珠色的氣泡絲帶。' },
+  lake_sing: { label: '歌唱貝殼二重奏', text: '湖畔的貝殼隨著歌聲齊鳴，如音符般的氣泡紛紛升上水面。' },
+  lake_magic: { label: '汽水泡光環', text: '將柔和夢露注入上升的氣泡，讓湖面閃耀如彩繪玻璃般璀璨。' },
+  lake_glow: { label: '波光下的星影', text: '湖底的珍珠貝被溫柔光芒映照，讓澄澈淺灘泛起微光。' },
+  lake_divine: { label: '水鏡映夢', text: '從平靜水鏡上浮現的夢境波紋中，感受到沉睡湖底的溫柔記憶。' },
+  lake_fly: { label: '掠水汽泡滑翔', text: '貼近水面輕盈掠過，揚起閃亮清爽的汽水微霧。' },
+  lake_sniff: { label: '清爽汽水湧泉', text: '循著清新跳躍的汽水香氣，發現了一處生機勃勃的湧泉點。' },
+  lake_strength: { label: '珊瑚小灣整備', text: '輕輕排列淺灘圓石，整理出一處氣泡舒緩流轉的小海灣。' },
+  moon_divine: { label: '月光花記憶綻放', text: '靜靜貼近花苞中的夢境記憶，引領銀色花瓣緩緩舒展。' },
+  moon_glow: { label: '銀月花露微光', text: '柔和光輝灑滿花園，讓每一滴花露都綻放出銀色光彩。' },
+  moon_sing: { label: '月夜搖籃和聲', text: '靜謐的搖籃曲輕柔包覆花園，讓害羞的月兔夥伴安心靠近。' },
+  moon_sniff: { label: '夜香月露尋芳', text: '循著月光花淡淡的銀色馨香，找到了即將滿開的花叢。' },
+  moon_magic: { label: '月影露華編織', text: '引導花瓣上的月光夢露緩緩流轉，在花園上空勾勒出柔和光環。' },
+  moon_fly: { label: '銀粉夜風輕舞', text: '無聲地飛掠花田上方，將閃耀的銀色花粉輕輕播撒開來。' },
+  moon_swim: { label: '月映泉波', text: '在花園的賞月小泉漾起漣漪，將澄澈月色倒映於群花之間。' },
+  moon_strength: { label: '花壇石燈扶正', text: '溫柔地扶正略微傾斜的小石燈籠，讓花園小徑恢復寧靜整齊。' },
+  park_magic: { label: '復古燈飾重燃', text: '溫暖夢露流過沉睡的旋轉木馬迴路，古老燈泡逐一閃爍甦醒。' },
+  park_divine: { label: '遺忘歡樂的殘響', text: '循著懷舊的笑聲殘響，重新喚醒了遊樂園裡的夢之循環。' },
+  park_strength: { label: '發條齒輪輕推', text: '溫柔轉動停滯的發條齒輪，廣場響起令人安心的規律運轉聲。' },
+  park_sing: { label: '遊行旋律安可', text: '古老音樂盒與星飾花環齊聲呼應，奏起歡快的遊行樂曲。' },
+  park_glow: { label: '星辰拱門點燈', text: '廣場的星飾花環承接微光，向夜空灑出細碎的星塵光輝。' },
+  park_fly: { label: '摩天輪滑翔巡禮', text: '輕盈繞過巨大的拱門與車廂，喚醒了沉睡的星星提燈。' },
+  park_sniff: { label: '甜點攤位的記憶', text: '捕捉到廣場間殘留的棉花糖與星星糖懷舊甜香。' },
+  park_swim: { label: '星塵噴泉波紋', text: '在靜謐的噴泉池中激起清澈漣漪，讓廣場盈滿閃耀倒影。' },
+  syn_forest_bloom: { label: '砂糖花與星光共鳴', text: '香甜花香與溫柔光芒交織，整片森林的砂糖花一齊閃耀綻放！' },
+  syn_clouds_prism: { label: '雲海稜鏡之橋', text: '飛翔的羽翼與溫暖光輝交會，在雲海上空架起鮮明絢麗的彩虹！' },
+  syn_cavern_choir: { label: '結晶柱稜鏡合唱', text: '光芒與夢露調律彼此共鳴，整座洞窟的結晶柱齊聲奏出澄澈和聲！' },
+  syn_lake_aria: { label: '人魚湖氣泡圓舞曲', text: '優雅泳姿與清澈歌聲融合，點點發光氣泡如樂音般飛舞全湖！' },
+  syn_moon_bloom: { label: '月光花滿開共鳴', text: '夢占與柔和光芒交會，銀白色的月光花在整座花園盛大綻放！' },
+  syn_park_parade: { label: '夢境遊樂園星塵遊行', text: '魔導燈飾與歡快歌聲相互呼應，星塵環繞旋轉木馬翩然起舞！' },
+  syn_park_clockwork: { label: '發條光輝重啟', text: '沉穩的推力與溫暖夢露交融，讓懷舊遊樂設施再度輕柔轉動！' }
 };
 
 const clampEco = (v) => Math.round(Math.min(ECOLOGY_BOUNDS.max, Math.max(ECOLOGY_BOUNDS.min, Number(v) || 0)) * 10) / 10;
@@ -692,19 +802,21 @@ export function evaluatePartyRegionInteractions(areaId, partyPets, ecologyState,
   });
 
   const lang = getLang();
-  const joiner = lang === 'ja' ? 'と' : lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' & ';
+  const joiner = lang === 'ja' ? 'と' : lang === 'zh-TW' ? '與' : lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' & ';
   const actorNames = activeMembers.map((m) => (lang !== 'ja' ? displayPetName(m.pet, lang) : m.name)).join(joiner);
   const skillsUsed = [...new Set(activeMembers.map((m) => m.skill))];
-  const locReactionMap = lang === 'es' ? REACTION_TEXT_ES : lang === 'pt-BR' ? REACTION_TEXT_PT_BR : lang === 'en' ? REACTION_TEXT_EN : null;
+  const locReactionMap = lang === 'zh-TW' ? REACTION_TEXT_ZH_TW : lang === 'es' ? REACTION_TEXT_ES : lang === 'pt-BR' ? REACTION_TEXT_PT_BR : lang === 'en' ? REACTION_TEXT_EN : null;
   const locReaction = locReactionMap ? locReactionMap[selected.id] : null;
   const displayLabel = locReaction?.label || selected.label;
   const displayText = lang === 'ja'
     ? `${actorNames}の${skillsUsed.join('×')}が響き、${selected.text}`
-    : lang === 'es'
-      ? `${actorNames} resonó con ${skillsUsed.map((sk) => locSkill(sk, 'es')).join(' × ')} — ${locReaction?.text || selected.text}`
-      : lang === 'pt-BR'
-        ? `${actorNames} ressoou com ${skillsUsed.map((sk) => locSkill(sk, 'pt-BR')).join(' × ')} — ${locReaction?.text || selected.text}`
-        : `${actorNames} resonated with ${skillsUsed.map((sk) => locSkill(sk, 'en')).join(' × ')} — ${locReaction?.text || selected.text}`;
+    : lang === 'zh-TW'
+      ? `${actorNames}的「${skillsUsed.map((sk) => locSkill(sk, 'zh-TW')).join('×')}」彼此共鳴——${locReaction?.text || selected.text}`
+      : lang === 'es'
+        ? `${actorNames} resonó con ${skillsUsed.map((sk) => locSkill(sk, 'es')).join(' × ')} — ${locReaction?.text || selected.text}`
+        : lang === 'pt-BR'
+          ? `${actorNames} ressoou com ${skillsUsed.map((sk) => locSkill(sk, 'pt-BR')).join(' × ')} — ${locReaction?.text || selected.text}`
+          : `${actorNames} resonated with ${skillsUsed.map((sk) => locSkill(sk, 'en')).join(' × ')} — ${locReaction?.text || selected.text}`;
 
   return {
     reactionId: selected.id,
@@ -807,8 +919,8 @@ export function describeRegionEcology(ecologyState, phase = 0) {
   const pKey = phase === 2 ? 'night' : phase === 1 ? 'evening' : 'day';
   const lang = getLang();
   if (lang !== 'ja') {
-    const metaMap = lang === 'es' ? REGION_META_ES : lang === 'pt-BR' ? REGION_META_PT_BR : REGION_META_EN;
-    const simPack = lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
+    const metaMap = lang === 'zh-TW' ? REGION_META_ZH_TW : lang === 'es' ? REGION_META_ES : lang === 'pt-BR' ? REGION_META_PT_BR : REGION_META_EN;
+    const simPack = lang === 'zh-TW' ? SIM_ZH_TW : lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
     const meta = metaMap[ecologyState.id];
     const es = simPack.ecologyStatus;
     const energyLabel =
@@ -1037,7 +1149,17 @@ export class WildlifeController {
       const wName = locSpeciesName(w.speciesId, lang);
       const wAttr = locAttr(w.attr, lang);
       const wSkill = locSkill(w.skill, lang);
-      if (lang === 'es') {
+      if (lang === 'zh-TW') {
+        if (sameAttrPet) {
+          text = `野生的${wName}感應到${displayPetName(sameAttrPet, 'zh-TW')}身上相同的「${wAttr}」氣息，開心地回以招呼！`;
+        } else if (singerPet) {
+          text = `在${displayPetName(singerPet, 'zh-TW')}溫柔的歌聲安撫下，野生的${wName}在身旁展現了「${wSkill}」的點點微光！`;
+        } else if (responder) {
+          text = `野生的${wName}與${displayPetName(responder, 'zh-TW')}靜靜對視，並分享了一縷「${wSkill}」的微光。`;
+        } else {
+          text = `野生的${wName}注意到了你，如溫柔微笑般輕輕搖曳著身子。`;
+        }
+      } else if (lang === 'es') {
         if (sameAttrPet) {
           text = `Un ${wName} silvestre saludó feliz a ${displayPetName(sameAttrPet, 'es')}, sintiendo su aura afín de ${wAttr}.`;
         } else if (singerPet) {
@@ -1076,8 +1198,8 @@ export class WildlifeController {
       text = `野生の${w.name}がこちらに気づき、穏やかに微笑むように揺れている。`;
     }
 
-    const simPack = lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
-    const defaultWildAct = lang === 'es' ? 'Pasando un momento sereno' : lang === 'pt-BR' ? 'Passando um instante tranquilo' : 'Spending a peaceful moment';
+    const simPack = lang === 'zh-TW' ? SIM_ZH_TW : lang === 'es' ? SIM_ES : lang === 'pt-BR' ? SIM_PT_BR : SIM_EN;
+    const defaultWildAct = lang === 'zh-TW' ? '正安寧平靜地度過片刻' : lang === 'es' ? 'Pasando un momento sereno' : lang === 'pt-BR' ? 'Passando um instante tranquilo' : 'Spending a peaceful moment';
     return {
       wild: w,
       text,

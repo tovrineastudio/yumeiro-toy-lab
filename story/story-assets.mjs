@@ -323,7 +323,7 @@ export function resolveStoryVisual(id, failedSet = null) {
       found: false,
       mode: 'fallback-svg',
       fallbackKind: 'svg-generic',
-      alt: pick('物語の情景', 'Story scene', 'Escena de historia', 'Cena da história'),
+      alt: pick('物語の情景', 'Story scene', 'Escena de historia', 'Cena da história', '故事場景'),
       imgPath: null,
       isPlaceholder: true
     };
@@ -374,7 +374,7 @@ export function resolveStoryVisual(id, failedSet = null) {
 export function storyFallbackSvg(kind) {
   switch (kind) {
     case 'svg-letter':
-      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${pick('祖母セレスティアからの手紙と魔法鍵', 'Letter and Enchanted Heart Key from Celestia', 'Carta y Llave Corazón Mágica de Celestia', 'Carta e Chave Coração Mágica de Celestia')}">
+      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${pick('祖母セレスティアからの手紙と魔法鍵', 'Letter and Enchanted Heart Key from Celestia', 'Carta y Llave Corazón Mágica de Celestia', 'Carta e Chave Coração Mágica de Celestia', '祖母賽蕾絲緹亞的來信與愛心魔法鑰匙')}">
         <defs>
           <linearGradient id="stParch" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#f7ecd4"/><stop offset="100%" stop-color="#e3cca0"/>
@@ -394,7 +394,7 @@ export function storyFallbackSvg(kind) {
         </g>
       </svg>`;
     case 'svg-journal':
-      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${pick('セレスティアの研究日誌', "Celestia's Research Journal", 'Diario de investigación de Celestia', 'Diário de pesquisa de Celestia')}">
+      return `<svg class="story-prop-svg" viewBox="0 0 320 220" role="img" aria-label="${pick('セレスティアの研究日誌', "Celestia's Research Journal", 'Diario de investigación de Celestia', 'Diário de pesquisa de Celestia', '賽蕾絲緹亞的研究日誌')}">
         <defs>
           <linearGradient id="stCover" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#533267"/><stop offset="100%" stop-color="#2c193b"/>
@@ -408,7 +408,7 @@ export function storyFallbackSvg(kind) {
         <line x1="124" y1="160" x2="196" y2="160" stroke="#c39d58" stroke-width="1.5"/>
       </svg>`;
     case 'svg-celestia-portrait':
-      return `<svg class="story-portrait-svg" viewBox="0 0 240 320" role="img" aria-label="${pick('セレスティア・メルレットの肖像（仮素材）', 'Portrait of Celestia Merlet', 'Retrato de Celestia Merlet', 'Retrato de Celestia Merlet')}">
+      return `<svg class="story-portrait-svg" viewBox="0 0 240 320" role="img" aria-label="${pick('セレスティア・メルレットの肖像（仮素材）', 'Portrait of Celestia Merlet', 'Retrato de Celestia Merlet', 'Retrato de Celestia Merlet', '賽蕾絲緹亞・梅蕾特肖像')}">
         <defs>
           <radialGradient id="celAura" cx="50%" cy="38%" r="54%">
             <stop offset="0%" stop-color="#f8e1a6" stop-opacity="0.55"/>
@@ -429,7 +429,7 @@ export function storyFallbackSvg(kind) {
         <path d="M120 232 C116 227 110 230 112 236 C114 241 120 245 120 245 C120 245 126 241 128 236 C130 230 124 227 120 232 Z" fill="#f6d58f"/>
       </svg>`;
     case 'svg-celestia-echo':
-      return `<svg class="story-portrait-svg is-echo" viewBox="0 0 240 320" role="img" aria-label="${pick('セレスティアの夢の残響（仮素材）', "Celestia's Dream Echo", 'Eco de Sueño de Celestia', 'Eco de Sonho de Celestia')}">
+      return `<svg class="story-portrait-svg is-echo" viewBox="0 0 240 320" role="img" aria-label="${pick('セレスティアの夢の残響（仮素材）', "Celestia's Dream Echo", 'Eco de Sueño de Celestia', 'Eco de Sonho de Celestia', '賽蕾絲緹亞的夢之殘響')}">
         <defs>
           <radialGradient id="echoGlow" cx="50%" cy="40%" r="55%">
             <stop offset="0%" stop-color="#d7ecff" stop-opacity="0.85"/>

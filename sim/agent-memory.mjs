@@ -336,9 +336,9 @@ export function deriveFavorites(expStore, objectNameMap = {}, actionNameMap = {}
   const topAct = pickTop(expStore?.actions);
   return {
     favoriteSpotId: topObj?.key || null,
-    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : pick('まだ探し中', 'Still discovering', 'Aún explorando', 'Ainda explorando'),
+    favoriteSpotName: topObj ? (objectNameMap[topObj.key] || topObj.key) : pick('まだ探し中', 'Still discovering', 'Aún explorando', 'Ainda explorando', '仍在探索中'),
     favoriteActionId: topAct?.key || null,
-    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : pick('気ままに過ごす', 'Wandering freely', 'Paseando a su ritmo', 'Caminhando no próprio ritmo'),
+    favoriteActionName: topAct ? (actionNameMap[topAct.key] || topAct.key) : pick('気ままに過ごす', 'Wandering freely', 'Paseando a su ritmo', 'Caminhando no próprio ritmo', '悠閒漫步'),
     titiBondingCount: expStore?.titiCount || 0,
   };
 }
@@ -379,17 +379,59 @@ export function formatMemoryText(mem, petsByUid = null) {
   const lang = getLang();
   if (lang !== 'ja') {
     const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
-    const defaultFriend = lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
+    const defaultFriend = lang === 'zh-TW' ? '夥伴' : lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
     const friendName = friendPet ? displayPetName(friendPet, lang) : (mem.otherName ? displayPetName(mem.otherName, lang) : defaultFriend);
-    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : 'Yumelia';
-    const defaultObj = lang === 'es' ? 'el taller' : lang === 'pt-BR' ? 'a oficina' : 'the workshop';
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : (lang === 'zh-TW' ? '夢莉亞' : 'Yumelia');
+    const defaultObj = lang === 'zh-TW' ? '工房' : lang === 'es' ? 'el taller' : lang === 'pt-BR' ? 'a oficina' : 'the workshop';
     const objName = mem.objectId ? locObjectName(mem.objectId, lang) : defaultObj;
-    const defaultLight = lang === 'es' ? 'una luz maravillosa' : lang === 'pt-BR' ? 'uma luz encantadora' : 'a wondrous light';
-    const fusionLight = lang === 'es' ? 'la luz de nacimiento de la Fusión Onírica' : lang === 'pt-BR' ? 'a luz de nascimento da Fusão Onírica' : 'the Dream Fusion birthlight';
+    const defaultLight = lang === 'zh-TW' ? '不可思議的光芒' : lang === 'es' ? 'una luz maravillosa' : lang === 'pt-BR' ? 'uma luz encantadora' : 'a wondrous light';
+    const fusionLight = lang === 'zh-TW' ? '夢融合的誕生之光' : lang === 'es' ? 'la luz de nacimiento de la Fusión Onírica' : lang === 'pt-BR' ? 'a luz de nascimento da Fusão Onírica' : 'the Dream Fusion birthlight';
     const phenName = mem.phenomenonId
       ? (locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || mem.extra || defaultLight }, lang).name)
       : (mem.extra === '夢融合の誕生光' ? fusionLight : (mem.extra || defaultLight));
-    const dayTag = lang === 'es' ? `Día ${mem.day}` : lang === 'pt-BR' ? `Dia ${mem.day}` : `Day ${mem.day}`;
+    const dayTag = lang === 'zh-TW' ? `第 ${mem.day} 天` : lang === 'es' ? `Día ${mem.day}` : lang === 'pt-BR' ? `Dia ${mem.day}` : `Day ${mem.day}`;
+
+    if (lang === 'zh-TW') {
+      switch (mem.kind) {
+        case 'awaken': return `${dayTag}：在魔法研究台上承載著鮮活的夢境甦醒了。`;
+        case 'fusion_birth': {
+          const donors = mem.extra ? mem.extra.split('と').map((n) => displayPetName(n, 'zh-TW')).join('與') : '兩道夢境';
+          return `${dayTag}：由${donors}彼此共鳴的夢境中誕生了。`;
+        }
+        case 'evolve': return `${dayTag}：進化為「${species[mem.extra] ? locSpeciesName(mem.extra, 'zh-TW') : '嶄新的姿態'}」。`;
+        case 'first_area': return `${dayTag}：初次造訪了${areaName}。`;
+        case 'area_visit': return `${dayTag}：與夥伴一同探索了${areaName}。`;
+        case 'area_restored': return `${dayTag}：見證了${areaName}的環境修復。`;
+        case 'region_skill': return `${dayTag}：在${areaName}中${mem.skill ? `以「${locSkill(mem.skill, 'zh-TW')}」引起共鳴` : '與當地的夢境溫柔共鳴'}。`;
+        case 'toy_found': return `${dayTag}：在${areaName}發現了${toys[mem.extra] ? locToyName(mem.extra, 'zh-TW') : '沉睡的玩具'}。`;
+        case 'material_found': return `${dayTag}：在${areaName}採集了${materials[mem.extra] ? locMaterialName(mem.extra, 'zh-TW') : '素材'}。`;
+        case 'first_friend': return `${dayTag}：與${friendName}交換了第一次溫柔的招呼。`;
+        case 'social_milestone': return `${dayTag}：與${friendName}深化情誼，成為了「${locSocialLabel(mem.extra, 'zh-TW') || '心靈契合的夥伴'}」。`;
+        case 'social_play': return `${dayTag}：與${friendName}開心地一起玩耍。`;
+        case 'social_rest': return `${dayTag}：與${friendName}依偎在${objName}旁靜靜休息。`;
+        case 'social_greet': return `${dayTag}：與${friendName}親切地聊著天。`;
+        case 'titi_interact': return `${dayTag}：聽到蒂蒂的呼喚，開心地發出回應。`;
+        case 'training': return `${dayTag}：與蒂蒂一起進行了${locCareActionLabel(mem.extra || 'お手入れ', 'zh-TW')}。`;
+        case 'phenomenon':
+        case 'rare_phenomenon':
+          return mem.otherUid
+            ? `${dayTag}：與${friendName}並肩仰望了「${phenName}」。`
+            : `${dayTag}：入迷地凝望著「${phenName}」的微光。`;
+        case 'object_interact': return `${dayTag}：在${objName}度過了悠閒自在的片刻。`;
+        case 'contest': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'zh-TW') : null;
+          return `${dayTag}：登上了「${c ? c.name : '大賽'}」的舞台。`;
+        }
+        case 'contest_win': {
+          const idx = Number(mem.extra);
+          const c = contests[idx] ? locContest(contests[idx], idx, 'zh-TW') : null;
+          return `${dayTag}：在「${c ? c.name : '大賽'}」中獲獎並贏得滿場掌聲。`;
+        }
+        case 'wildlife_meet': return `${dayTag}：在${areaName}與野生的${species[mem.extra] ? locSpeciesName(mem.extra, 'zh-TW') : '托伊梅爾'}溫柔致意。`;
+        default: return `${dayTag}：在工房裡度過了安寧平靜的時光。`;
+      }
+    }
 
     if (lang === 'es') {
       switch (mem.kind) {
@@ -611,14 +653,21 @@ export function formatMemoryCue(mem, petsByUid = null) {
   const lang = getLang();
   if (lang !== 'ja') {
     const friendPet = mem.otherUid ? petsByUid?.get(mem.otherUid) : null;
-    const defaultFriend = lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
+    const defaultFriend = lang === 'zh-TW' ? '夥伴' : lang === 'es' ? 'un compañero' : lang === 'pt-BR' ? 'um companheiro' : 'a companion';
     const friendName = friendPet ? displayPetName(friendPet, lang) : (mem.otherName ? displayPetName(mem.otherName, lang) : defaultFriend);
-    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : 'Yumelia';
+    const areaName = Number.isInteger(mem.areaId) && areas[mem.areaId] ? locAreaName(mem.areaId, lang) : (lang === 'zh-TW' ? '夢莉亞' : 'Yumelia');
     const objName = mem.objectId ? locObjectName(mem.objectId, lang) : '';
     const phenName = mem.phenomenonId
       ? locPhenomenon({ id: mem.phenomenonId, name: PHENOMENON_LABEL_FALLBACK[mem.phenomenonId] || '' }, lang).name
       : '';
 
+    if (lang === 'zh-TW') {
+      if (mem.kind === 'region_skill' || mem.kind === 'area_restored') return `似乎正懷念著在${areaName}的回憶`;
+      if (mem.kind === 'first_friend' || mem.kind === 'social_milestone') return `心裡浮現了與${friendName}的珍貴回憶`;
+      if (phenName) return `似乎仍記得「${phenName}」的微光`;
+      if (objName) return `被在${objName}度過的溫暖記憶吸引著`;
+      return '正悄悄回想著一段溫暖的記憶';
+    }
     if (lang === 'es') {
       if (mem.kind === 'region_skill' || mem.kind === 'area_restored') return `Recordando con cariño ${areaName}`;
       if (mem.kind === 'first_friend' || mem.kind === 'social_milestone') return `Pensando con afecto en ${friendName}`;
