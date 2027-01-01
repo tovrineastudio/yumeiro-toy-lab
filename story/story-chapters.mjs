@@ -309,12 +309,12 @@ export function getCurrentChapter(g) {
 export function getCurrentStoryObjective(g) {
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
+  const P = (ja, en, es, pt, zh, ko) => pick(ja, en, es, pt, zh, ko, lang);
   const wrap = (ch) => (isJa ? ch : locChapter(ch));
   if (!g) {
     return {
       chapter: wrap(CHAPTERS[0]),
-      label: P('物語をはじめましょう', 'Begin the Story', 'Comienza la historia', 'Comece a história', '開始故事吧'),
+      label: P('物語をはじめましょう', 'Begin the Story', 'Comienza la historia', 'Comece a história', '開始故事吧', '이야기를 시작해 보아요'),
       detail: ''
     };
   }
@@ -328,14 +328,16 @@ export function getCurrentStoryObjective(g) {
         'Open the Door to Stardust Workshop',
         'Abre la puerta del Taller Estelar',
         'Abra a porta da Oficina Estelar',
-        '推開星屑工房的大門'
+        '推開星屑工房的大門',
+        '별가루 공방의 문을 열기'
       ),
       detail: P(
         '祖母から受け継いだ鍵で研究所へ向かいます。',
         'Visit the workshop with the Enchanted Heart Key from your grandmother.',
         'Visita el taller con la Llave Corazón Mágica que te dejó tu abuela.',
         'Visite a oficina com a Chave Coração Mágica deixada por sua avó.',
-        '帶著從祖母那裡繼承的愛心魔法鑰匙前往工房。'
+        '帶著從祖母那裡繼承的愛心魔法鑰匙前往工房。',
+        '할머니께 물려받은 하트 마법 열쇠를 들고 공방으로 향합니다.'
       )
     };
   }
@@ -347,14 +349,16 @@ export function getCurrentStoryObjective(g) {
         'Choose Your First Sleeping Toy',
         'Elige tu primer juguete dormido',
         'Escolha seu primeiro brinquedo adormecido',
-        '選擇第一件沉睡的玩具'
+        '選擇第一件沉睡的玩具',
+        '첫 번째 잠든 완구 선택하기'
       ),
       detail: P(
         '三つの眠った玩具から、最初に修復する一つを選びましょう。',
         'Select one of the three sleeping toys to restore first.',
         'Elige cuál de los tres juguetes dormidos restaurar primero.',
         'Escolha qual dos três brinquedos adormecidos restaurar primeiro.',
-        '從三件沉睡的玩具中，挑選第一件要修復的玩具吧。'
+        '從三件沉睡的玩具中，挑選第一件要修復的玩具吧。',
+        '세 가지 잠든 완구 중 가장 먼저 수복할 하나를 골라 보세요.'
       )
     };
   }
@@ -368,14 +372,16 @@ export function getCurrentStoryObjective(g) {
             'Awaken at the Magic Workbench',
             'Despierta en la mesa mágica',
             'Desperte na bancada mágica',
-            '在魔法研究台上進行覺醒'
+            '在魔法研究台上進行覺醒',
+            '마법 연구대에서 각성시키기'
           )
         : P(
             '最初の玩具を修復する',
             'Restore Your First Toy',
             'Restaura tu primer juguete',
             'Restaure seu primeiro brinquedo',
-            '修復第一件玩具'
+            '修復第一件玩具',
+            '첫 번째 완구 수복하기'
           ),
       detail: fixed
         ? P(
@@ -383,14 +389,16 @@ export function getCurrentStoryObjective(g) {
             'Place materials in the slots and turn the Enchanted Heart Key.',
             'Coloca materiales en las ranuras y gira la Llave Corazón Mágica.',
             'Coloque materiais nos espaços e gire a Chave Coração Mágica.',
-            '將素材放入槽位並轉動愛心魔法鑰匙吧。'
+            '將素材放入槽位並轉動愛心魔法鑰匙吧。',
+            '소재를 슬롯에 올리고 하트 마법 열쇠를 돌려 보세요.'
           )
         : P(
             '研究台にある素材で、選んだ玩具の傷を直します。',
             'Use the materials on the workbench to mend the toy you chose.',
             'Usa los materiales de la mesa para reparar el juguete que elegiste.',
             'Use os materiais da bancada para reparar o brinquedo escolhido.',
-            '使用研究台上的素材，修補所選玩具的傷痕。'
+            '使用研究台上的素材，修補所選玩具的傷痕。',
+            '연구대에 놓인 소재로 선택한 완구의 상처를 고칩니다.'
           )
     };
   }
@@ -407,14 +415,16 @@ export function getCurrentStoryObjective(g) {
             `Researching Dreams Yet to Be Born (${doneResearch}/18 Studies)`,
             `Estudio de sueños por nacer (${doneResearch}/18 estudios)`,
             `Pesquisando sonhos por nascer (${doneResearch}/18 estudos)`,
-            `今後誕生的夢境研究（進階研究 ${doneResearch}/18）`
+            `今後誕生的夢境研究（進階研究 ${doneResearch}/18）`,
+            `앞으로 태어날 꿈의 연구 (고급 연구 ${doneResearch}/18)`
           ),
           detail: P(
             '自由観察・魔法現象図鑑・全32種収集・仲間との暮らしをマイペースに楽しめます。',
             'Enjoy free observation, the Phenomena Encyclopedia, all 32 Toymel species, and daily life at your own pace.',
             'Disfruta a tu ritmo de la observación libre, los fenómenos, las 32 especies y la vida diaria.',
             'Aproveite no seu ritmo a observação livre, o Guia de Fenômenos, as 32 espécies e o dia a dia.',
-            '按照自己的步調享受自由觀察、魔法現象圖鑑、全 32 種收集與夥伴日常吧。'
+            '按照自己的步調享受自由觀察、魔法現象圖鑑、全 32 種收集與夥伴日常吧。',
+            '자유 관찰, 마법 현상 도감, 32종 전체 수집, 동료들과의 일상을 내 속도로 즐길 수 있습니다.'
           )
         };
       }
@@ -426,14 +436,16 @@ export function getCurrentStoryObjective(g) {
             'Open “A Little Treatise on Living Symbiosis” in the Journal',
             'Abre «Pequeño Tratado de Convivencia» en el diario',
             'Abra “Pequeno Tratado de Convivência” no diário',
-            '在故事・日誌中開啟《小小的生命共生研究書》'
+            '在故事・日誌中開啟《小小的生命共生研究書》',
+            '연구 일지에서 「작은 생명 공생 연구서」 열기'
           ),
           detail: P(
             '統合研究が揃いました。第六話群「わたしの夢の研究」を進められます。',
             'Your synthesis research is complete. Arc 6, “My Dream Research,” is ready to read.',
             'Tu investigación integrada está lista. Ya puedes leer el Arco 6, «Mi estudio de los sueños».',
             'Sua pesquisa integrada está pronta. Já é possível ler o Arco 6, “Minha pesquisa dos sonhos”.',
-            '統合研究已齊備，現在可以推進第六話群「我的夢境研究」了。'
+            '統合研究已齊備，現在可以推進第六話群「我的夢境研究」了。',
+            '통합 연구가 모두 갖춰졌습니다. 제6화군 「나의 꿈 연구」를 진행할 수 있습니다.'
           )
         };
       }
@@ -444,14 +456,16 @@ export function getCurrentStoryObjective(g) {
           `Continue Post-Game Advanced Research (${doneResearch}/18)`,
           `Avanza en los estudios avanzados (${doneResearch}/18)`,
           `Avance nos estudos avançados (${doneResearch}/18)`,
-          `推進通關後的進階研究（${doneResearch}/18 課題）`
+          `推進通關後的進階研究（${doneResearch}/18 課題）`,
+          `엔딩 후 고급 연구 진행하기 (${doneResearch}/18 과제)`
         ),
         detail: P(
           '六地域の再観察、仲間との暮らし、魔法現象図鑑を通じて自分の研究を広げましょう。',
           'Expand your own research through revisiting all six regions, living with Toymel, and observing magical phenomena.',
           'Amplía tu estudio revisando las seis regiones, conviviendo con los Toymel y observando fenómenos.',
           'Amplie sua pesquisa revisitando as seis regiões, convivendo com os Toymel e observando fenômenos.',
-          '透過六大區域再觀察、與夥伴的日常相處及魔法現象圖鑑，拓展屬於自己的研究吧。'
+          '透過六大區域再觀察、與夥伴的日常相處及魔法現象圖鑑，拓展屬於自己的研究吧。',
+          '여섯 지역 재관찰, 동료들과의 일상, 마법 현상 도감을 통해 나만의 연구를 넓혀 보세요.'
         )
       };
     }
@@ -462,14 +476,16 @@ export function getCurrentStoryObjective(g) {
         'Witness the Renewed World and Journal',
         'Contempla el mundo renovado y el diario',
         'Contemple o mundo renovado e o diário',
-        '見證重生的世界與研究日誌'
+        '見證重生的世界與研究日誌',
+        '재생된 세계와 연구 일지 지켜보기'
       ),
       detail: P(
         '夢の循環が戻った世界で、ティティの新しい歩みが始まります。',
         'With the cycle of dreams restored, Titi’s new chapter begins.',
         'Con el Ciclo de Sueños restaurado, comienza la nueva etapa de Titi.',
         'Com o Ciclo dos Sonhos restaurado, começa a nova jornada de Titi.',
-        '在恢復夢之循環的世界裡，蒂蒂即將邁出嶄新的步伐。'
+        '在恢復夢之循環的世界裡，蒂蒂即將邁出嶄新的步伐。',
+        '꿈의 순환이 돌아온 세계에서 티티의 새로운 발걸음이 시작됩니다.'
       )
     };
   }
@@ -495,14 +511,16 @@ export function getCurrentStoryObjective(g) {
           `Conduct Regional Research in ${areaName} (${doneN}/${records.length})`,
           `Realiza estudios regionales en ${areaName} (${doneN}/${records.length})`,
           `Realize estudos regionais em ${areaName} (${doneN}/${records.length})`,
-          `在${areaName}推進區域研究（${doneN}/${records.length}）`
+          `在${areaName}推進區域研究（${doneN}/${records.length}）`,
+          `${areaName}에서 지역 연구 진행하기 (${doneN}/${records.length})`
         ),
         detail: P(
           `未記録：${missingStr}`,
           `Remaining: ${missingStr}`,
           `Pendientes: ${missingStr}`,
           `Restantes: ${missingStr}`,
-          `未紀錄：${missingStr}`
+          `未紀錄：${missingStr}`,
+          `미기록: ${missingStr}`
         )
       };
     }
@@ -515,14 +533,16 @@ export function getCurrentStoryObjective(g) {
           `Return to the Workshop from ${areaName} to Confirm Restoration`,
           `Regresa al taller desde ${areaName} para confirmar la restauración`,
           `Retorne à oficina de ${areaName} para confirmar a restauração`,
-          `從${areaName}返回工房以確認環境修復`
+          `從${areaName}返回工房以確認環境修復`,
+          `${areaName}에서 공방으로 귀환해 수복 확정하기`
         ),
         detail: P(
           '通常帰還すると環境修復と章の完了が確定します。',
           'Returning safely confirms the environmental restoration and completes the chapter.',
           'Al volver a salvo se confirmará la restauración ambiental y se completará el capítulo.',
           'Voltar em segurança confirma a restauração ambiental e conclui o capítulo.',
-          '正常歸還後，環境修復與本章進度便會正式確立。'
+          '正常歸還後，環境修復與本章進度便會正式確立。',
+          '정상 귀환하면 환경 수복과 장 완료가 확정됩니다.'
         )
       };
     }
@@ -535,7 +555,8 @@ export function getCurrentStoryObjective(g) {
         `Restore “${goalNode}” in ${areaName} & Return`,
         `Restaura «${goalNode}» en ${areaName} y regresa`,
         `Restaure “${goalNode}” em ${areaName} e retorne`,
-        `修復${areaName}的「${goalNode}」並歸還`
+        `修復${areaName}的「${goalNode}」並歸還`,
+        `${areaName}의 「${goalNode}」 수복 후 귀환하기`
       ),
       detail: a.nodes.goal.only === 2
         ? P(
@@ -543,14 +564,16 @@ export function getCurrentStoryObjective(g) {
             'Set out at Night with the needed materials and companion abilities.',
             'Sal de noche con los materiales y habilidades de compañeros necesarios.',
             'Saia à noite com os materiais e habilidades dos companheiros necessários.',
-            '請於夜晚時段出發，備妥所需素材與夥伴能力進行修復。'
+            '請於夜晚時段出發，備妥所需素材與夥伴能力進行修復。',
+            '밤 시간대에 출발해 필요한 소재와 동료 능력으로 수복하세요.'
           )
         : P(
             `目標：${a.goal}`,
             `Goal: ${aLoc.goal}`,
             `Meta: ${aLoc.goal}`,
             `Meta: ${aLoc.goal}`,
-            `目標：${aLoc.goal}`
+            `目標：${aLoc.goal}`,
+            `목표: ${aLoc.goal}`
           )
     };
   }

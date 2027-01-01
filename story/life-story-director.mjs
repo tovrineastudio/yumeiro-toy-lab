@@ -94,12 +94,24 @@ const CATEGORY_LABELS_ZH_TW = Object.freeze({
   emergent: '創發的片刻'
 });
 
+const CATEGORY_LABELS_KO_KR = Object.freeze({
+  postgame: '엔딩 후 연구 이야기',
+  species: '종족 이야기',
+  individual: '개체 이야기',
+  friendship: '동료 간의 우정',
+  bond: '티티와의 유대',
+  daily: '별가루 공방의 일상',
+  ecology: '지역 생태계',
+  emergent: '창발의 한순간'
+});
+
 export function getCategoryLabel(cat) {
   const lang = getLang();
   if (lang === 'en') return CATEGORY_LABELS_EN[cat] || CATEGORY_LABELS[cat] || cat;
   if (lang === 'es') return CATEGORY_LABELS_ES[cat] || CATEGORY_LABELS[cat] || cat;
   if (lang === 'pt-BR') return CATEGORY_LABELS_PT_BR[cat] || CATEGORY_LABELS[cat] || cat;
   if (lang === 'zh-TW') return CATEGORY_LABELS_ZH_TW[cat] || CATEGORY_LABELS[cat] || cat;
+  if (lang === 'ko-KR') return CATEGORY_LABELS_KO_KR[cat] || CATEGORY_LABELS[cat] || cat;
   return CATEGORY_LABELS[cat] || cat;
 }
 
@@ -200,7 +212,7 @@ export function getAvailableLifeStories(engine, {
 
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
+  const P = (ja, en, es, pt, zh, ko) => pick(ja, en, es, pt, zh, ko, lang);
 
   // 0) Ver.3.3 Post-Game Stories (ready optional post-game episodes)
   if (includePostGame) {
@@ -272,7 +284,8 @@ export function getAvailableLifeStories(engine, {
             `${nameA} & ${nameB} (${lbl})`,
             `${nameA} y ${nameB} (${lbl})`,
             `${nameA} e ${nameB} (${lbl})`,
-            `${nameA} 與 ${nameB}（${lbl}）`
+            `${nameA} 與 ${nameB}（${lbl}）`,
+            `${nameA} & ${nameB} (${lbl})`
           ),
           petAsset: pair.petA.assetId,
           priority: ev.priority ?? 25,
@@ -302,7 +315,8 @@ export function getAvailableLifeStories(engine, {
             `Bond with ${pName}`,
             `Vínculo con ${pName}`,
             `Vínculo com ${pName}`,
-            `與${pName}的羈絆`
+            `與${pName}的羈絆`,
+            `${pName}와(과)의 유대`
           ),
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 25,
@@ -332,7 +346,8 @@ export function getAvailableLifeStories(engine, {
             `${pName}’s Personality & Journey`,
             `Personalidad y camino de ${pName}`,
             `Personalidade e jornada de ${pName}`,
-            `${pName}的個性與足跡`
+            `${pName}的個性與足跡`,
+            `${pName}의 개성과 발자취`
           ),
           petAsset: species[pet.id]?.assetId ?? null,
           priority: ev.priority ?? 24,
@@ -423,7 +438,8 @@ export function getAvailableLifeStories(engine, {
           `Workshop Moment with ${pName}`,
           `Instante en el taller con ${pName}`,
           `Momento na oficina com ${pName}`,
-          `與${pName}的工房日常`
+          `與${pName}的工房日常`,
+          `${pName}와(과)의 공방 일상`
         ),
         petAsset: species[chosenPet.id]?.assetId ?? null,
         priority: pick.priority ?? 18,

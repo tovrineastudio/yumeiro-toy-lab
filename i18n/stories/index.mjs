@@ -1,6 +1,6 @@
 /* ==========================================================================
-   YUMEIRO TOY LAB — STORY LOCALIZATION INDEX (ALL 334 EVENTS · ja / en / es / pt-BR)
-   Merges all 11 story maps per target locale and provides live 4-language projection.
+   YUMEIRO TOY LAB — STORY LOCALIZATION INDEX (ALL 334 EVENTS · ja / en / es / pt-BR / zh-TW / ko-KR)
+   Merges all 11 story maps per target locale and provides live 6-language projection.
    ========================================================================== */
 
 import {getLang} from '../index.mjs';
@@ -52,6 +52,18 @@ import {STORIES_FRIENDSHIP_ZH_TW} from '../stories-zh-tw/v32-friendship.mjs';
 import {STORIES_DAILY_ZH_TW} from '../stories-zh-tw/v32-daily.mjs';
 import {STORIES_ECOLOGY_ZH_TW} from '../stories-zh-tw/v32-ecology.mjs';
 import {STORIES_EMERGENT_ZH_TW} from '../stories-zh-tw/v32-emergent.mjs';
+
+import {STORIES_ACT1_KO_KR} from '../stories-ko-kr/act1-prologue-ch2.mjs';
+import {STORIES_ACT2_KO_KR} from '../stories-ko-kr/act2-ch3-ch5.mjs';
+import {STORIES_ACT3_KO_KR} from '../stories-ko-kr/act3-final-epilogue.mjs';
+import {STORIES_POSTGAME_KO_KR} from '../stories-ko-kr/v33-postgame.mjs';
+import {STORIES_SPECIES_PART1_KO_KR} from '../stories-ko-kr/v32-species-part1.mjs';
+import {STORIES_SPECIES_PART2_KO_KR} from '../stories-ko-kr/v32-species-part2.mjs';
+import {STORIES_INDIVIDUAL_KO_KR} from '../stories-ko-kr/v32-individual.mjs';
+import {STORIES_FRIENDSHIP_KO_KR} from '../stories-ko-kr/v32-friendship.mjs';
+import {STORIES_DAILY_KO_KR} from '../stories-ko-kr/v32-daily.mjs';
+import {STORIES_ECOLOGY_KO_KR} from '../stories-ko-kr/v32-ecology.mjs';
+import {STORIES_EMERGENT_KO_KR} from '../stories-ko-kr/v32-emergent.mjs';
 
 export const STORY_EN = Object.freeze({
   ...STORIES_ACT1_EN,
@@ -109,6 +121,20 @@ export const STORY_ZH_TW = Object.freeze({
   ...STORIES_EMERGENT_ZH_TW
 });
 
+export const STORY_KO_KR = Object.freeze({
+  ...STORIES_ACT1_KO_KR,
+  ...STORIES_ACT2_KO_KR,
+  ...STORIES_ACT3_KO_KR,
+  ...STORIES_POSTGAME_KO_KR,
+  ...STORIES_SPECIES_PART1_KO_KR,
+  ...STORIES_SPECIES_PART2_KO_KR,
+  ...STORIES_INDIVIDUAL_KO_KR,
+  ...STORIES_FRIENDSHIP_KO_KR,
+  ...STORIES_DAILY_KO_KR,
+  ...STORIES_ECOLOGY_KO_KR,
+  ...STORIES_EMERGENT_KO_KR
+});
+
 const SPEAKER_EN = Object.freeze({
   'ティティ': 'Titi',
   'セレスティアの夢の残響': "Celestia's Dream Echo",
@@ -151,6 +177,17 @@ const SPEAKER_ZH_TW = Object.freeze({
   'セレスティア（研究時代の記録）': '賽蕾絲緹亞（研究時期紀錄）',
   'セレスティア（最後の研究記録）': '賽蕾絲緹亞（最後的研究紀錄）',
   'セレスティア': '賽蕾絲緹亞'
+});
+
+const SPEAKER_KO_KR = Object.freeze({
+  'ティティ': '티티',
+  'セレスティアの夢の残響': '셀레스티아의 꿈의 잔향',
+  'セレスティアの既存記録より': '셀레스티아의 기존 기록에서',
+  'セレスティア（過去の記録）': '셀레스티아 (과거의 기록)',
+  'セレスティア（夢の残響）': '셀레스티아 (꿈의 잔향)',
+  'セレスティア（研究時代の記録）': '셀레스티아 (연구 시절의 기록)',
+  'セレスティア（最後の研究記録）': '셀레스티아 (마지막 연구 기록)',
+  'セレスティア': '셀레스티아'
 });
 
 const DEFAULT_LOCATION_EN = Object.freeze({
@@ -197,11 +234,23 @@ const DEFAULT_LOCATION_ZH_TW = Object.freeze({
   'ユメリア': '夢莉亞'
 });
 
+const DEFAULT_LOCATION_KO_KR = Object.freeze({
+  '星屑工房': '별가루 공방',
+  '星屑工房・日常': '별가루 공방 · 일상',
+  '星屑工房・ひとこま': '별가루 공방 · 한 컷 일상',
+  '星屑工房・創発の記録': '별가루 공방 · 창발의 기록',
+  '星屑工房・小さな日常': '별가루 공방 · 작은 일상',
+  '星屑工房・夕暮れのひとこま': '별가루 공방 · 해 질 녘 한 컷',
+  '星屑工房・夜のひとこま': '별가루 공방 · 밤의 한 컷',
+  'ユメリア': '유메리아'
+});
+
 function getStoryMap(lang = getLang()) {
   if (lang === 'en') return STORY_EN;
   if (lang === 'es') return STORY_ES;
   if (lang === 'pt-BR') return STORY_PT_BR;
   if (lang === 'zh-TW') return STORY_ZH_TW;
+  if (lang === 'ko-KR') return STORY_KO_KR;
   return null;
 }
 
@@ -210,6 +259,7 @@ function getSpeakerMap(lang = getLang()) {
   if (lang === 'es') return SPEAKER_ES;
   if (lang === 'pt-BR') return SPEAKER_PT_BR;
   if (lang === 'zh-TW') return SPEAKER_ZH_TW;
+  if (lang === 'ko-KR') return SPEAKER_KO_KR;
   return null;
 }
 
@@ -218,6 +268,7 @@ function getLocationMap(lang = getLang()) {
   if (lang === 'es') return DEFAULT_LOCATION_ES;
   if (lang === 'pt-BR') return DEFAULT_LOCATION_PT_BR;
   if (lang === 'zh-TW') return DEFAULT_LOCATION_ZH_TW;
+  if (lang === 'ko-KR') return DEFAULT_LOCATION_KO_KR;
   return null;
 }
 

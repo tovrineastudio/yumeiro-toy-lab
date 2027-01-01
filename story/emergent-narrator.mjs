@@ -284,6 +284,57 @@ const TONE_VARIANTS_ZH_TW = Object.freeze({
   default: '共同活在每一天裡的點滴，本身就會化作最動人的物語呢。'
 });
 
+const TRAIT_LEAD_VARIANTS_KO_KR = Object.freeze({
+  curiosity: [
+    '눈을 반짝이며 주변을 찬찬히 살피던 {{actor}} 곁에서 뜻밖의 작은 장면이 피어났다.',
+    '무엇이든 호기심 어린 눈으로 바라보는 {{actor}}의 시선 끝에서 부드러운 이야기가 움직이기 시작했다.'
+  ],
+  sociability: [
+    '모두의 기운을 기쁘게 느끼던 {{actor}} 주위로 따뜻한 온기가 자연스레 번져 나갔다.',
+    '동료들에게 경쾌하게 다가가는 {{actor}}의 몸짓이 그 자리의 공기를 환하게 밝혀 주었다.'
+  ],
+  activity: [
+    '기운차게 공방을 누비던 {{actor}}의 경쾌한 발걸음이 하루에 산뜻한 바람을 실어 왔다.',
+    '생기 넘치는 {{actor}}의 발맞춤을 따라 즐거운 한때가 살며시 찾아왔다.'
+  ],
+  caution: [
+    '주변을 차분히 살피던 {{actor}}이(가) 고요하면서도 분명한 변화를 누구보다 먼저 알아챘다.',
+    '신중한 발걸음을 소중히 여기는 {{actor}}이기에 발견할 수 있었던 평온한 순간이었다.'
+  ],
+  affection: [
+    '티티와 동료들의 온기에 안심하고 기대어 있던 {{actor}} 곁에서 다정한 순간이 싹텄다.',
+    '편안한 표정으로 곁에 기대는 {{actor}}의 온기가 공방에 부드러운 여운을 남겼다.'
+  ],
+  focus: [
+    '한 가지에 차분히 마음을 쏟던 {{actor}}의 고요한 집중이 작은 결실을 맺었다.',
+    '흔들림 없는 눈빛으로 지켜보던 {{actor}} 앞에 아름다운 장면이 모습을 드러냈다.'
+  ],
+  sensitivity: [
+    '공기 속 미세한 떨림을 알아챈 {{actor}}이(가) 맑고 섬세한 반응을 보여 주었다.',
+    '작은 변화도 놓치지 않는 {{actor}}의 섬세함이 세상의 다정한 대답을 건져 올렸다.'
+  ],
+  independence: [
+    '자신만의 속도로 편안히 시간을 보내던 {{actor}}이(가) 자유로운 발걸음 속에 멋진 장면을 불러왔다.',
+    '누구에게도 재촉받지 않고 느긋이 지내는 {{actor}}의 여유가 자연스러운 이야기로 이어졌다.'
+  ],
+  default: [
+    '공방과 유메리아를 오가는 나날 속에서 {{actor}} 곁에 소중한 기억이 새겨졌다.',
+    '정해진 각본 없는 일상의 한 페이지로 {{actor}}와(과) 따뜻한 순간을 나누었다.'
+  ]
+});
+
+const TONE_VARIANTS_KO_KR = Object.freeze({
+  curiosity: '늘 새로운 풍경을 즐거워해 주니까 발견이 마를 날이 없네.',
+  sociability: '누군가와 서로 공명하는 기쁨이 이렇게 눈에 보이는 빛이 되는구나.',
+  activity: '활기찬 발걸음 하나가 공방 전체에 상쾌한 바람을 불어넣어 주네.',
+  caution: '주변을 정성껏 살펴 주니까 이런 작은 다정함도 알아챌 수 있나 봐.',
+  affection: '마음 놓고 서로 기댈 수 있는 곳이 있다는 게 무엇보다 소중해.',
+  focus: '한 순간에 온 마음을 다하는 시간이 얼마나 아름다운지 다시금 느꼈어.',
+  sensitivity: '작은 기운도 받아들이는 섬세함 덕분에 이 세상이 한층 풍요롭게 느껴져.',
+  independence: '자기만의 보폭으로 자유롭게 지낼 수 있으니까 이렇게 자연스러운 순간이 태어나나 봐.',
+  default: '함께 살아가는 매일 그 자체가 가장 아름다운 이야기가 되어 가네.'
+});
+
 const EVENT_TYPE_PRIORITY = Object.freeze({
   'phenomenon:lab': 100,
   'phenomenon:region': 98,
@@ -468,65 +519,91 @@ export function composeEmergentStoryInstance(g, simStory, simEnabled, rawEvent) 
   const toneLine = TONE_VARIANTS[dominantTrait] || TONE_VARIANTS.default;
   const summary = cleanSummary(ev, placeName, phenomenonId ? phenomenonName : null, isArchived);
 
-  // Build parallel EN / ES / PT-BR / ZH-TW projections so live 5-language toggling works cleanly mid-story
+  // Build parallel EN / ES / PT-BR / ZH-TW / KO-KR projections so live 6-language toggling works cleanly mid-story
   const buildProjection = (lang) => {
     const place = areaId !== null
       ? locAreaName(areaId, lang)
-      : (lang === 'zh-TW' ? '星屑工房' : lang === 'es' ? 'Taller Estelar' : lang === 'pt-BR' ? 'Oficina Estelar' : 'Stardust Workshop');
+      : (lang === 'ko-KR' ? '별가루 공방' : lang === 'zh-TW' ? '星屑工房' : lang === 'es' ? 'Taller Estelar' : lang === 'pt-BR' ? 'Oficina Estelar' : 'Stardust Workshop');
     const phen = phenomenonId
       ? (locPhenomenon({id: phenomenonId, name: phenomenonName}, lang)?.name || phenomenonName)
-      : (lang === 'zh-TW' ? '夢之共鳴' : lang === 'es' ? 'Resonancia de Sueño' : lang === 'pt-BR' ? 'Ressonância de Sonho' : 'Dream Resonance');
-    const joinWord = lang === 'zh-TW' ? '與' : lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' and ';
-    const fallbackActors = lang === 'zh-TW' ? '夥伴們' : lang === 'es' ? 'Compañeros' : lang === 'pt-BR' ? 'Companheiros' : 'Companions';
+      : (lang === 'ko-KR' ? '꿈의 공명' : lang === 'zh-TW' ? '夢之共鳴' : lang === 'es' ? 'Resonancia de Sueño' : lang === 'pt-BR' ? 'Ressonância de Sonho' : 'Dream Resonance');
+    const joinWord = lang === 'ko-KR' ? ', ' : lang === 'zh-TW' ? '與' : lang === 'es' ? ' y ' : lang === 'pt-BR' ? ' e ' : ' and ';
+    const fallbackActors = lang === 'ko-KR' ? '동료들' : lang === 'zh-TW' ? '夥伴們' : lang === 'es' ? 'Compañeros' : lang === 'pt-BR' ? 'Companheiros' : 'Companions';
     const actors = participants.length
       ? participants.map(p => displayPetName({id: p.id, name: p.name}, lang)).join(joinWord)
       : fallbackActors;
-    const leadMap = lang === 'zh-TW'
-      ? TRAIT_LEAD_VARIANTS_ZH_TW
-      : lang === 'es'
-        ? TRAIT_LEAD_VARIANTS_ES
-        : lang === 'pt-BR'
-          ? TRAIT_LEAD_VARIANTS_PT_BR
-          : TRAIT_LEAD_VARIANTS_EN;
-    const toneMap = lang === 'zh-TW'
-      ? TONE_VARIANTS_ZH_TW
-      : lang === 'es'
-        ? TONE_VARIANTS_ES
-        : lang === 'pt-BR'
-          ? TONE_VARIANTS_PT_BR
-          : TONE_VARIANTS_EN;
+    const leadMap = lang === 'ko-KR'
+      ? TRAIT_LEAD_VARIANTS_KO_KR
+      : lang === 'zh-TW'
+        ? TRAIT_LEAD_VARIANTS_ZH_TW
+        : lang === 'es'
+          ? TRAIT_LEAD_VARIANTS_ES
+          : lang === 'pt-BR'
+            ? TRAIT_LEAD_VARIANTS_PT_BR
+            : TRAIT_LEAD_VARIANTS_EN;
+    const toneMap = lang === 'ko-KR'
+      ? TONE_VARIANTS_KO_KR
+      : lang === 'zh-TW'
+        ? TONE_VARIANTS_ZH_TW
+        : lang === 'es'
+          ? TONE_VARIANTS_ES
+          : lang === 'pt-BR'
+            ? TONE_VARIANTS_PT_BR
+            : TONE_VARIANTS_EN;
     const lPool = leadMap[dominantTrait] || leadMap.default;
     const lLine = lPool[stableHash(`${ev.eventId}:lead`) % lPool.length].replace(/\{\{actor\}\}/g, actors);
     const tLine = toneMap[dominantTrait] || toneMap.default;
-    const cLine = lang === 'zh-TW'
+    const cLine = lang === 'ko-KR'
       ? (isArchived
-          ? '雖然詳細的前因後果已精簡收錄於檔案庫中，但這段真切的紀錄依然安穩地留存在這裡。'
+          ? '자세한 앞뒤 경위는 아카이브에 간결히 정리되어 있지만, 분명한 기록으로 이곳에 고스란히 남아 있다.'
           : hasCausalChain
-            ? '回頭一看，先前日常生活中一個小小的契機，悄然牽起了這段連綿的緣分。'
-            : '工房與旅途中自然的互動彼此交疊，溫柔地匯聚成了這一幕。')
-      : lang === 'es'
+            ? '돌이켜 보면 앞서 있었던 일상의 작은 계기가 조용히 이 순간으로 이어져 있었다.'
+            : '공방과 여행길에서 나누었던 자연스러운 움직임이 겹쳐져 이 장면으로 이어졌다.')
+      : lang === 'zh-TW'
         ? (isArchived
-            ? 'Aunque los detalles reposan brevemente en el archivo, el registro fiel sigue a salvo aquí.'
+            ? '雖然詳細的前因後果已精簡收錄於檔案庫中，但這段真切的紀錄依然安穩地留存在這裡。'
             : hasCausalChain
-              ? 'Mirando atrás, un pequeño gesto cotidiano anterior dio origen en calma a este momento.'
-              : 'Instantes naturales del taller y de la ruta se entrelazaron suavemente en esta escena.')
-        : lang === 'pt-BR'
+              ? '回頭一看，先前日常生活中一個小小的契機，悄然牽起了這段連綿的緣分。'
+              : '工房與旅途中自然的互動彼此交疊，溫柔地匯聚成了這一幕。')
+        : lang === 'es'
           ? (isArchived
-              ? 'Embora os detalhes repousem de forma breve no arquivo, o registro fiel continua a salvo aqui.'
+              ? 'Aunque los detalles reposan brevemente en el archivo, el registro fiel sigue a salvo aquí.'
               : hasCausalChain
-                ? 'Olhando para trás, um pequeno momento anterior do dia a dia iniciou em silêncio esta cena.'
-                : 'Instantes naturais da oficina e da trilha se entrelaçaram suavemente neste momento.')
-          : (isArchived
-              ? 'Though the finer details now rest concisely in the archive, the true record remains safely here.'
-              : hasCausalChain
-                ? 'Looking back, an earlier everyday moment quietly set this chain of events in motion.'
-                : 'Natural moments in the workshop and along the trail wove gently together into this scene.');
+                ? 'Mirando atrás, un pequeño gesto cotidiano anterior dio origen en calma a este momento.'
+                : 'Instantes naturales del taller y de la ruta se entrelazaron suavemente en esta escena.')
+          : lang === 'pt-BR'
+            ? (isArchived
+                ? 'Embora os detalhes repousem de forma breve no arquivo, o registro fiel continua a salvo aqui.'
+                : hasCausalChain
+                  ? 'Olhando para trás, um pequeno momento anterior do dia a dia iniciou em silêncio esta cena.'
+                  : 'Instantes naturais da oficina e da trilha se entrelaçaram suavemente neste momento.')
+            : (isArchived
+                ? 'Though the finer details now rest concisely in the archive, the true record remains safely here.'
+                : hasCausalChain
+                  ? 'Looking back, an earlier everyday moment quietly set this chain of events in motion.'
+                  : 'Natural moments in the workshop and along the trail wove gently together into this scene.');
     const sum = (() => {
       if (phenomenonId) {
+        if (lang === 'ko-KR') return `${place}에서 특별한 마법 현상 「${phen}」이(가) 관측되었다.`;
         if (lang === 'zh-TW') return `在${place}觀測到了特別的魔法現象「${phen}」。`;
         if (lang === 'es') return `El fenómeno mágico «${phen}» fue observado en ${place}.`;
         if (lang === 'pt-BR') return `O fenômeno mágico “${phen}” foi observado em ${place}.`;
         return `The magical phenomenon “${phen}” was observed in ${place}.`;
+      }
+      if (lang === 'ko-KR') {
+        if (ev.type === 'pet:awakened') return `${actors}이(가) ${place}에서 깨어났다.`;
+        if (ev.type === 'pet:evolved') return `${actors}이(가) ${place}에서 새로운 모습으로 진화했다.`;
+        if (ev.type === 'pet:fused') return `새로운 토이멜 ${actors}이(가) ${place}에서 꿈 융합으로 태어났다.`;
+        if (ev.type === 'social:first_meeting') return `${actors}이(가) ${place}에서 처음 만났다.`;
+        if (ev.type === 'social:milestone') return `${actors}이(가) ${place}에서 한층 깊은 유대를 맺었다.`;
+        if (ev.type === 'region:first_visit') return `${actors}이(가) 처음으로 ${place}에 발을 디뎠다.`;
+        if (ev.type === 'region:restored') return `${actors}와(과) 함께 ${place}의 꿈 흐름을 되살렸다.`;
+        if (ev.type === 'region:skill_reaction') return `${place}의 자연이 ${actors}의 능력에 화답해 공명했다.`;
+        if (ev.type === 'expedition:toy_found') return `${place}에서 잠들어 있던 오래된 완구를 발견했다.`;
+        if (ev.type === 'expedition:wildlife_meet') return `${place}에서 야생 토이멜의 모습을 고요히 관찰했다.`;
+        if (ev.type === 'contest:won') return `${actors}이(가) 무대 위에서 따뜻하게 빛났다.`;
+        if (isArchived) return `${place}에서 남긴 소중한 기록이 아카이브에 안전히 보관되어 있다.`;
+        return `${place}에서 잊지 못할 한때가 기록되었다.`;
       }
       if (lang === 'zh-TW') {
         if (ev.type === 'pet:awakened') return `${actors}在${place}甦醒了。`;
@@ -636,7 +713,8 @@ export function composeEmergentStoryInstance(g, simStory, simEnabled, rawEvent) 
         en: buildProjection('en'),
         es: buildProjection('es'),
         'pt-BR': buildProjection('pt-BR'),
-        'zh-TW': buildProjection('zh-TW')
+        'zh-TW': buildProjection('zh-TW'),
+        'ko-KR': buildProjection('ko-KR')
       }
     }
   };

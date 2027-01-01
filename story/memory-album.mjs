@@ -95,8 +95,22 @@ const ALBUM_CATEGORIES_ZH_TW = Object.freeze({
   emergent: '現象・創發'
 });
 
+const ALBUM_CATEGORIES_KO_KR = Object.freeze({
+  all: '전체',
+  milestone: '이정표',
+  research: '연구 · 특별 관찰',
+  species: '종족',
+  individual: '개체',
+  friendship: '우정',
+  bond: '유대',
+  daily: '일상',
+  ecology: '생태계',
+  emergent: '현상 · 창발'
+});
+
 export function getAlbumCategoryLabel(id) {
   const lang = getLang();
+  if (lang === 'ko-KR') return ALBUM_CATEGORIES_KO_KR[id] || '추억';
   if (lang === 'zh-TW') return ALBUM_CATEGORIES_ZH_TW[id] || '回憶';
   if (lang === 'en') return ALBUM_CATEGORIES_EN[id] || 'Memory';
   if (lang === 'es') return ALBUM_CATEGORIES_ES[id] || 'Recuerdo';
@@ -128,7 +142,7 @@ function normalizeParticipant(p) {
     uid: Number.isInteger(p.uid) ? p.uid : null,
     id: p.id ?? null,
     name: displayPetName({id: p.id, name: p.name || sp?.name, customName: p.customName}),
-    speciesName: p.id ? locSpeciesName(p.id) : (isJa ? (p.speciesName || 'トイメル') : (lang === 'zh-TW' ? '托伊梅爾' : 'Toymel')),
+    speciesName: p.id ? locSpeciesName(p.id) : (isJa ? (p.speciesName || 'トイメル') : (lang === 'ko-KR' ? '토이멜' : lang === 'zh-TW' ? '托伊梅爾' : 'Toymel')),
     assetId: p.assetId ?? sp?.assetId ?? null
   };
 }
@@ -187,7 +201,7 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
   if (!simEnabled || !simStory?.queryPersistentEvents) return out;
   const lang = getLang();
   const isJa = lang === 'ja';
-  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
+  const P = (ja, en, es, pt, zh, ko) => pick(ja, en, es, pt, zh, ko, lang);
   try {
     const evs = simStory.queryPersistentEvents({
       type: ['pet:evolved', 'pet:fused', 'phenomenon:lab', 'phenomenon:region'],
@@ -200,7 +214,7 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
       const areaId = Number.isInteger(ev.areaId) ? ev.areaId : null;
       const place = (areaId !== null && areas[areaId])
         ? locAreaName(areaId)
-        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房');
+        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房', '별가루 공방');
       const participants = Array.isArray(ev.participants)
         ? ev.participants.map(pt => normalizeParticipant({
             uid: pt.uid,
@@ -215,19 +229,20 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
         ? locPhenomenon(PHENOMENA_ENCYCLOPEDIA_MAP[phenId])
         : null;
       const title = ev.type === 'pet:fused'
-        ? P('夢融合の誕生', 'Birth through Dream Fusion', 'Nacimiento por Fusión Onírica', 'Nascimento por Fusão Onírica', '夢融合的誕生')
+        ? P('夢融合の誕生', 'Birth through Dream Fusion', 'Nacimiento por Fusión Onírica', 'Nascimento por Fusão Onírica', '夢融合的誕生', '꿈 융합의 탄생')
         : (ev.type === 'pet:evolved'
-          ? P('成長と進化の記録', 'Record of Growth & Evolution', 'Registro de crecimiento y evolución', 'Registro de crescimento e evolução', '成長與進化的紀錄')
+          ? P('成長と進化の記録', 'Record of Growth & Evolution', 'Registro de crecimiento y evolución', 'Registro de crescimento e evolução', '成長與進化的紀錄', '성장과 진화의 기록')
           : (phenMeta?.name || ev.outcome?.phenomenonName || P(
               `${place}の魔法現象`,
               `Magic Phenomenon in ${place}`,
               `Fenómeno mágico en ${place}`,
               `Fenômeno mágico em ${place}`,
-              `${place}的魔法現象`
+              `${place}的魔法現象`,
+              `${place}의 마법 현상`
             )));
       const hasUsableJaSummary = typeof ev.summary === 'string' && ev.summary.trim()
         && !ev.summary.startsWith('旧セーブの記憶記録から復元された出来事');
-      const actor = participants[0]?.name || P('仲間', 'A companion', 'Un compañero', 'Um companheiro', '一位夥伴');
+      const actor = participants[0]?.name || P('仲間', 'A companion', 'Un compañero', 'Um companheiro', '一位夥伴', '동료');
       const summary = !isJa
         ? (ev.type === 'pet:fused'
           ? P(
@@ -235,7 +250,8 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
               `A brand-new Toymel life awakened through Dream Fusion in ${place}.`,
               `Una nueva vida Toymel despertó por Fusión Onírica en ${place}.`,
               `Uma nova vida Toymel despertou por Fusão Onírica em ${place}.`,
-              `在${place}，一道嶄新的托伊梅爾生命透過夢融合甦醒了。`
+              `在${place}，一道嶄新的托伊梅爾生命透過夢融合甦醒了。`,
+              `${place}에서 꿈 융합을 통해 새로운 토이멜 생명이 깨어났다.`
             )
           : (ev.type === 'pet:evolved'
             ? P(
@@ -243,14 +259,16 @@ function buildSimArchiveEntries(g, simStory, simEnabled, existingSimIds) {
                 `${actor} grew into a new evolved form in ${place}.`,
                 `${actor} creció hacia una nueva forma evolucionada en ${place}.`,
                 `${actor} cresceu para uma nova forma evoluída em ${place}.`,
-                `${actor}在${place}成長蛻變為嶄新的進化姿態。`
+                `${actor}在${place}成長蛻變為嶄新的進化姿態。`,
+                `${actor}이(가) ${place}에서 새로운 진화 모습으로 성장했다.`
               )
             : (phenMeta?.desc || P(
                 '',
                 `A memorable milestone unfolded in ${place}.`,
                 `Un momento memorable tuvo lugar en ${place}.`,
                 `Um marco memorável aconteceu em ${place}.`,
-                `在${place}留下了一段令人難忘的里程碑紀錄。`
+                `在${place}留下了一段令人難忘的里程碑紀錄。`,
+                `${place}에서 잊지 못할 이정표가 기록되었다.`
               ))))
         : (hasUsableJaSummary ? ev.summary.trim() : `${place}で確かな節目の出来事が記録された。`);
 
@@ -289,7 +307,7 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
       participants
     };
   }
-  const P = (ja, en, es, pt, zh) => pick(ja, en, es, pt, zh, lang);
+  const P = (ja, en, es, pt, zh, ko) => pick(ja, en, es, pt, zh, ko, lang);
 
   let title = raw.title;
   let summary = raw.summary || '';
@@ -310,20 +328,22 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
       const locTask = locResearchTask(task);
       const field = RESEARCH_FIELDS.find(f => f.id === task.fieldId);
       const locField = field ? locResearchField(field) : null;
-      const fieldName = locField?.name || P('高度研究', 'Advanced Research', 'Estudios Avanzados', 'Pesquisa Avançada', '進階研究');
+      const fieldName = locField?.name || P('高度研究', 'Advanced Research', 'Estudios Avanzados', 'Pesquisa Avançada', '進階研究', '고급 연구');
       title = P(
         raw.title,
         `Research Findings: ${locTask.title}`,
         `Resultados del estudio: ${locTask.title}`,
         `Resultados da pesquisa: ${locTask.title}`,
-        `研究成果：${locTask.title}`
+        `研究成果：${locTask.title}`,
+        `연구 성과: ${locTask.title}`
       );
       summary = P(
         raw.summary || '',
         `Compiled observations in ${fieldName}. ${locTask.purpose}`,
         `Observaciones reunidas en ${fieldName}. ${locTask.purpose}`,
         `Observações reunidas em ${fieldName}. ${locTask.purpose}`,
-        `於「${fieldName}」整理出觀察成果。${locTask.purpose}`
+        `於「${fieldName}」整理出觀察成果。${locTask.purpose}`,
+        `「${fieldName}」 분야의 관찰 성과를 정리했다. ${locTask.purpose}`
       );
     }
   } else if (typeof raw.dedupeKey === 'string' && raw.dedupeKey.startsWith('v33_phenom_')) {
@@ -333,20 +353,22 @@ function localizeFrozenAlbumEntry(raw, g, engine, simStory, simEnabled) {
       const locP = locPhenomenon(meta);
       const place = Number.isInteger(raw.areaId) && areas[raw.areaId]
         ? locAreaName(raw.areaId)
-        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房');
+        : P('星屑工房', 'Stardust Workshop', 'Taller Estelar', 'Oficina Estelar', '星屑工房', '별가루 공방');
       title = P(
         raw.title,
         `Special Observation: ${locP.name}`,
         `Observación especial: ${locP.name}`,
         `Observação especial: ${locP.name}`,
-        `特別觀察：${locP.name}`
+        `特別觀察：${locP.name}`,
+        `특별 관찰: ${locP.name}`
       );
       summary = P(
         raw.summary || '',
         `Observed and recorded the magic phenomenon "${locP.name}" for the first time in ${place}.`,
         `Se observó y registró por primera vez el fenómeno mágico «${locP.name}» en ${place}.`,
         `O fenômeno mágico “${locP.name}” foi observado e registrado pela primeira vez em ${place}.`,
-        `首次在${place}觀察並記錄下魔法現象「${locP.name}」。`
+        `首次在${place}觀察並記錄下魔法現象「${locP.name}」。`,
+        `${place}에서 마법 현상 「${locP.name}」을(를) 처음으로 관찰해 기록했다.`
       );
     }
   }

@@ -1381,7 +1381,7 @@ export class StoryEngine {
       ? (isJa ? this.montageData : localizeEndingMontage(this.montageData, lang))
       : null;
 
-    const choiceSpeaker = pick('選択', 'Choice', 'Elección', 'Escolha', '選擇', lang);
+    const choiceSpeaker = pick('選択', 'Choice', 'Elección', 'Escolha', '選擇', '선택', lang);
     const backlog = this.backlog.map(b => {
       if (isJa) {
         return {stepId: b.stepId, type: b.type, speaker: b.speaker, title: b.title, text: b.text};

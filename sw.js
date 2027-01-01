@@ -10,8 +10,8 @@
 const CACHE_PREFIX = 'yumeiro-toy-lab-';
 
 // <PWA-MANIFEST:START>
-const APP_VERSION = "v4.1-3aeeb80b-b0aa22";
-const SHELL_HASH = "3aeeb80b70";
+const APP_VERSION = "v4.1-1c78d1cf-b0aa22";
+const SHELL_HASH = "1c78d1cfbf";
 const ART_HASH = "b0aa22785c";
 const CORE_ASSETS = [
   "./",
@@ -33,12 +33,16 @@ const CORE_ASSETS = [
   "./ui.mjs",
   "./i18n/data-en.mjs",
   "./i18n/data-es.mjs",
+  "./i18n/data-ko-kr.mjs",
   "./i18n/data-pt-br.mjs",
+  "./i18n/data-zh-tw.mjs",
   "./i18n/glossary.mjs",
   "./i18n/index.mjs",
   "./i18n/sim-en.mjs",
   "./i18n/sim-es.mjs",
+  "./i18n/sim-ko-kr.mjs",
   "./i18n/sim-pt-br.mjs",
+  "./i18n/sim-zh-tw.mjs",
   "./i18n/stories-es/act1-prologue-ch2.mjs",
   "./i18n/stories-es/act2-ch3-ch5.mjs",
   "./i18n/stories-es/act3-final-epilogue.mjs",
@@ -50,6 +54,17 @@ const CORE_ASSETS = [
   "./i18n/stories-es/v32-species-part1.mjs",
   "./i18n/stories-es/v32-species-part2.mjs",
   "./i18n/stories-es/v33-postgame.mjs",
+  "./i18n/stories-ko-kr/act1-prologue-ch2.mjs",
+  "./i18n/stories-ko-kr/act2-ch3-ch5.mjs",
+  "./i18n/stories-ko-kr/act3-final-epilogue.mjs",
+  "./i18n/stories-ko-kr/v32-daily.mjs",
+  "./i18n/stories-ko-kr/v32-ecology.mjs",
+  "./i18n/stories-ko-kr/v32-emergent.mjs",
+  "./i18n/stories-ko-kr/v32-friendship.mjs",
+  "./i18n/stories-ko-kr/v32-individual.mjs",
+  "./i18n/stories-ko-kr/v32-species-part1.mjs",
+  "./i18n/stories-ko-kr/v32-species-part2.mjs",
+  "./i18n/stories-ko-kr/v33-postgame.mjs",
   "./i18n/stories-pt-br/act1-prologue-ch2.mjs",
   "./i18n/stories-pt-br/act2-ch3-ch5.mjs",
   "./i18n/stories-pt-br/act3-final-epilogue.mjs",
@@ -61,6 +76,17 @@ const CORE_ASSETS = [
   "./i18n/stories-pt-br/v32-species-part1.mjs",
   "./i18n/stories-pt-br/v32-species-part2.mjs",
   "./i18n/stories-pt-br/v33-postgame.mjs",
+  "./i18n/stories-zh-tw/act1-prologue-ch2.mjs",
+  "./i18n/stories-zh-tw/act2-ch3-ch5.mjs",
+  "./i18n/stories-zh-tw/act3-final-epilogue.mjs",
+  "./i18n/stories-zh-tw/v32-daily.mjs",
+  "./i18n/stories-zh-tw/v32-ecology.mjs",
+  "./i18n/stories-zh-tw/v32-emergent.mjs",
+  "./i18n/stories-zh-tw/v32-friendship.mjs",
+  "./i18n/stories-zh-tw/v32-individual.mjs",
+  "./i18n/stories-zh-tw/v32-species-part1.mjs",
+  "./i18n/stories-zh-tw/v32-species-part2.mjs",
+  "./i18n/stories-zh-tw/v33-postgame.mjs",
   "./i18n/stories/act1-prologue-ch2.mjs",
   "./i18n/stories/act2-ch3-ch5.mjs",
   "./i18n/stories/act3-final-epilogue.mjs",
@@ -75,7 +101,9 @@ const CORE_ASSETS = [
   "./i18n/stories/v33-postgame.mjs",
   "./i18n/ui-en.mjs",
   "./i18n/ui-es.mjs",
+  "./i18n/ui-ko-kr.mjs",
   "./i18n/ui-pt-br.mjs",
+  "./i18n/ui-zh-tw.mjs",
   "./sim/agent-ai.mjs",
   "./sim/agent-memory.mjs",
   "./sim/agent-needs.mjs",

@@ -960,61 +960,71 @@ export class SimulationManager {
       particle = 'sparkle';
       reactionLine = lang === 'ja'
         ? `${pet.name}は目をこすりながら、ティティの声に安心してふわりと微笑んだ。`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}揉了揉惺忪的眼睛，聽見蒂蒂的聲音後安心地露出了溫柔微笑。`
-          : lang === 'es'
-            ? `${petDisplayName} se frotó los ojos soñolientos y sonrió con calma al oír la voz de Titi.`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} esfregou os olhinhos sonolentos e sorriu tranquilo ao ouvir a voz de Titi.`
-              : `${petDisplayName} rubbed its sleepy eyes and offered a gentle, reassured smile at Titi’s voice.`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 졸린 눈을 비비며 티티의 목소리에 안심한 듯 포근하게 미소 지었다.`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}揉了揉惺忪的眼睛，聽見蒂蒂的聲音後安心地露出了溫柔微笑。`
+            : lang === 'es'
+              ? `${petDisplayName} se frotó los ojos soñolientos y sonrió con calma al oír la voz de Titi.`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} esfregou os olhinhos sonolentos e sorriu tranquilo ao ouvir a voz de Titi.`
+                : `${petDisplayName} rubbed its sleepy eyes and offered a gentle, reassured smile at Titi’s voice.`;
     } else if (p.caution > 0.66 && pet.bond < 10) {
       emo = 'shy';
       particle = 'sparkle';
       reactionLine = lang === 'ja'
         ? `${pet.name}は少し照れながら、そっとこちらを見つめている。`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}略顯害羞地悄悄望向這邊，帶著溫和的好奇神情。`
-          : lang === 'es'
-            ? `${petDisplayName} miró con timidez, observando con suave curiosidad.`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} olhou um pouco tímido, observando com curiosidade tranquila.`
-              : `${petDisplayName} looked over shyly, watching with quiet curiosity.`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 조금 수줍어하면서도 호기심 어린 눈빛으로 살며시 이쪽을 바라보고 있다.`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}略顯害羞地悄悄望向這邊，帶著溫和的好奇神情。`
+            : lang === 'es'
+              ? `${petDisplayName} miró con timidez, observando con suave curiosidad.`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} olhou um pouco tímido, observando com curiosidade tranquila.`
+                : `${petDisplayName} looked over shyly, watching with quiet curiosity.`;
     } else if (sp?.skill === '歌唱') {
       emo = 'happy';
       particle = 'note';
       reactionLine = lang === 'ja'
         ? `${pet.name}は呼びかけに応えて、ちいさな音色を奏でてくれた！`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}回應了你的呼喚，輕快地哼出了一段甜美的小音色！`
-          : lang === 'es'
-            ? `¡${petDisplayName} respondió a tu llamada con una dulce melodía!`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} respondeu ao seu chamado com uma pequena melodia doce!`
-              : `${petDisplayName} answered your call with a sweet little melody!`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 부름에 화답하며 맑고 작은 선율을 들려주었다!`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}回應了你的呼喚，輕快地哼出了一段甜美的小音色！`
+            : lang === 'es'
+              ? `¡${petDisplayName} respondió a tu llamada con una dulce melodía!`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} respondeu ao seu chamado com uma pequena melodia doce!`
+                : `${petDisplayName} answered your call with a sweet little melody!`;
     } else if (sp?.skill === '発光') {
       emo = 'excited';
       particle = 'sparkle';
       reactionLine = lang === 'ja'
         ? `${pet.name}は嬉しそうに淡い光をきらめかせて応えてくれた！`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}開心地閃爍起溫暖柔和的微光作為回應！`
-          : lang === 'es'
-            ? `¡${petDisplayName} centelleó feliz con un brillo cálido y suave!`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} cintilou feliz com um brilho quentinho e suave!`
-              : `${petDisplayName} sparkled happily with a warm, gentle glow!`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 기쁜 듯 부드러운 빛을 반짝이며 화답해 주었다!`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}開心地閃爍起溫暖柔和的微光作為回應！`
+            : lang === 'es'
+              ? `¡${petDisplayName} centelleó feliz con un brillo cálido y suave!`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} cintilou feliz com um brilho quentinho e suave!`
+                : `${petDisplayName} sparkled happily with a warm, gentle glow!`;
     } else if (p.affection > 0.6 || pet.bond >= 12) {
       emo = 'cozy';
       particle = 'heart';
       reactionLine = lang === 'ja'
         ? `${pet.name}は嬉しそうに跳ねて、ティティのそばへ寄り添おうとしている！`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}開心地輕輕一跳，小步跑向蒂蒂身邊想撒嬌依偎！`
-          : lang === 'es'
-            ? `¡${petDisplayName} dio un saltito alegre y se acercó troteando junto a Titi!`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} deu um saltinho alegre e veio trotando para perto de Titi!`
-              : `${petDisplayName} gave a joyful little hop and came trotting closer to Titi!`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 반갑게 폴짝 뛰며 티티의 곁으로 다가와 기대려 한다!`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}開心地輕輕一跳，小步跑向蒂蒂身邊想撒嬌依偎！`
+            : lang === 'es'
+              ? `¡${petDisplayName} dio un saltito alegre y se acercó troteando junto a Titi!`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} deu um saltinho alegre e veio trotando para perto de Titi!`
+                : `${petDisplayName} gave a joyful little hop and came trotting closer to Titi!`;
       if (!agent.isBelljarResident) {
         interruptAgent(agent, this.envManager, this.socialGraph, simTime, 'titi_call');
         const dest = clampToWalkable(284, 360, agent.locomotion?.canAirHover);
@@ -1030,13 +1040,15 @@ export class SimulationManager {
       const emoLbl = lang !== 'ja' ? locEmotion(agent.emotion?.id || agent.emotion?.label, lang) : (agent.emotion?.label || '穏やか');
       reactionLine = lang === 'ja'
         ? `${pet.name}は元気よく振り返って、今の気持ち（${agent.emotion?.label || '穏やか'}）を伝えてくれた。`
-        : lang === 'zh-TW'
-          ? `${petDisplayName}精神飽滿地轉過身來，傳達了此刻的心情（${emoLbl}）。`
-          : lang === 'es'
-            ? `${petDisplayName} se giró animado para compartir su estado de ánimo (${emoLbl}).`
-            : lang === 'pt-BR'
-              ? `${petDisplayName} virou animado para partilhar como está se sentindo (${emoLbl}).`
-              : `${petDisplayName} turned eagerly to share its mood (${emoLbl}).`;
+        : lang === 'ko-KR'
+          ? `${petDisplayName}이(가) 활기차게 뒤돌아보며 지금의 기분(${emoLbl})을 전해 주었다.`
+          : lang === 'zh-TW'
+            ? `${petDisplayName}精神飽滿地轉過身來，傳達了此刻的心情（${emoLbl}）。`
+            : lang === 'es'
+              ? `${petDisplayName} se giró animado para compartir su estado de ánimo (${emoLbl}).`
+              : lang === 'pt-BR'
+                ? `${petDisplayName} virou animado para partilhar como está se sentindo (${emoLbl}).`
+                : `${petDisplayName} turned eagerly to share its mood (${emoLbl}).`;
     }
 
     // Surface subtle episodic memory recollection cue if recently recalled (YTL-005)

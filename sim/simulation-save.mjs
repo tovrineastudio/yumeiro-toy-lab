@@ -446,7 +446,7 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
   const rawSummary = derivePersonalitySummary(rec.personality, pet.id);
   const sp = species[pet.id];
   const memLabel = lang === 'es' ? 'Memoria de ' : lang === 'pt-BR' ? 'Memória de ' : '';
-  const memSuffix = lang === 'en' ? ' Memory' : lang === 'zh-TW' ? '之記憶' : '';
+  const memSuffix = lang === 'en' ? ' Memory' : lang === 'zh-TW' ? '之記憶' : lang === 'ko-KR' ? '의 기억' : '';
   const summary = lang !== 'ja'
     ? {
         ...locPersonalitySummary(rawSummary, lang),
@@ -461,7 +461,7 @@ export function getPetLifeProfile(g, petUid, socialGraph = null, labStatus = nul
         favoriteActionName: rawFavorites.favoriteActionId ? locSimAction(rawFavorites.favoriteActionId, lang) : rawFavorites.favoriteActionName
       }
     : rawFavorites;
-  const companionFallback = lang === 'zh-TW' ? '夥伴' : lang === 'es' ? 'Compañero' : lang === 'pt-BR' ? 'Companheiro' : 'Companion';
+  const companionFallback = lang === 'ko-KR' ? '동료' : lang === 'zh-TW' ? '夥伴' : lang === 'es' ? 'Compañero' : lang === 'pt-BR' ? 'Companheiro' : 'Companion';
   const relations = graph.getRelationsFor(pet.uid, petsByUid).slice(0, 4).map((r) => {
     const otherPet = petsByUid.get(r.otherUid);
     return {
